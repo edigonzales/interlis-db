@@ -1,8 +1,6 @@
-# 12 – Überbau: Transfer, Validierung und Datenbankkompatibilität
+# Entwurf für Transfer, Validierung und Datenbanken
 
-## 1. Geltung und Entwicklungsgrenze
-
-Der Compiler ist der erste Liefergegenstand eines langfristig vollständigen Java-INTERLIS-Stacks. Dieses Dokument hält die späteren Verbraucher so konkret fest, dass der Compiler ihre Anforderungen von Beginn an berücksichtigt. Es ist keine Anweisung, bereits in P0–P3 einen Validator oder Datenbankimporter zu implementieren.
+Status **geplant**. Der Compiler stellt die semantische Grundlage bereit. Transfer, Datenvalidierung und Datenbankabbildung sind künftige Verbraucher mit eigenen Plänen, Fähigkeiten und Abnahmen. Die API-Skizzen beschreiben Entwurfsrollen.
 
 Die Verantwortung wird entlang fachlicher Produkte geschnitten:
 
@@ -15,41 +13,13 @@ CompiledSchema + explizite Verbraucheroptionen
 
 Ein `CompiledSchema` bleibt ein unveränderliches, fachlich geprüftes Modell. Projektionen erzeugen weitere unveränderliche Pläne. Laufzeitdaten, Caches, Objektidentitäten, Datenbankverbindungen und Zwischenergebnisse einer Datenvalidierung gehören in laufgebundene Kontexte.
 
-Die späteren Module heissen vorläufig `interlis-transfer`, `interlis-validation` und `interlis-db`. Sie werden erst angelegt, wenn reale implementierte Funktionalität vorliegt. Der Compiler hängt niemals von diesen Modulen ab. Die öffentlichen Plan- und Laufzeitverträge dieses Dokuments sind für P4/P5 vorgesehen; P1/P2 benötigen passende Metamodell-Vertragstests und mindestens eine kleine exemplarische Projektion, keine leeren Gerüste aller künftigen Klassen.
+Die späteren Module heissen vorläufig `interlis-transfer`, `interlis-validation` und `interlis-db`. Sie werden erst angelegt, wenn reale implementierte Funktionalität vorliegt. Der Compiler hängt niemals von diesen Modulen ab. Die öffentlichen Plan- und Laufzeitverträge sind geplant. Der heutige Compiler erhält die nötigen Modellinformationen und belegt sie mit Metamodell- und Projektionstests.
 
-## 2. Anforderungen und Abnahme
+<a id="gemeinsame-planverträge"></a>
+## Gemeinsame Planverträge
 
-| ID | Normative Anforderung | Phase | Abnahme |
-|---|---|---|---|
-| STACK-001 | Der Compiler MUSS alle für Transfer, Validierung und DB-Abbildung relevanten semantischen Informationen typisiert und eindeutig bereitstellen. | P2 | Semantische Goldens gegen ausgewählte Altmodelle einschliesslich Reihenfolge, Übersetzung, Views und Rollen. |
-| STACK-002 | Ein gültiges Sprachkonstrukt DARF wegen einer fehlenden Verbraucherfähigkeit nicht durch den Compiler abgelehnt werden. | P1 | Gültiges Modell ergibt Schema; absichtlich begrenzter Projektor liefert `Unsupported`. |
-| STACK-003 | Pläne MÜSSEN unveränderlich, ihren Eingaben zugeordnet und ohne verborgene Änderung des CompiledSchema erzeugt werden. | P1/P4 | Parallel erzeugte Projektionen beeinflussen sich nicht; veränderte Optionen ergeben passende Fingerprints. |
-| STACK-004 | Sprachversion, Transferprofil und DB-Kompatibilitätsprofil MÜSSEN getrennte Identitäten besitzen. | P1 | API und Cachetests erlauben keine Ableitung ausschliesslich aus `ILI23`/`ILI24`. |
-| STACK-005 | Kanonische Symbolidentität, dargestellter Name und tatsächlich verwendeter Transfername MÜSSEN getrennt bleiben. | P2 | Übersetzungsmodell mit abweichenden Namen wird korrekt projiziert. |
-| STACK-006 | Effektive Attribute und Rollen MÜSSEN ihre fachlich definierte Reihenfolge, Überschreibungen und Herkunft behalten. | P2 | Golden für Vererbung, überschriebenes Attribut und eingebettete Assoziationsrolle. |
-| STACK-007 | Verbraucher MÜSSEN ihre Fähigkeiten explizit ausweisen und nicht unterstützte Merkmale vor unbeabsichtigtem Datenverlust erkennen. | P4 | Planung meldet alle relevanten fehlenden Fähigkeiten; kein stilles Weglassen. |
-| STACK-008 | Ein Transferreader MUSS mindestens auf Objektebene streamen und DARF nicht den ganzen Transfer zwingend materialisieren. | P4 | Grosser Transfer bei festem Arbeitsspeicherbudget; dokumentierte Obergrenze für ein einzelnes Objekt. |
-| STACK-009 | IOM-/iox-Kompatibilität MUSS getrennt als Datenmodell-, Ereignis- und gegebenenfalls Java-API-Vertrag behandelt werden. | P4 | Adaptervertrag mit verschachtelten Strukturen, Referenzen, Reihenfolgen und undefinierten Werten. |
-| STACK-010 | Datenvalidierung MUSS lokale und transferweite Regeln unterscheiden; ein lokaler Modus darf keine vollständige Validität behaupten. | P4 | Bericht mit geprüften und ausgelassenen Regelklassen. |
-| STACK-011 | Ausdrucksauswertung MUSS die getypte Compilersemantik und exakte INTERLIS-Zahlendarstellung verwenden. | P4 | Ausdrücke werden nicht erneut aus Rohtext interpretiert; exakte Grenzfalltests. |
-| STACK-012 | Geometrieprüfungen MÜSSEN wiederholte Arbeit vermeiden, fachlich relevante Rundungs-/Bogenregeln aber erhalten. | P4 | Geometrieadapter- und Cachetests mit Bögen, Präzision und geänderten Optionen. |
-| STACK-013 | Validierung MUSS ein explizites Ressourcenbudget unterstützen; für die vorgesehene grosse Betriebsvariante ist ein Gesamtbudget von höchstens 64 GB planbar. | P4 | Lasttest berücksichtigt Heap, Native Memory, Caches und Puffer; Überschreitung wird kontrolliert behandelt. |
-| STACK-014 | Laufzeitabhängige GENERIC-/DEFERRED-Konkretisierung MUSS als gültiger Modellzustand erhalten und über passenden Kontext geprüft werden. | P2/P4 | Gültige abstrakte Domäne kompiliert; fehlende oder ungültige Transferkonkretisierung wird separat diagnostiziert. |
-| STACK-015 | Konfigurations- und CRS-/Übersetzungs-Overlays MÜSSEN explizit, unveränderlich und Teil des Plan-Fingerprints sein. | P2/P4 | Verschiedene Overlays teilen keine inkorrekten Pläne oder Caches. |
-| DB-001 | Bestehende ili2db-Schemata und ihre Metadaten MÜSSEN unter ausdrücklich benannten Referenzprofilen weiterverwendbar sein. | P5 | Bidirektionale Interoperabilitätsmatrix mit gepinnten Altversionen. |
-| DB-002 | Bereits gespeicherte Namens- und Abbildungszuordnungen MÜSSEN bei Wiederverwendung massgeblich sein. | P5 | Bestehende gekürzte oder kollidierte Namen bleiben erhalten. |
-| DB-003 | SQL-Namen, technische Tabellen/Spalten, Constraints, Metadaten und Abbildungsstrategien MÜSSEN als getrennt prüfbare Verträge behandelt werden. | P5 | Strukturelle Schema-Goldens und Metadatenvergleiche. |
-| DB-004 | Planung und Ausführung MÜSSEN getrennt sein; Schemaänderungen dürfen nicht als Nebenwirkung einer Modellanalyse auftreten. | P5 | `SchemaPlanner` benötigt keine schreibende Verbindung und erzeugt reviewbaren Plan. |
-| DB-005 | Datenbankdialekte MÜSSEN ihre tatsächlichen Unterschiede kapseln. Ein erster PostgreSQL-/PostGIS-Umfang darf andere geplante Profile nicht fälschlich als unterstützt melden. | P5 | Capability- und Dialekttests. |
-| DB-006 | Ein Import-/Export-Roundtrip ausschliesslich mit dem neuen Werkzeug DARF nicht als Nachweis der ili2db-Kompatibilität gelten. | P5 | Alt→Neu und Neu→Alt mit realen Operationen. |
-| DB-007 | Fehlende oder widersprüchliche vorhandene Metadaten MÜSSEN diagnostiziert werden; stilles Neuerfinden ihrer Bedeutung ist unzulässig. | P5 | Absichtlich beschädigte Mappingmetadaten werden erkannt. |
-| DB-008 | Transaktions-, Wiederaufnahme- und Abbruchverhalten MÜSSEN je Operation und Dialekt explizit sein. | P5 | Abbruch vor/nach Batch und injizierter SQL-Fehler ohne ungemeldeten Teilzustand. |
-| DB-009 | JDBC-Batching und Datenbankzugriffe SOLLEN Roundtrips reduzieren; geänderte Fehlerlokalisierung oder Objektzuordnung müssen dabei kontrolliert bleiben. | P5 | Gemessene Statement-/Roundtripzahlen und Fehlerzuordnung im Batch. |
-| DB-010 | Neue fachliche Modelloptimierungen DÜRFEN historische Abbildungsprofile nicht stillschweigend verändern. | P5 | Dieselben Eingaben unter altem Profil ergeben dieselbe vertragliche Abbildung. |
-
-## 3. Gemeinsame Planverträge
-
-### 3.1 Identitäten und Unveränderlichkeit
+<a id="identitäten-und-unveränderlichkeit"></a>
+### Identitäten und Unveränderlichkeit
 
 `ConsumerId(String value)` bezeichnet beispielsweise den Transferwriter oder den DB-Planer. `FeatureId(String value)` bezeichnet ein fachliches Merkmal, das für einen Verbraucher relevant ist. IDs werden in einem versionierten Katalog gepflegt; eine nicht bekannte Feature-ID darf nicht als implizit unterstützt gelten.
 
@@ -70,7 +40,8 @@ CapabilityCheck check(RequiredFeatures requirements);
 
 Die zugehörige `PlanProvenance` enthält den Ursprungssnapshot, relevante Quellstände, Profil-IDs und Fingerprints. Ein Plan darf keine Referenz auf einen später veränderbaren Workspace behalten. `SymbolId` ist innerhalb eines Plans an dessen ursprünglichen Snapshot gebunden. Ein persistierter Plan verwendet zusätzlich die definierte kanonische fachliche Identität und sein Schemainhalt-Fingerprint; snapshotlokale IDs allein sind kein dauerhaftes Austauschformat.
 
-### 3.2 Planungsergebnis
+<a id="planungsergebnis"></a>
+### Planungsergebnis
 
 Die zukünftige gemeinsame Ergebnisschnittstelle ist:
 
@@ -94,13 +65,15 @@ Die Darstellung illustriert den öffentlichen Vertrag; produktiver Code muss Col
 
 Pläne werden vollständig geprüft veröffentlicht. Ein abgebrochener Aufbau veröffentlicht keinen halb initialisierten Plan. Eine teilweise abfragbare Planung kann später als gesonderter Entwurfstyp eingeführt werden; sie darf nicht dieselbe Erfolgsvariante verwenden.
 
-## 4. TransferPlan und Datentransfer
+<a id="transferplan-und-datentransfer"></a>
+## TransferPlan und Datentransfer
 
-### 4.1 Eingaben und Planner
+<a id="eingaben-und-planner"></a>
+### Eingaben und Planner
 
 `TransferOptions` enthält das explizite `TransferProfileId`, Namens-/Übersetzungswahl, relevante Formatoptionen und Ressourcenlimits. Die konkrete Liste kompatibler Optionen wird gegen die bisherigen Werkzeuge aufgenommen. Eine unbestimmte Option `legacy=true` genügt nicht.
 
-`TransferMetadata` enthält benötigte Originalmodellinformationen und provenance-bezogene Daten, die nicht zwingend dauerhaft in jedem semantischen Objekt gespeichert werden müssen. Die Quellenhaltung wird mit [Repository-Auflösung](08-modellaufloesung-und-repositories.md) abgestimmt. Ein späterer Writer darf kein Modell aus dem Netz nachladen, nur um fehlende ursprüngliche Modelltexte zu rekonstruieren.
+`TransferMetadata` enthält benötigte Originalmodellinformationen und provenance-bezogene Daten, die nicht zwingend dauerhaft in jedem semantischen Objekt gespeichert werden müssen. Die Quellenhaltung wird mit [Repository-Auflösung](../contracts/repositories.md) abgestimmt. Ein späterer Writer darf kein Modell aus dem Netz nachladen, nur um fehlende ursprüngliche Modelltexte zu rekonstruieren.
 
 `TransferPlanner` besitzt:
 
@@ -118,7 +91,8 @@ PlanningOutcome<TransferPlan> plan(
 
 **Fehler:** Fehlende Verbraucherfähigkeit ergibt `Unsupported`. Unzulässige Kombinationen von Transferoptionen ergeben `Rejected`. Unbekannte interne Graphreferenzen ergeben `Failed`. Eine rechtmässig zur Laufzeit zu konkretisierende Domäne ist für sich kein Planungsfehler.
 
-### 4.2 Planstrukturen
+<a id="planstrukturen"></a>
+### Planstrukturen
 
 | Typ | Wesentliche Informationen |
 |---|---|
@@ -134,7 +108,8 @@ PlanningOutcome<TransferPlan> plan(
 
 `ObjectDescriptor.effectiveSlots()` liefert die fachlich richtige, unveränderliche Reihenfolge. Die Position eines überschriebenen Attributes darf nicht allein durch das Auftauchen in einer neuen lokalen Liste verändert werden. Eine Assoziation mit eigenen Attributen oder höherer Stelligkeit muss als eigenständiger semantischer Sachverhalt erhalten bleiben.
 
-### 4.3 Transferereignisse und Objektmodell
+<a id="transferereignisse-und-objektmodell"></a>
+### Transferereignisse und Objektmodell
 
 Die initiale Streaming-API orientiert sich an einem Ereignisstrom mit `StartTransfer`, `StartBasket`, `ObjectEvent`, `EndBasket` und `EndTransfer`. Die genaue historische Ereignisreihenfolge und Zusatzinformationen werden als iox-Kompatibilitätsvertrag aufgenommen. Ein `TransferReader` besitzt konzeptionell:
 
@@ -161,7 +136,8 @@ Eine Java-`null`-Sammlung ist kein Ersatz für diese Unterscheidungen. Ein allge
 
 `BasketRuntimeContext` verbindet Basketidentität, Topic, Laufzeitdomänen und Transferprofil. Die Prüfung von GENERIC-/DEFERRED-Bindungen erzeugt einen unveränderlichen `ResolvedBasketContext`; sie verändert das globale Schema nicht. Unterschiedliche Baskets dürfen unterschiedliche rechtmässige Konkretisierungen besitzen.
 
-### 4.4 IOM-/iox-Adapter
+<a id="iom-iox-adapter"></a>
+### IOM-/iox-Adapter
 
 Ein zukünftiger `IomAdapter` erhält getrennte Methoden:
 
@@ -175,9 +151,11 @@ Die konkreten Legacy-IOM-Klassen werden nur in einem Adaptermodul referenziert. 
 
 Abnahmefälle umfassen Referenzen, OID-/Basketbezug, verschachtelte Strukturen, Reihenfolgen, Bögen, undefinierte Werte und übersetzte Namen. Daten, die nicht verlustfrei darstellbar sind, erzeugen eine explizite Diagnose. Eine Bogenlinearisierung ist eine deklarierte Transformation mit Optionen und messbaren Folgen, keine allgemeine beiläufige Konvertierung.
 
-## 5. ValidationPlan und Validator
+<a id="validationplan-und-validator"></a>
+## ValidationPlan und Validator
 
-### 5.1 Semantik und Laufzeit trennen
+<a id="semantik-und-laufzeit-trennen"></a>
+### Semantik und Laufzeit trennen
 
 Der bisherige [`iox-ili Validator`](https://github.com/claeis/iox-ili/blob/master/src/main/java/ch/interlis/iox_j/validator/Validator.java) verwendet zahlreiche Metamodellkonzepte; `ilivalidator` bildet das Werkzeug um diese Fähigkeiten. Der neue Stack soll die getypte semantische Grundlage des Compilers direkt weiterverwenden.
 
@@ -187,7 +165,8 @@ Der bisherige [`iox-ili Validator`](https://github.com/claeis/iox-ili/blob/maste
 
 `FunctionCatalog` beschreibt verfügbare Laufzeitimplementierungen über deklarierte Signaturen und versionierte Implementierungsidentitäten. Die Existenz einer fachlich gültigen externen Funktionsdeklaration bedeutet nicht, dass jeder Host diese Funktion ausführen kann. Ein Validator muss vor Ausführung melden können, welche benötigte Implementierung fehlt.
 
-### 5.2 Regelklassen und Coverage
+<a id="regelklassen-und-coverage"></a>
+### Regelklassen und Coverage
 
 | Regelklasse | Typische Aufgabe | Ressourcenstrategie |
 |---|---|---|
@@ -201,7 +180,8 @@ Diese Tabelle legt keine ungeprüften Einzelregeln der INTERLIS-Norm fest. Der A
 
 `ValidationMode` erhält mindestens `FULL` und `LOCAL_ONLY`. `ValidationCoverage` zählt geprüfte Regeln und führt ausgelassene Regelklassen samt Grund auf. Ein fehlerfreier `LOCAL_ONLY`-Lauf ergibt `PASSED_CHECKED_SCOPE`, nicht `VALID` für den gesamten Transfer.
 
-### 5.3 Laufzeitklassen und Methoden
+<a id="laufzeitklassen-und-methoden"></a>
+### Laufzeitklassen und Methoden
 
 `ValidationSession` ist ein explizit laufgebundener, veränderlicher Zustand mit:
 
@@ -227,7 +207,8 @@ Eine sehr grosse Anzahl Datenfehler darf nicht zwangsläufig als vollständige L
 
 `EvaluationContext` enthält aktuelles Objekt, Basketkontext, Zugriff auf freigegebene Indizes, Funktionsimplementierungen und Budget. Er hält keine versteckten globalen Registries. Der Ausdrucksplan kann referenzielle Reinheit und benötigte Kontexte ausweisen, damit wiederholte Auswertungen gezielt wiederverwendet werden.
 
-### 5.4 Geometrie und Speicherbudget
+<a id="geometrie-und-speicherbudget"></a>
+### Geometrie und Speicherbudget
 
 Die Schnittstelle `GeometryOperations` kapselt die konkret gewählte Bibliothek. Methoden werden aus echten benötigten Operationen abgeleitet, zum Beispiel `validate`, `relate`, `measure` und eine indexfähige Hüllgeometrie. Der Java-Compiler muss diese Bibliothek nicht laden, um eine Geometriedomäne zu typisieren.
 
@@ -239,9 +220,11 @@ Teure vorbereitete Geometrien oder räumliche Indizes dürfen wiederverwendet we
 
 Transferweite Indizes benötigen eine `IndexStore`-Abstraktion mit kleinen In-Memory- und später bedarfsgerecht ausgelagerten Implementierungen. Die Spezifikation schreibt keinen verteilten Cluster vor. Eine lokale, nachvollziehbare Spill-Strategie wird erst anhand realer Datenmengen gewählt und muss Datentypen, Ordnung und Identitäten verlustfrei erhalten.
 
-## 6. Datenbankabbildung und bestehende ili2db-Datenbanken
+<a id="datenbankabbildung-und-bestehende-ili2db-datenbanken"></a>
+## Datenbankabbildung und bestehende ili2db-Datenbanken
 
-### 6.1 Referenzverhalten explizit beschreiben
+<a id="referenzverhalten-explizit-beschreiben"></a>
+### Referenzverhalten explizit beschreiben
 
 Die bisherige [`NameMapping`](https://github.com/claeis/ili2db/blob/master/src/ch/ehi/ili2db/mapping/NameMapping.java) verarbeitet unter anderem Namenskürzungen, Kollisionen, Übersetzung und bereits gespeicherte Mappings. [`Viewable2TableMapper`](https://github.com/claeis/ili2db/blob/master/src/ch/ehi/ili2db/mapping/Viewable2TableMapper.java) enthält Abbildungsstrategien für Klassen und Assoziationen. [`DbNames`](https://github.com/claeis/ili2db/blob/master/src/ch/ehi/ili2db/base/DbNames.java) dokumentiert zahlreiche technische Namen. Diese Quellen sind zu untersuchende Referenzen, keine Einladung, ungeprüft nur einige Konstanten zu kopieren.
 
@@ -257,7 +240,8 @@ Die bisherige [`NameMapping`](https://github.com/claeis/ili2db/blob/master/src/c
 
 Ein Profil kann mehrere nachweislich gleiche Versionen abdecken. Gleichheit muss durch Tests begründet werden. Ein einzelner unbenannter Modus „ili2db-kompatibel“ ist kein ausreichender Vertrag.
 
-### 6.2 Zu erfassende Kompatibilitätsoberfläche
+<a id="zu-erfassende-kompatibilitätsoberfläche"></a>
+### Zu erfassende Kompatibilitätsoberfläche
 
 | Bereich | Vertragliche Informationen |
 |---|---|
@@ -274,7 +258,8 @@ Zu untersuchen sind insbesondere die `T_ILI2DB_*`-Tabellen, etwa `MODEL`, `SETTI
 
 Historische Unterschiede in Spaltennamen und Metadatenformaten müssen als explizite Reader-Varianten modelliert werden. Der neue Code darf sie nicht aufgrund einer vermeintlich einheitlichen aktuellen Schreibweise überschreiben.
 
-### 6.3 Lesende Erfassung bestehender Schemen
+<a id="lesende-erfassung-bestehender-schemen"></a>
+### Lesende Erfassung bestehender Schemen
 
 `SchemaIntrospector.read(SchemaReadRequest request, DbReadSession session, CancellationToken token)` liefert ein unveränderliches `ExistingSchemaMetadata`. Es führt keine DDL- oder DML-Änderungen durch.
 
@@ -282,7 +267,8 @@ Historische Unterschiede in Spaltennamen und Metadatenformaten müssen als expli
 
 Ein `CompatibilityProfileDetector.detect(ExistingSchemaMetadata metadata, ProfileCatalog profiles)` liefert `Matched`, `Ambiguous` oder `Unknown`. Er darf im mehrdeutigen Fall kein beliebiges Profil als gesichert auswählen. Eine ausdrücklich vom Benutzer gewählte Profilannahme bleibt in der Provenienz sichtbar und wird soweit möglich gegen die tatsächlichen Metadaten geprüft.
 
-### 6.4 Planung
+<a id="planung"></a>
+### Planung
 
 `SchemaOverlays` ist der unveränderliche verbraucherspezifische Kontext für die DB-Abbildung. Er enthält ausschliesslich Informationen, die die Abbildung eines bereits gültigen Schemas beeinflussen. `SemanticOverlays` aus Kapitel 06 verändert dagegen die fachliche Analyse und muss vor der Erzeugung des `CompiledSchema` angewandt werden. Der DB-Planer darf mit `SchemaOverlays` keine neue Sprachbindung, veränderte Vererbungsregel oder unvalidierte Typänderung einschleusen. Beide Aggregate besitzen getrennte Typen und Fingerprints. CRS-/Übersetzungs-/Metadatenoptionen werden anhand ihrer tatsächlichen Wirkung einer dieser Grenzen zugeordnet; allein ihr Name entscheidet dies nicht.
 
@@ -304,7 +290,8 @@ PlanningOutcome<SchemaPlan> plan(
 
 `SchemaPlan` besitzt `mapping()`, `operations()`, `metadataChanges()`, `requiredCapabilities()`, `preconditions()` und `provenance()`. `preconditions` beschreibt überprüfbare Annahmen an den vorhandenen Datenbankzustand. Die Ausführung muss diese Annahmen unmittelbar vor Änderungen prüfen, damit ein inzwischen verändertes Schema nicht blind nach einem veralteten Plan bearbeitet wird.
 
-### 6.5 NameMapping und Dialektgrenze
+<a id="namemapping-und-dialektgrenze"></a>
+### NameMapping und Dialektgrenze
 
 `NameMappingResolver.resolve(NameRequest request, ExistingNameMappings existing, NameAllocationContext context)` liefert `ResolvedSqlName` mit Herkunft `EXISTING` oder `ALLOCATED` und einer nachvollziehbaren Entscheidung. Ein vorhandenes Mapping wird zuerst geprüft und, sofern gültig, übernommen.
 
@@ -314,7 +301,8 @@ PlanningOutcome<SchemaPlan> plan(
 
 `SqlRenderer.render(SchemaOperation operation, DbDialect dialect)` erzeugt ausführbare SQL-Fragmente und gebundene Parameter dort, wo der Dialekt dies erlaubt. Identifikatoren werden über geprüfte Identifier-Typen gerendert. Benutzerwerte werden nicht über Stringverkettung in SQL eingefügt.
 
-### 6.6 Ausführung und Leistung
+<a id="ausführung-und-leistung"></a>
+### Ausführung und Leistung
 
 `SchemaExecutor.apply(SchemaPlan plan, DbWriteSession session, ExecutionPolicy policy, CancellationToken token)` liefert `SchemaExecutionReport`. Er prüft Vorbedingungen, erfasst ausgeführte Schritte und unterscheidet vollständig übernommen, kontrolliert zurückgerollt und explizit teilweise angewendet. Das tatsächliche DDL-Transaktionsverhalten des Dialekts ist massgeblich.
 
@@ -324,37 +312,43 @@ PlanningOutcome<SchemaPlan> plan(
 
 Ein erster PostgreSQL-/PostGIS-Adapter ist wegen des vorgesehenen Einsatzes naheliegend. Die gemeinsame API darf spätere Backends ermöglichen, muss deren Fähigkeiten aber ehrlich deklarieren. Es werden keine vermeintlich datenbankneutralen SQL-Details erfunden, die in der Praxis nur auf einem Backend funktionieren.
 
-## 7. Optionale Java-Kompatibilität
+<a id="optionale-java-kompatibilität"></a>
+## Optionale Java-Kompatibilität
 
 Die explizite Benutzeranforderung erlaubt einen neuen inneren Aufbau. Deshalb ist eine neue Java-API unter `guru.interlis.*` der Standard. Falls vorhandene Bibliotheken vor ihrer Ablösung weiterverwendet werden, kann ein `compat-ili2c`-Adapter geprüft werden.
 
-`LegacyTransferDescriptionAdapter.materialize(CompiledSchema schema, LegacyApiProfile profile)` müsste einen vollständigen konsistenten alten Objektgraphen erzeugen. Das Profil referenziert die passende Metamodellreferenz sowie den zugesagten API-/gegebenenfalls ABI-Umfang und die unterstützten Verbraucher. Dazu gehören korrekte Besitzer-/Containerbeziehungen, Vererbung, Typen, Referenzen, Reihenfolgen und alle vom konkreten Verbraucher benutzten Hilfsfunktionen. Ein paar gleich benannte Getter sind kein Drop-in-Nachweis. Die konkrete Adaptergrenze wird zusätzlich in [CLI, SDK und Kompatibilitätsadapter](18-cli-sdk-und-kompatibilitaetsadapter.md) beschrieben.
+`LegacyTransferDescriptionAdapter.materialize(CompiledSchema schema, LegacyApiProfile profile)` müsste einen vollständigen konsistenten alten Objektgraphen erzeugen. Das Profil referenziert die passende Metamodellreferenz sowie den zugesagten API-/gegebenenfalls ABI-Umfang und die unterstützten Verbraucher. Dazu gehören korrekte Besitzer-/Containerbeziehungen, Vererbung, Typen, Referenzen, Reihenfolgen und alle vom konkreten Verbraucher benutzten Hilfsfunktionen. Ein paar gleich benannte Getter sind kein Drop-in-Nachweis. Die konkrete Adaptergrenze wird zusätzlich in [CLI, SDK und Kompatibilitätsadapter](../usage/cli.md) beschrieben.
 
 Das Adaptermodul hängt auf die gepinnte alte Bibliothek. Der neue Kern darf diese Abhängigkeit nicht transitiv erhalten. Ein Klassenpfadkonflikt durch mehrere inkompatible Ausgaben derselben alten Packages muss durch Artefakttrennung oder einen expliziten Prozess-/Classloadervertrag vermieden werden. Eine tatsächliche binärkompatible Ersatzbibliothek wäre ein eigener Liefergegenstand mit API-/ABI-Tests.
 
 Bestehende Verbraucher können zunächst als Referenzprobe dienen, zum Beispiel um einen projizierten Modellgraphen gegen den alten Validator zu prüfen. Daraus folgt noch keine Zusage, alle bisherigen Implementierungsdetails dauerhaft nachzubauen.
 
-## 8. Durchgängige Szenarien und Abnahme
+<a id="durchgängige-szenarien-und-abnahme"></a>
+## Durchgängige Szenarien und Abnahme
 
-### 8.1 Übersetztes Modell mit Vererbung
+<a id="übersetztes-modell-mit-vererbung"></a>
+### Übersetztes Modell mit Vererbung
 
 Ein Modell besitzt eine Basisklasse, eine abgeleitete Klasse mit Überschreibung und ein Übersetzungsmodell. Der Compiler erstellt kanonische Identitäten und die Übersetzungsbeziehung. Der Transferplan verwendet die gewählten Transfernamen, behält aber die ursprünglichen Symbolbezüge und Slotpositionen. Der Datenbankplan folgt bestehenden gespeicherten Namenszuordnungen.
 
 **Prüfungen:** semantisches Golden; Transfer mit altem Reader lesbar; keine doppelte Spalte für ein korrekt überschriebenes Attribut; vorhandene Tabellen-/Spaltennamen bleiben identisch. Ein Fehler in einer Übersetzungsregel wird am Modell geprüft, eine fehlende Fähigkeit eines Exporters separat.
 
-### 8.2 Basketabhängige Domänenkonkretisierung
+<a id="basketabhängige-domänenkonkretisierung"></a>
+### Basketabhängige Domänenkonkretisierung
 
 Das Schema enthält eine rechtmässige spätere Domänenbindung. Es kompiliert erfolgreich. Zwei Baskets liefern verschiedene erlaubte Konkretisierungen. Der Validator erzeugt zwei passende `ResolvedBasketContext`-Werte. Geometrie-/Typcaches beziehen den jeweiligen Kontext ein.
 
 **Prüfungen:** keine Schemaänderung zwischen Baskets; falsche Konkretisierung erscheint als transfer-/kontextbezogener Fehler; ein Cachetreffer des ersten Baskets darf die zweite Prüfung nicht verfälschen.
 
-### 8.3 Vorhandene Datenbank mit Namenskollision
+<a id="vorhandene-datenbank-mit-namenskollision"></a>
+### Vorhandene Datenbank mit Namenskollision
 
 Das alte Werkzeug hat zwei lange Namen auf gespeicherte unterschiedliche SQL-Namen abgebildet. Der neue Planer liest diese Zuordnung. Auch wenn sein zukünftiger Standardalgorithmus andere Namen erzeugen würde, verwendet das aktive Legacy-Profil die gespeicherten Namen.
 
 **Prüfungen:** Alt erzeugt → Neu importiert/exportiert/aktualisiert; Neu erzeugt unter demselben Profil → Alt führt die entsprechenden Operationen aus. Manipulierte oder widersprüchliche Zuordnung ergibt einen konkreten Befund und keine stillschweigende Neuerzeugung.
 
-### 8.4 Pflichtprüfungen auf Klassenebene
+<a id="pflichtprüfungen-auf-klassenebene"></a>
+### Pflichtprüfungen auf Klassenebene
 
 | Test | Abzusichernder Vertrag |
 |---|---|
@@ -372,10 +366,11 @@ Das alte Werkzeug hat zwei lange Namen auf gespeicherte unterschiedliche SQL-Nam
 | `SchemaExecutorFailureTest` | Vorbedingungswechsel, Abbruch, Rollback und expliziter Teilzustand |
 | `LegacyDatabaseInteroperabilityTest` | Beide Richtungen mit altem Werkzeug, nicht nur eigener Roundtrip |
 
-## 9. Abgrenzung der ersten Compilerlieferung
+<a id="anforderungen-an-die-heutige-compilersicht"></a>
+## Anforderungen an die heutige Compilersicht
 
-P1/P2 MÜSSEN die Metamodellinformationen und Grenzen dieses Dokuments berücksichtigen. Sie MÜSSEN bereits zeigen, dass mindestens eine kompakte Projektion aus dem geprüften Schema erzeugt werden kann und ein begrenzter Verbraucher fehlende Fähigkeiten korrekt meldet. Vollständiges XTF-I/O, ausführbare Geometrievalidierung und JDBC-Schemaerzeugung sind P4/P5-Arbeit.
+Die heutigen Compilerverträge müssen die Metamodellinformationen und Grenzen dieses Dokuments berücksichtigen. Die Tests zeigen, dass mindestens eine kompakte Projektion aus dem geprüften Schema erzeugt werden kann und ein begrenzter Verbraucher fehlende Fähigkeiten korrekt meldet. Vollständiges XTF-I/O, ausführbare Geometrievalidierung und JDBC-Schemaerzeugung sind P4/P5-Arbeit.
 
-Ein Agent darf die Compilerarbeit nicht wegen der Grösse des künftigen Datenbankteils auf ein schwaches Textmodell reduzieren. Ebenso darf er P1 nicht mit Dutzenden unbenutzten DB-Interfaces blockieren. Entscheidend sind heute die semantische Vollständigkeit der begonnenen Sprachmerkmale, unveränderliche Ergebnisse und überprüfbare Projektionen.
+Die Verbraucher werden als eigene Implementierungen geliefert. Die Compilerarbeit bewahrt ihre Eingabeverträge und fachlichen Modellinformationen.
 
-Die Weiterentwicklung wird nach [Implementierungsplan](14-implementierungsplan-und-arbeitspakete.md) freigegeben und durch die [Kompatibilitätsmatrix](13-tests-kompatibilitaet-und-qualitaet.md) abgesichert. Die historische Quelle wird anhand des [Quellenregisters](15-entscheidungen-risiken-und-quellen.md) gepinnt; Aussagen über erreichte Kompatibilität müssen auf tatsächlich ausgeführten Tests beruhen.
+Die Weiterentwicklung wird nach [Implementierungsplan](../design/transfer-validation-database.md) freigegeben und durch die [Kompatibilitätsmatrix](../development/testing.md) abgesichert. Die historische Quelle wird anhand des [Quellenregisters](../contracts/norm-decisions.md) gepinnt; Aussagen über erreichte Kompatibilität müssen auf tatsächlich ausgeführten Tests beruhen.
