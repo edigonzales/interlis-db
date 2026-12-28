@@ -51,3 +51,4 @@ include 'interlis-compiler',
         'interlis-transfer',
         'interlis-workspace',
         'interlis-csv', 'interlis-xtf'
+include 'interlis-db'

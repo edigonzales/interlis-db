@@ -1,0 +1,82 @@
+INTERLIS 2.3;
+
+MODEL RoleBase23 AT "https://example.org/interlis/db" VERSION "1" =
+  TOPIC Data =
+    DOMAIN WorkPermitId = OID TEXT*40;
+    CLASS Marker (ABSTRACT) = END Marker;
+    CLASS FixedMarker EXTENDS Marker = END FixedMarker;
+    CLASS Survey = Memo : TEXT*30; END Survey;
+    ASSOCIATION Assignment =
+      Mark -- {0..1} Marker;
+      AssignedSurvey -- {0..1} Survey;
+    END Assignment;
+    CLASS Archive (ABSTRACT) = END Archive;
+    CLASS MainArchive EXTENDS Archive = END MainArchive;
+    CLASS Document = END Document;
+    ASSOCIATION Filing =
+      FiledAt -- {0..1} Archive;
+      FiledDocument (ORDERED) -- {0..*} Document;
+      Remark : TEXT*30;
+      Priority : 0 .. 99;
+    END Filing;
+    CLASS Course = END Course;
+    CLASS RouteTicket = END RouteTicket;
+    CLASS Permit = END Permit;
+    CLASS Location = END Location;
+    ASSOCIATION SiteSelection =
+      Site -- {0..1} Location;
+      Holder -- {0..*} RouteTicket OR Permit;
+    END SiteSelection;
+    ASSOCIATION Route =
+      Follows -- {0..1} Course;
+      Stages (ORDERED) -- {0..*} Survey;
+    END Route;
+    CLASS LinkMarker (ABSTRACT) = END LinkMarker;
+    CLASS LinkStation EXTENDS LinkMarker = END LinkStation;
+    CLASS LinkLandmark = END LinkLandmark;
+    CLASS RemoteLinkLandmark (ABSTRACT) EXTENDS LinkLandmark = END RemoteLinkLandmark;
+    CLASS FixedRemoteLinkLandmark EXTENDS RemoteLinkLandmark = END FixedRemoteLinkLandmark;
+    CLASS LinkTicket = END LinkTicket;
+    ASSOCIATION AlternativeObservation =
+      Candidate -- {0..*} LinkMarker OR LinkLandmark;
+      SourceTicket -- {0..*} LinkTicket;
+      Note : TEXT*30;
+      Rating : 0 .. 99;
+    END AlternativeObservation;
+    ASSOCIATION Observation =
+      ObservedCourse (ORDERED) -- {0..*} Course;
+      ObservingSurvey (ORDERED) -- {0..*} Survey;
+    END Observation;
+    CLASS ServiceTicket = END ServiceTicket;
+    CLASS Station = END Station;
+    CLASS Landmark = END Landmark;
+    CLASS RemoteLandmark (ABSTRACT) EXTENDS Landmark = END RemoteLandmark;
+    CLASS FixedRemoteLandmark EXTENDS RemoteLandmark = END FixedRemoteLandmark;
+    ASSOCIATION TicketLocation =
+      Tickets -- {0..*} ServiceTicket;
+      Candidate -- {0..1} Station OR Landmark;
+    END TicketLocation;
+    CLASS DispatchMarker (ABSTRACT) = END DispatchMarker;
+    CLASS EastMarker EXTENDS DispatchMarker = END EastMarker;
+    CLASS WestMarker EXTENDS DispatchMarker = END WestMarker;
+    ASSOCIATION WorkDispatch =
+      DispatchSurvey -- {0..*} Survey;
+      DispatchSite -- {0..*} Location;
+      AssignedMarker -- {0..*} DispatchMarker;
+      Shift : TEXT*20;
+    END WorkDispatch;
+    CLASS ProofArchive EXTENDS Archive = END ProofArchive;
+    ASSOCIATION WorkProof (OID) =
+      OID AS INTERLIS.UUIDOID;
+      ProofSurvey -- {0..*} Survey;
+      ProofRecord -- {0..*} Archive;
+      Note : TEXT*20;
+    END WorkProof;
+    ASSOCIATION WorkPermit =
+      OID AS WorkPermitId;
+      PermitDocument -- {0..*} Document;
+      PermitLocation -- {0..*} Location;
+      Note : TEXT*20;
+    END WorkPermit;
+  END Data;
+END RoleBase23.

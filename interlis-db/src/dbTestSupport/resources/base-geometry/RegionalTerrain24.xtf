@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS"
+    xmlns="http://www.interlis.ch/xtf/2.4/RegionalTerrain24"
+    xmlns:b="http://www.interlis.ch/xtf/2.4/Terrain24"
+    xmlns:g="http://www.interlis.ch/geometry/1.0">
+  <i:headersection>
+    <i:models><i:model>Terrain24</i:model><i:model>RegionalTerrain24</i:model></i:models>
+    <i:sender>interop</i:sender>
+  </i:headersection>
+  <i:datasection>
+    <Region i:bid="terrain-basket">
+      <RegionalTrack i:tid="straight">
+        <b:Trace><g:polyline>
+          <g:coord><g:c1>2600100.125</g:c1><g:c2>1200100.375</g:c2><g:c3>20.125</g:c3></g:coord>
+          <g:coord><g:c1>2600110.250</g:c1><g:c2>1200120.500</g:c2><g:c3>-11.250</g:c3></g:coord>
+        </g:polyline></b:Trace>
+        <Label>regional</Label>
+      </RegionalTrack>
+      <RegionalTrack i:tid="curved">
+        <b:Trace><g:polyline>
+          <g:coord><g:c1>2600200.125</g:c1><g:c2>1200200.375</g:c2><g:c3>2.125</g:c3></g:coord>
+          <g:arc><g:c1>2600240.125</g:c1><g:c2>1200200.375</g:c2><g:c3>30.125</g:c3><g:a1>2600220.125</g:a1><g:a2>1200210.375</g:a2></g:arc>
+        </g:polyline></b:Trace>
+      </RegionalTrack>
+      <RegionalTrack i:tid="absent"/>
+      <RegionalPlot i:tid="plot">
+        <b:Outline><g:surface>
+          <g:exterior><g:polyline>
+            <g:coord><g:c1>2601000.125</g:c1><g:c2>1201000.375</g:c2><g:c3>1</g:c3></g:coord>
+            <g:arc><g:c1>2601040.125</g:c1><g:c2>1201000.375</g:c2><g:c3>2</g:c3><g:a1>2601020.125</g:a1><g:a2>1200995.375</g:a2></g:arc>
+            <g:coord><g:c1>2601040.125</g:c1><g:c2>1201040.375</g:c2><g:c3>3</g:c3></g:coord>
+            <g:coord><g:c1>2601000.125</g:c1><g:c2>1201040.375</g:c2><g:c3>4</g:c3></g:coord>
+            <g:coord><g:c1>2601000.125</g:c1><g:c2>1201000.375</g:c2><g:c3>1</g:c3></g:coord>
+          </g:polyline></g:exterior>
+          <g:interior><g:polyline>
+            <g:coord><g:c1>2601008.125</g:c1><g:c2>1201008.375</g:c2><g:c3>11</g:c3></g:coord>
+            <g:coord><g:c1>2601008.125</g:c1><g:c2>1201020.375</g:c2><g:c3>12</g:c3></g:coord>
+            <g:coord><g:c1>2601020.125</g:c1><g:c2>1201020.375</g:c2><g:c3>13</g:c3></g:coord>
+            <g:coord><g:c1>2601020.125</g:c1><g:c2>1201008.375</g:c2><g:c3>14</g:c3></g:coord>
+            <g:coord><g:c1>2601008.125</g:c1><g:c2>1201008.375</g:c2><g:c3>11</g:c3></g:coord>
+          </g:polyline></g:interior>
+        </g:surface></b:Outline>
+      </RegionalPlot>
+      <RegionalPlot i:tid="empty-plot"/>
+      <RegionalParcel i:tid="parcel">
+        <b:Boundary><g:surface>
+          <g:exterior><g:polyline>
+            <g:coord><g:c1>2602000.125</g:c1><g:c2>1202000.375</g:c2><g:c3>21</g:c3></g:coord>
+            <g:coord><g:c1>2602040.125</g:c1><g:c2>1202000.375</g:c2><g:c3>22</g:c3></g:coord>
+            <g:coord><g:c1>2602040.125</g:c1><g:c2>1202040.375</g:c2><g:c3>23</g:c3></g:coord>
+            <g:coord><g:c1>2602000.125</g:c1><g:c2>1202040.375</g:c2><g:c3>24</g:c3></g:coord>
+            <g:coord><g:c1>2602000.125</g:c1><g:c2>1202000.375</g:c2><g:c3>21</g:c3></g:coord>
+          </g:polyline></g:exterior>
+        </g:surface></b:Boundary>
+      </RegionalParcel>
+      <RegionalParcel i:tid="empty-parcel"/>
+      <RegionalSurvey i:tid="survey">
+        <b:Locations><g:multicoord>
+          <g:coord><g:c1>2603000.125</g:c1><g:c2>1203000.375</g:c2><g:c3>31</g:c3></g:coord>
+          <g:coord><g:c1>2603010.125</g:c1><g:c2>1203020.375</g:c2><g:c3>32</g:c3></g:coord>
+        </g:multicoord></b:Locations>
+      </RegionalSurvey>
+      <RegionalSurvey i:tid="empty-survey"/>
+      <RegionalNetwork i:tid="network">
+        <b:Routes><g:multipolyline>
+          <g:polyline>
+            <g:coord><g:c1>2604000.125</g:c1><g:c2>1204000.375</g:c2><g:c3>41</g:c3></g:coord>
+            <g:coord><g:c1>2604020.125</g:c1><g:c2>1204020.375</g:c2><g:c3>42</g:c3></g:coord>
+          </g:polyline>
+          <g:polyline>
+            <g:coord><g:c1>2604100.125</g:c1><g:c2>1204100.375</g:c2><g:c3>43</g:c3></g:coord>
+            <g:arc><g:c1>2604140.125</g:c1><g:c2>1204100.375</g:c2><g:c3>44</g:c3><g:a1>2604120.125</g:a1><g:a2>1204110.375</g:a2></g:arc>
+          </g:polyline>
+        </g:multipolyline></b:Routes>
+      </RegionalNetwork>
+      <RegionalNetwork i:tid="empty-network"/>
+      <RegionalPark i:tid="park">
+        <b:Grounds><g:multisurface>
+          <g:surface><g:exterior><g:polyline>
+            <g:coord><g:c1>2605000.125</g:c1><g:c2>1205000.375</g:c2><g:c3>51</g:c3></g:coord>
+            <g:coord><g:c1>2605040.125</g:c1><g:c2>1205000.375</g:c2><g:c3>52</g:c3></g:coord>
+            <g:coord><g:c1>2605040.125</g:c1><g:c2>1205040.375</g:c2><g:c3>53</g:c3></g:coord>
+            <g:coord><g:c1>2605000.125</g:c1><g:c2>1205040.375</g:c2><g:c3>54</g:c3></g:coord>
+            <g:coord><g:c1>2605000.125</g:c1><g:c2>1205000.375</g:c2><g:c3>51</g:c3></g:coord>
+          </g:polyline></g:exterior></g:surface>
+          <g:surface><g:exterior><g:polyline>
+            <g:coord><g:c1>2605100.125</g:c1><g:c2>1205100.375</g:c2><g:c3>55</g:c3></g:coord>
+            <g:coord><g:c1>2605140.125</g:c1><g:c2>1205100.375</g:c2><g:c3>56</g:c3></g:coord>
+            <g:coord><g:c1>2605140.125</g:c1><g:c2>1205140.375</g:c2><g:c3>57</g:c3></g:coord>
+            <g:coord><g:c1>2605100.125</g:c1><g:c2>1205140.375</g:c2><g:c3>58</g:c3></g:coord>
+            <g:coord><g:c1>2605100.125</g:c1><g:c2>1205100.375</g:c2><g:c3>55</g:c3></g:coord>
+          </g:polyline></g:exterior></g:surface>
+        </g:multisurface></b:Grounds>
+      </RegionalPark>
+      <RegionalPark i:tid="empty-park"/>
+      <RegionalDistrict i:tid="district">
+        <b:Territory><g:multisurface>
+          <g:surface><g:exterior><g:polyline>
+            <g:coord><g:c1>2606000.125</g:c1><g:c2>1206000.375</g:c2><g:c3>61</g:c3></g:coord>
+            <g:coord><g:c1>2606040.125</g:c1><g:c2>1206000.375</g:c2><g:c3>62</g:c3></g:coord>
+            <g:coord><g:c1>2606040.125</g:c1><g:c2>1206040.375</g:c2><g:c3>63</g:c3></g:coord>
+            <g:coord><g:c1>2606000.125</g:c1><g:c2>1206040.375</g:c2><g:c3>64</g:c3></g:coord>
+            <g:coord><g:c1>2606000.125</g:c1><g:c2>1206000.375</g:c2><g:c3>61</g:c3></g:coord>
+          </g:polyline></g:exterior></g:surface>
+          <g:surface><g:exterior><g:polyline>
+            <g:coord><g:c1>2606100.125</g:c1><g:c2>1206100.375</g:c2><g:c3>65</g:c3></g:coord>
+            <g:coord><g:c1>2606140.125</g:c1><g:c2>1206100.375</g:c2><g:c3>66</g:c3></g:coord>
+            <g:coord><g:c1>2606140.125</g:c1><g:c2>1206140.375</g:c2><g:c3>67</g:c3></g:coord>
+            <g:coord><g:c1>2606100.125</g:c1><g:c2>1206140.375</g:c2><g:c3>68</g:c3></g:coord>
+            <g:coord><g:c1>2606100.125</g:c1><g:c2>1206100.375</g:c2><g:c3>65</g:c3></g:coord>
+          </g:polyline></g:exterior></g:surface>
+        </g:multisurface></b:Territory>
+      </RegionalDistrict>
+      <RegionalDistrict i:tid="empty-district"/>
+    </Region>
+  </i:datasection>
+</i:transfer>

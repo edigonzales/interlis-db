@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS"
+    xmlns="http://www.interlis.ch/xtf/2.4/BaseMapping24" xmlns:g="http://www.interlis.ch/geometry/1.0">
+  <i:headersection><i:models><i:model>BaseMapping24</i:model></i:models><i:sender>interop fixture</i:sender></i:headersection>
+  <i:datasection>
+    <Data i:bid="legacy-basket-1">
+      <Route i:tid="legacy-route-1">
+        <Trace><g:polyline>
+          <g:coord><g:c1>2600123.125</g:c1><g:c2>1200456.375</g:c2></g:coord>
+          <g:coord><g:c1>2600345.250</g:c1><g:c2>1200678.500</g:c2></g:coord>
+          <g:coord><g:c1>2600567.625</g:c1><g:c2>1200456.750</g:c2></g:coord>
+        </g:polyline></Trace>
+      </Route>
+      <Route i:tid="legacy-route-3">
+        <Trace><g:polyline>
+          <g:coord><g:c1>2600500.125</g:c1><g:c2>1200500.250</g:c2></g:coord>
+          <g:arc><g:c1>2600510.125</g:c1><g:c2>1200500.250</g:c2><g:a1>2600505.125</g:a1><g:a2>1200505.250</g:a2></g:arc>
+          <g:arc><g:c1>2600520.125</g:c1><g:c2>1200500.250</g:c2><g:a1>2600515.125</g:a1><g:a2>1200495.250</g:a2></g:arc>
+        </g:polyline></Trace>
+      </Route>
+      <Route i:tid="legacy-route-4">
+        <Trace><g:polyline>
+          <g:coord><g:c1>2600600.500</g:c1><g:c2>1200600.250</g:c2></g:coord>
+          <g:coord><g:c1>2600610.500</g:c1><g:c2>1200600.250</g:c2></g:coord>
+          <g:arc><g:c1>2600620.500</g:c1><g:c2>1200600.250</g:c2><g:a1>2600615.500</g:a1><g:a2>1200605.250</g:a2></g:arc>
+          <g:coord><g:c1>2600630.500</g:c1><g:c2>1200600.250</g:c2></g:coord>
+        </g:polyline></Trace>
+      </Route>
+      <Link i:tid="legacy-link"><Target i:ref="legacy-place-1"/></Link>
+      <Place i:tid="legacy-place-1">
+        <Select>Brücke</Select><Active>true</Active><Count>-7</Count><Status>approved</Status>
+        <Geometry><g:coord><g:c1>2600000.125</g:c1><g:c2>1200000.375</g:c2></g:coord></Geometry>
+      </Place>
+      <Place i:tid="legacy-place-2"><Select></Select><Active>false</Active></Place>
+      <Plot i:tid="legacy-plot-1">
+        <Footprint><g:surface>
+          <g:exterior><g:polyline>
+            <g:coord><g:c1>2601000.125</g:c1><g:c2>1201000.375</g:c2></g:coord>
+            <g:coord><g:c1>2601040.250</g:c1><g:c2>1201000.375</g:c2></g:coord>
+            <g:coord><g:c1>2601040.250</g:c1><g:c2>1201040.500</g:c2></g:coord>
+            <g:coord><g:c1>2601000.125</g:c1><g:c2>1201040.500</g:c2></g:coord>
+            <g:coord><g:c1>2601000.125</g:c1><g:c2>1201000.375</g:c2></g:coord>
+          </g:polyline></g:exterior>
+          <g:interior><g:polyline>
+            <g:coord><g:c1>2601008.125</g:c1><g:c2>1201010.375</g:c2></g:coord>
+            <g:coord><g:c1>2601008.125</g:c1><g:c2>1201028.625</g:c2></g:coord>
+            <g:coord><g:c1>2601020.250</g:c1><g:c2>1201020.500</g:c2></g:coord>
+            <g:coord><g:c1>2601008.125</g:c1><g:c2>1201010.375</g:c2></g:coord>
+          </g:polyline></g:interior>
+        </g:surface></Footprint>
+      </Plot>
+      <Plot i:tid="legacy-plot-2">
+        <Footprint><g:surface><g:exterior><g:polyline>
+          <g:coord><g:c1>2601200.250</g:c1><g:c2>1201200.625</g:c2></g:coord>
+          <g:arc><g:c1>2601220.250</g:c1><g:c2>1201200.625</g:c2><g:a1>2601210.250</g:a1><g:a2>1201190.625</g:a2></g:arc>
+          <g:coord><g:c1>2601200.250</g:c1><g:c2>1201200.625</g:c2></g:coord>
+        </g:polyline></g:exterior></g:surface></Footprint>
+      </Plot>
+      <Parcel i:tid="legacy-parcel-1">
+        <Boundary><g:surface><g:exterior><g:polyline>
+          <g:coord><g:c1>2602000.125</g:c1><g:c2>1202000.250</g:c2></g:coord>
+          <g:coord><g:c1>2602020.250</g:c1><g:c2>1202000.250</g:c2></g:coord>
+          <g:coord><g:c1>2602020.250</g:c1><g:c2>1202020.750</g:c2></g:coord>
+          <g:coord><g:c1>2602000.125</g:c1><g:c2>1202020.750</g:c2></g:coord>
+          <g:coord><g:c1>2602000.125</g:c1><g:c2>1202000.250</g:c2></g:coord>
+        </g:polyline></g:exterior></g:surface></Boundary>
+      </Parcel>
+      <Parcel i:tid="legacy-parcel-2">
+        <Boundary><g:surface><g:exterior><g:polyline>
+          <g:coord><g:c1>2602020.250</g:c1><g:c2>1202000.250</g:c2></g:coord>
+          <g:coord><g:c1>2602040.500</g:c1><g:c2>1202000.250</g:c2></g:coord>
+          <g:coord><g:c1>2602040.500</g:c1><g:c2>1202020.750</g:c2></g:coord>
+          <g:coord><g:c1>2602020.250</g:c1><g:c2>1202020.750</g:c2></g:coord>
+          <g:coord><g:c1>2602020.250</g:c1><g:c2>1202000.250</g:c2></g:coord>
+        </g:polyline></g:exterior></g:surface></Boundary>
+      </Parcel>
+      <Park i:tid="legacy-park-1">
+        <Coverage><g:multisurface>
+          <g:surface>
+            <g:exterior><g:polyline>
+              <g:coord><g:c1>2601000.125</g:c1><g:c2>1201000.375</g:c2></g:coord>
+              <g:coord><g:c1>2601040.250</g:c1><g:c2>1201000.375</g:c2></g:coord>
+              <g:coord><g:c1>2601040.250</g:c1><g:c2>1201040.500</g:c2></g:coord>
+              <g:coord><g:c1>2601000.125</g:c1><g:c2>1201040.500</g:c2></g:coord>
+              <g:coord><g:c1>2601000.125</g:c1><g:c2>1201000.375</g:c2></g:coord>
+            </g:polyline></g:exterior>
+            <g:interior><g:polyline>
+              <g:coord><g:c1>2601008.125</g:c1><g:c2>1201010.375</g:c2></g:coord>
+              <g:coord><g:c1>2601008.125</g:c1><g:c2>1201028.625</g:c2></g:coord>
+              <g:coord><g:c1>2601020.250</g:c1><g:c2>1201020.500</g:c2></g:coord>
+              <g:coord><g:c1>2601008.125</g:c1><g:c2>1201010.375</g:c2></g:coord>
+            </g:polyline></g:interior>
+          </g:surface>
+          <g:surface><g:exterior><g:polyline>
+            <g:coord><g:c1>2601200.250</g:c1><g:c2>1201200.625</g:c2></g:coord>
+            <g:arc><g:c1>2601220.250</g:c1><g:c2>1201200.625</g:c2><g:a1>2601210.250</g:a1><g:a2>1201190.625</g:a2></g:arc>
+            <g:coord><g:c1>2601200.250</g:c1><g:c2>1201200.625</g:c2></g:coord>
+          </g:polyline></g:exterior></g:surface>
+        </g:multisurface></Coverage>
+      </Park>
+      <District i:tid="legacy-district-1">
+        <Coverage><g:multisurface>
+          <g:surface>
+            <g:exterior><g:polyline>
+              <g:coord><g:c1>2601000.125</g:c1><g:c2>1201000.375</g:c2></g:coord>
+              <g:coord><g:c1>2601040.250</g:c1><g:c2>1201000.375</g:c2></g:coord>
+              <g:coord><g:c1>2601040.250</g:c1><g:c2>1201040.500</g:c2></g:coord>
+              <g:coord><g:c1>2601000.125</g:c1><g:c2>1201040.500</g:c2></g:coord>
+              <g:coord><g:c1>2601000.125</g:c1><g:c2>1201000.375</g:c2></g:coord>
+            </g:polyline></g:exterior>
+            <g:interior><g:polyline>
+              <g:coord><g:c1>2601008.125</g:c1><g:c2>1201010.375</g:c2></g:coord>
+              <g:coord><g:c1>2601008.125</g:c1><g:c2>1201028.625</g:c2></g:coord>
+              <g:coord><g:c1>2601020.250</g:c1><g:c2>1201020.500</g:c2></g:coord>
+              <g:coord><g:c1>2601008.125</g:c1><g:c2>1201010.375</g:c2></g:coord>
+            </g:polyline></g:interior>
+          </g:surface>
+          <g:surface><g:exterior><g:polyline>
+            <g:coord><g:c1>2601200.250</g:c1><g:c2>1201200.625</g:c2></g:coord>
+            <g:arc><g:c1>2601220.250</g:c1><g:c2>1201200.625</g:c2><g:a1>2601210.250</g:a1><g:a2>1201190.625</g:a2></g:arc>
+            <g:coord><g:c1>2601200.250</g:c1><g:c2>1201200.625</g:c2></g:coord>
+          </g:polyline></g:exterior></g:surface>
+        </g:multisurface></Coverage>
+      </District>
+      <RouteGroup i:tid="legacy-routegroup-1">
+        <Traces><g:multipolyline>
+          <g:polyline>
+            <g:coord><g:c1>2600123.125</g:c1><g:c2>1200456.375</g:c2></g:coord>
+            <g:coord><g:c1>2600345.250</g:c1><g:c2>1200678.500</g:c2></g:coord>
+            <g:coord><g:c1>2600567.625</g:c1><g:c2>1200456.750</g:c2></g:coord>
+          </g:polyline>
+          <g:polyline>
+            <g:coord><g:c1>2600600.500</g:c1><g:c2>1200600.250</g:c2></g:coord>
+            <g:coord><g:c1>2600610.500</g:c1><g:c2>1200600.250</g:c2></g:coord>
+            <g:arc><g:c1>2600620.500</g:c1><g:c2>1200600.250</g:c2><g:a1>2600615.500</g:a1><g:a2>1200605.250</g:a2></g:arc>
+            <g:coord><g:c1>2600630.500</g:c1><g:c2>1200600.250</g:c2></g:coord>
+          </g:polyline>
+        </g:multipolyline></Traces>
+      </RouteGroup>
+      <Survey i:tid="legacy-survey-1">
+        <Locations><g:multicoord>
+          <g:coord><g:c1>2601500.625</g:c1><g:c2>1201500.500</g:c2></g:coord>
+          <g:coord><g:c1>2601100.125</g:c1><g:c2>1201100.750</g:c2></g:coord>
+        </g:multicoord></Locations>
+      </Survey>
+      <Report i:tid="legacy-report-1">
+        <Summary>
+          <Detail><Label>review</Label><Enabled>true</Enabled><Quantity>-3</Quantity><Decision>approved</Decision></Detail>
+        </Summary>
+        <Entries>
+          <Detail><Label>b</Label><Enabled>false</Enabled><Quantity>2</Quantity><Decision>draft</Decision></Detail>
+          <Detail><Label>a</Label><Quantity>-1</Quantity><Decision>approved</Decision></Detail>
+          <Detail><Label>b</Label><Enabled>false</Enabled><Quantity>2</Quantity><Decision>draft</Decision></Detail>
+        </Entries>
+        <Observations>
+          <Detail><Label>x</Label><Enabled>true</Enabled></Detail>
+          <Detail><Label>r</Label><Quantity>7</Quantity><Decision>approved</Decision></Detail>
+          <Detail><Label>x</Label><Enabled>true</Enabled></Detail>
+        </Observations>
+      </Report>
+      <MarkerLink><LinkedHub i:ref="legacy-hub-1"/><LinkedMarker i:ref="legacy-marker-1"/></MarkerLink>
+      <MarkerLink><LinkedHub i:ref="legacy-hub-2"/><LinkedMarker i:ref="legacy-marker-1"/></MarkerLink>
+      <MarkerLink><LinkedHub i:ref="legacy-hub-1"/><LinkedMarker i:ref="legacy-marker-2"/></MarkerLink>
+      <AnnotatedLink>
+        <ConsultedMarker i:ref="legacy-marker-1"/><ConsultedReport i:ref="legacy-report-1"/>
+        <Memo>confirmed</Memo><Grade>-3</Grade><LocalDecision>approved</LocalDecision>
+      </AnnotatedLink>
+      <AnnotatedLink>
+        <ConsultedMarker i:ref="legacy-marker-2"/><ConsultedReport i:ref="legacy-report-1"/><Memo></Memo>
+      </AnnotatedLink>
+      <Marker i:tid="legacy-marker-1">
+        <ASelect>first</ASelect><Select i:ref="legacy-hub-1"/>
+        <Witness i:ref="legacy-hub-1"><Review><Memo>reviewed</Memo><Grade>-3</Grade></Review></Witness>
+      </Marker>
+      <Marker i:tid="legacy-marker-2">
+        <ASelect>second</ASelect><Select i:ref="legacy-hub-1"><MarkerHub/></Select>
+        <Witness i:ref="legacy-hub-1"/>
+      </Marker>
+      <Hub i:tid="legacy-hub-1"/>
+      <Hub i:tid="legacy-hub-2"/>
+    </Data>
+    <Data i:bid="legacy-basket-2">
+      <DispatchRecord><DispatchLeft i:ref="legacy-pairleft-1"/><DispatchLocation i:ref="legacy-place-3"/>
+        <DispatchMast i:ref="legacy-relay"/><Memo>dispatched</Memo><Severity>minor</Severity></DispatchRecord>
+      <Route i:tid="legacy-route-2"/>
+      <Plot i:tid="legacy-plot-3"/>
+      <Parcel i:tid="legacy-parcel-3"/>
+      <Park i:tid="legacy-park-2"/>
+      <District i:tid="legacy-district-2"/>
+      <RouteGroup i:tid="legacy-routegroup-2"/>
+      <Survey i:tid="legacy-survey-2"/>
+      <NestedRecord i:tid="legacy-nested-1">
+        <Tree><NestedOuter>
+          <Items>
+            <NestedInner>
+              <Headline>populated</Headline>
+              <Main><NestedLeaf><Amount>1</Amount></NestedLeaf></Main>
+              <Values>
+                <NestedLeaf><Amount>2</Amount></NestedLeaf>
+                <NestedLeaf><Amount>3</Amount></NestedLeaf>
+                <NestedLeaf><Amount>2</Amount></NestedLeaf>
+              </Values>
+              <Extras>
+                <NestedLeaf><Amount>4</Amount></NestedLeaf>
+                <NestedLeaf><Amount>4</Amount></NestedLeaf>
+              </Extras>
+            </NestedInner>
+            <NestedInner><Headline>empty</Headline></NestedInner>
+          </Items>
+        </NestedOuter></Tree>
+      </NestedRecord>
+      <NestedRecord i:tid="legacy-nested-2"/>
+      <TypedRecord i:tid="legacy-typed-1">
+        <Main><CountNote><Label>main</Label><Amount>5</Amount></CountNote></Main>
+        <Values>
+          <NoteBase><Label>root</Label></NoteBase>
+          <CountNote><Label>count</Label><Amount>7</Amount></CountNote>
+          <FlagNote><Label>flag</Label><Enabled>true</Enabled></FlagNote>
+        </Values>
+        <Selected>
+          <FlagNote><Label>first</Label><Enabled>true</Enabled></FlagNote>
+          <CountNote><Label>second</Label><Amount>4</Amount></CountNote>
+        </Selected>
+        <Extras>
+          <NamedNote><Label>duplicate</Label><Code>ABC</Code></NamedNote>
+          <NamedNote><Label>duplicate</Label><Code>ABC</Code></NamedNote>
+        </Extras>
+      </TypedRecord>
+      <TypedRecord i:tid="legacy-typed-2"/>
+      <Report i:tid="legacy-report-2">
+        <Entries>
+          <Detail><Label>later</Label></Detail>
+        </Entries>
+        <Links>
+          <LinkDetail><Label>first</Label><Destination i:ref="legacy-place-3"/></LinkDetail>
+          <LinkDetail><Label>second</Label></LinkDetail>
+        </Links>
+      </Report>
+      <Place i:tid="legacy-place-3"/>
+      <Marker i:tid="legacy-marker-3"><ASelect>unlinked</ASelect></Marker>
+      <PairLeft i:tid="legacy-pairleft-1"><RightLink i:ref="legacy-pairright-1"/></PairLeft>
+      <PairLeft i:tid="legacy-pairleft-2"/>
+      <PairRight i:tid="legacy-pairright-1"/>
+      <ServiceAggregation><GroupWhole i:ref="legacy-refcarrier"/><GroupPart i:ref="legacy-serviceunit"/></ServiceAggregation>
+      <RefCarrier i:tid="legacy-refcarrier">
+        <DirectRoot i:ref="legacy-serviceunit"/><DirectBranch i:ref="legacy-tower"/>
+        <Pairs>
+          <TargetPair><Label>forward</Label><RootTarget i:ref="legacy-serviceunit"/><BranchTarget i:ref="legacy-relay"/></TargetPair>
+          <TargetPair><Label>missing</Label></TargetPair>
+        </Pairs>
+      </RefCarrier>
+      <HierarchyLink><WorkBranch i:ref="legacy-relay"/><StaffRoot i:ref="legacy-serviceunit"/></HierarchyLink>
+      <HierarchyNote><RaisedAt i:ref="legacy-beacon"/><SharedAt i:ref="legacy-serviceunit"/>
+        <Memo>reviewed</Memo><Severity>major</Severity></HierarchyNote>
+      <RefNoteBook i:tid="legacy-ref-notebook">
+        <Entries>
+          <RefNoteLeaf>
+            <Label>populated</Label>
+            <RootTarget i:ref="legacy-beacon"/>
+            <BranchTarget i:ref="legacy-relay"/>
+            <OwnTarget i:ref="legacy-mast"/>
+          </RefNoteLeaf>
+          <RefNoteLeaf><Label>empty</Label></RefNoteLeaf>
+        </Entries>
+      </RefNoteBook>
+      <RefAssetLeaf i:tid="legacy-ref-asset-1">
+        <Label>populated</Label>
+        <RootTarget i:ref="legacy-beacon"/>
+        <BranchTarget i:ref="legacy-relay"/>
+        <OwnTarget i:ref="legacy-mast"/>
+      </RefAssetLeaf>
+      <RefAssetLeaf i:tid="legacy-ref-asset-2"><Label>empty</Label></RefAssetLeaf>
+      <ServiceUnit i:tid="legacy-serviceunit">
+        <ServiceCode>unit-1</ServiceCode>
+        <ServicePoint><g:coord><g:c1>2600100.250</g:c1><g:c2>1200100.625</g:c2></g:coord></ServicePoint>
+        <PairedTower i:ref="legacy-relay"/>
+        <Supervisor i:ref="legacy-relay"/>
+        <WholeMast i:ref="legacy-beacon"/>
+        <Label>active</Label>
+        <TaggedForm i:ref="legacy-ratingform-1"><RatingTag><Memo>tagged</Memo></RatingTag></TaggedForm>
+      </ServiceUnit>
+      <RatingForm i:tid="legacy-ratingform-1"><Rated i:ref="legacy-relay"><Rating><Memo>checked</Memo></Rating></Rated></RatingForm>
+      <RatingForm i:tid="legacy-ratingform-2"><Rated i:ref="legacy-tower"/></RatingForm>
+      <RatingForm i:tid="legacy-ratingform-3"/>
+      <Mast i:tid="legacy-mast">
+        <Caption>base</Caption>
+        <Notes>
+          <NestedLeaf><Amount>5</Amount></NestedLeaf>
+          <NestedLeaf><Amount>6</Amount></NestedLeaf>
+        </Notes>
+      </Mast>
+      <Tower i:tid="legacy-tower">
+        <Caption>middle</Caption><Height>75</Height><SerialNumber>45000000000</SerialNumber><Tilt>12.50</Tilt><State>active</State>
+      </Tower>
+      <Beacon i:tid="legacy-beacon"><Caption>sibling</Caption><Signal>green</Signal></Beacon>
+      <Relay i:tid="legacy-relay">
+        <Caption>leaf</Caption>
+        <Notes><NestedLeaf><Amount>7</Amount></NestedLeaf></Notes>
+        <Center><g:coord><g:c1>2600000.125</g:c1><g:c2>1200000.375</g:c2></g:coord></Center>
+        <Height>24</Height>
+        <SerialNumber>35000000000</SerialNumber>
+        <Tilt>-1.25</Tilt>
+        <State>active.ready</State>
+        <Supplement><NestedOuter>
+          <Items><NestedInner>
+            <Headline>inherited</Headline>
+            <Main><NestedLeaf><Amount>8</Amount></NestedLeaf></Main>
+          </NestedInner></Items>
+        </NestedOuter></Supplement>
+        <Alignment><g:polyline>
+          <g:coord><g:c1>2600123.125</g:c1><g:c2>1200456.375</g:c2></g:coord>
+          <g:coord><g:c1>2600345.250</g:c1><g:c2>1200678.500</g:c2></g:coord>
+          <g:coord><g:c1>2600567.625</g:c1><g:c2>1200456.750</g:c2></g:coord>
+        </g:polyline></Alignment>
+        <Mentor i:ref="legacy-relay"/>
+        <Online>false</Online>
+        <Sites><g:multicoord>
+          <g:coord><g:c1>2601500.625</g:c1><g:c2>1201500.500</g:c2></g:coord>
+          <g:coord><g:c1>2601100.125</g:c1><g:c2>1201100.750</g:c2></g:coord>
+        </g:multicoord></Sites>
+        <Recommended i:ref="legacy-serviceunit"><RelayReview><Memo>accepted</Memo></RelayReview></Recommended>
+      </Relay>
+      <ServiceUnit i:tid="legacy-serviceunit-2"><Label>second</Label><TaggedForm i:ref="legacy-ratingform-2"/></ServiceUnit>
+      <ServiceUnit i:tid="legacy-serviceunit-3"><Label>third</Label></ServiceUnit>
+      <TaggedAllocation>
+        <ListedSite i:ref="legacy-contract-site"/>
+        <ListedSigner i:ref="legacy-contract-signer"/>
+        <BaseNote>base allocation</BaseNote><DetailRank>17</DetailRank>
+      </TaggedAllocation>
+      <ContractSite i:tid="legacy-contract-site"/>
+      <ContractSigner i:tid="legacy-contract-signer"/>
+    </Data>
+  </i:datasection>
+</i:transfer>

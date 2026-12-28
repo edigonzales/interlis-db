@@ -1,0 +1,34 @@
+INTERLIS 2.3;
+
+MODEL OrderedInterop23 (en) AT "https://example.org/interlis/db" VERSION "2026-11-21" =
+  TOPIC Data =
+    CLASS Member = END Member;
+    CLASS Team = END Team;
+    ASSOCIATION Membership =
+      Member (ORDERED) -- {0..*} Member;
+      Team (ORDERED) -- {0..*} Team;
+    END Membership;
+
+    CLASS Runner = END Runner;
+    CLASS Track = END Track;
+    ASSOCIATION Entry =
+      Runner (ORDERED) -- {0..*} Runner;
+      Track -- {0..*} Track;
+    END Entry;
+
+    CLASS Folder = END Folder;
+    CLASS Document = END Document;
+    ASSOCIATION Filing =
+      WrittenIn -- {0..1} Folder;
+      Documents (ORDERED) -- {0..*} Document;
+    END Filing;
+
+    CLASS DutyArea = END DutyArea;
+    CLASS Operative = END Operative;
+    ASSOCIATION Placement =
+      Site -- {0..1} DutyArea;
+      Operatives (ORDERED) -- {0..*} Operative;
+      Memo : TEXT*18;
+    END Placement;
+  END Data;
+END OrderedInterop23.

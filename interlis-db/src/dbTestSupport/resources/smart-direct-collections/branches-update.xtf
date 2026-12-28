@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ili:transfer xmlns:ili="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns="http://www.interlis.ch/xtf/2.4/BranchCollections24">
+  <ili:headersection>
+    <ili:models><ili:model>BranchCollections24</ili:model></ili:models>
+    <ili:sender>test</ili:sender>
+  </ili:headersection>
+  <ili:datasection>
+    <Data ili:bid="fixture-branches">
+      <Building ili:tid="fixture-building">
+        <Name>Town Hall updated</Name>
+        <Labels>a</Labels><Labels>b</Labels>
+        <WideValues>-9007199254740995</WideValues><WideValues>9007199254740993</WideValues>
+        <FixedValues>3.625</FixedValues>
+        <CalendarDays>2000-01-01</CalendarDays><CalendarDays>2024-02-29</CalendarDays>
+        <TicketCodes>0007</TicketCodes>
+        <ClockValues>00:00:00.001</ClockValues><ClockValues>23:59:59.999</ClockValues>
+        <StampValues>2023-12-31T23:59:59.125</StampValues>
+        <Classes>BranchCollections24.Data.Bridge</Classes>
+        <Properties>BranchCollections24.Data.Asset.Name</Properties>
+        <Uuids>550e8400-e29b-41d4-a716-446655440001</Uuids>
+        <NumberKeys>0099</NumberKeys>
+        <TextKeys>a-b</TextKeys>
+        <HorizontalValues>Center</HorizontalValues>
+        <HorizontalValues>Left</HorizontalValues>
+        <VerticalValues>Half</VerticalValues>
+        <Binaries>Yg==</Binaries>
+        <XmlValues><p:sample xmlns:p="urn:scalar" p:code="x">changed</p:sample></XmlValues>
+        <GradeNodes>Family.High</GradeNodes>
+        <GradeNodes>Family</GradeNodes>
+        <SingleLabel>building tag</SingleLabel>
+        <Notes>construction</Notes>
+      </Building>
+      <Bridge ili:tid="fixture-bridge">
+        <Name>Old Bridge</Name>
+      </Bridge>
+      <Bridge ili:tid="fixture-empty"/>
+    </Data>
+  </ili:datasection>
+</ili:transfer>

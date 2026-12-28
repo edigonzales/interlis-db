@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS"
+            xmlns:e="http://www.interlis.ch/xtf/2.4/RoleExtension24"
+            xmlns:b="http://www.interlis.ch/xtf/2.4/RoleBase24">
+  <i:headersection><i:models><i:model>RoleExtension24</i:model></i:models></i:headersection>
+  <i:datasection>
+    <e:Work i:bid="work">
+      <e:LocalSurvey i:tid="survey">
+        <b:Memo>field work</b:Memo>
+        <b:Follows i:ref="course" i:order_pos="21"/>
+        <b:Mark i:ref="mark"/>
+        <e:Crew>morning team</e:Crew>
+      </e:LocalSurvey>
+      <b:Survey i:tid="unassigned"><b:Memo>planned</b:Memo><b:Follows i:ref="course"/></b:Survey>
+      <b:FixedMarker i:tid="mark"/>
+      <b:Document i:tid="detailed">
+        <b:FiledAt i:ref="archive" i:order_pos="34"><b:Filing><b:Remark>registered</b:Remark><b:Priority>9</b:Priority></b:Filing></b:FiledAt>
+      </b:Document>
+      <b:Document i:tid="direct"><b:FiledAt i:ref="archive" i:order_pos="18"/></b:Document>
+      <b:Document i:tid="unfiled"/>
+      <e:LocalRouteTicket i:tid="route-ticket"><b:Site i:ref="public-site"/></e:LocalRouteTicket>
+      <e:LocalPermit i:tid="permit-site"><b:Site i:ref="public-site"/></e:LocalPermit>
+      <e:LocalPermit i:tid="permit-empty"/>
+      <e:LocalLocation i:tid="public-site"/>
+      <b:MainArchive i:tid="archive"/>
+      <b:Observation>
+        <b:ObservedCourse i:ref="course" i:order_pos="3"/><b:ObservingSurvey i:ref="survey" i:order_pos="12"/>
+      </b:Observation>
+      <b:Observation>
+        <b:ObservedCourse i:ref="course"/><b:ObservingSurvey i:ref="unassigned" i:order_pos="2"/>
+      </b:Observation>
+      <b:AlternativeObservation>
+        <b:Candidate i:ref="link-station"/><b:SourceTicket i:ref="link-ticket"/><b:Note>surveyed</b:Note><b:Rating>8</b:Rating>
+      </b:AlternativeObservation>
+      <b:AlternativeObservation>
+        <b:Candidate i:ref="link-landmark"/><b:SourceTicket i:ref="link-ticket"/>
+      </b:AlternativeObservation>
+      <e:LocalLinkStation i:tid="link-station"><e:Detail>field detail</e:Detail></e:LocalLinkStation>
+      <b:LinkLandmark i:tid="link-landmark"/>
+      <e:LocalLinkTicket i:tid="link-ticket"/>
+      <b:Course i:tid="course"/>
+      <e:LocalServiceTicket i:tid="ticket-station"><b:Candidate i:ref="station"/></e:LocalServiceTicket>
+      <e:LocalServiceTicket i:tid="ticket-landmark"><b:Candidate i:ref="landmark"/></e:LocalServiceTicket>
+      <e:LocalServiceTicket i:tid="ticket-unassigned"/>
+      <e:LocalStation i:tid="station"/>
+      <b:Landmark i:tid="landmark"/>
+      <b:WorkDispatch>
+        <b:DispatchSurvey i:ref="survey"/><b:DispatchSite i:ref="public-site"/><b:AssignedMarker i:ref="dispatch-east"/><b:Shift>morning</b:Shift>
+      </b:WorkDispatch>
+      <b:WorkDispatch>
+        <b:DispatchSurvey i:ref="survey"/><b:DispatchSite i:ref="public-site"/><b:AssignedMarker i:ref="dispatch-west"/><b:Shift>evening</b:Shift>
+      </b:WorkDispatch>
+      <b:EastMarker i:tid="dispatch-east"/>
+      <b:WestMarker i:tid="dispatch-west"/>
+      <b:WorkProof i:tid="abed6e30-3cd1-4e17-afe2-816a4023cd23">
+        <b:ProofSurvey i:ref="survey"/><b:ProofRecord i:ref="proof-archive"/><b:Note>signed</b:Note>
+      </b:WorkProof>
+      <b:WorkPermit i:tid="Permit-01">
+        <b:PermitDocument i:ref="detailed"/><b:PermitLocation i:ref="public-site"/><b:Note>issued</b:Note>
+      </b:WorkPermit>
+      <b:ProofArchive i:tid="proof-archive"/>
+    </e:Work>
+  </i:datasection>
+</i:transfer>

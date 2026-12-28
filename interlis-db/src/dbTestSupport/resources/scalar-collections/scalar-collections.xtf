@@ -1,0 +1,103 @@
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns="http://www.interlis.ch/xtf/2.4/ScalarCollections24">
+  <i:headersection><i:models><i:model>ScalarCollections24</i:model></i:models><i:sender>fixture</i:sender></i:headersection>
+  <i:datasection><Data i:bid="fixture-basket">
+    <Asset i:tid="fixture-data">
+      <Title>original</Title>
+      <Labels>first</Labels>
+      <Labels>é &amp; "text"</Labels>
+      <Labels>last</Labels>
+      <Labels>last</Labels>
+      <Remarks>first
+second</Remarks>
+      <Remarks>single line</Remarks>
+      <Flags>true</Flags>
+      <Flags>false</Flags>
+      <Flags>true</Flags>
+      <Scores>-5</Scores>
+      <Scores>4</Scores>
+      <Scores>0</Scores>
+      <Grades>Family.High</Grades>
+      <Grades>Low</Grades>
+      <Grades>Family.High</Grades>
+      <WideNumbers>9007199254740993</WideNumbers>
+      <WideNumbers>-9007199254740995</WideNumbers>
+      <WideNumbers>9007199254740993</WideNumbers>
+      <FixedNumbers>-12.125</FixedNumbers>
+      <FixedNumbers>2.250</FixedNumbers>
+      <FixedNumbers>-12.125</FixedNumbers>
+      <CalendarDates>2024-02-29</CalendarDates>
+      <CalendarDates>2000-01-01</CalendarDates>
+      <CalendarDates>2023-12-31</CalendarDates>
+      <TicketCodes>0042</TicketCodes>
+      <TicketCodes>0012</TicketCodes>
+      <TicketCodes>0012</TicketCodes>
+      <ClockValues>23:59:59.999</ClockValues>
+      <ClockValues>00:00:00.001</ClockValues>
+      <ClockValues>12:34:56.120</ClockValues>
+      <StampValues>2024-02-29T23:59:59.123</StampValues>
+      <StampValues>2000-01-01T00:00:00.001</StampValues>
+      <StampValues>2024-02-29T23:59:59.123</StampValues>
+      <Classes>ScalarCollections24.Data.Target</Classes>
+      <Classes>ScalarCollections24.Data.Asset</Classes>
+      <Structures>ScalarCollections24.Data.Digits</Structures>
+      <Structures>ScalarCollections24.Data.Digits</Structures>
+      <Properties>ScalarCollections24.Data.Asset.Title</Properties>
+      <Properties>ScalarCollections24.Data.Digits.Numeral</Properties>
+      <Links i:ref="fixture-b"/>
+      <Links i:ref="fixture-a"/>
+      <Links i:ref="fixture-b"/>
+      <Related i:ref="fixture-c"/>
+      <Related i:ref="fixture-b"/>
+      <Related i:ref="fixture-c"/>
+      <SingleLabel>original</SingleLabel>
+      <SingleFlag>false</SingleFlag>
+      <SingleScore>0</SingleScore>
+      <SingleGrade>Family.High</SingleGrade>
+      <SingleWide>9007199254740997</SingleWide>
+      <SingleFixed>1.250</SingleFixed>
+      <SingleDate>2024-02-29</SingleDate>
+      <SingleTicket>0007</SingleTicket>
+      <SingleClock>00:00:00.000</SingleClock>
+      <SingleStamp>2024-02-29T10:11:12.120</SingleStamp>
+      <SingleClass>ScalarCollections24.Data.Target</SingleClass>
+      <SingleStructure>ScalarCollections24.Data.Digits</SingleStructure>
+      <SingleProperty>ScalarCollections24.Data.Asset.Title</SingleProperty>
+      <SingleLink i:ref="fixture-a"/>
+      <SingleRelated i:ref="fixture-c"/>
+      <Uuids>550E8400-E29B-41D4-A716-446655440000</Uuids>
+      <Uuids>550e8400-e29b-41d4-a716-446655440001</Uuids>
+      <NumberKeys>0012</NumberKeys>
+      <NumberKeys>0099</NumberKeys>
+      <NumberKeys>0012</NumberKeys>
+      <TextKeys>code:0012</TextKeys>
+      <TextKeys>a-b</TextKeys>
+      <SingleUuid>550E8400-E29B-41D4-A716-446655440000</SingleUuid>
+      <SingleNumberKey>0012</SingleNumberKey>
+      <SingleTextKey>code:0012</SingleTextKey>
+      <HorizontalValues>Left</HorizontalValues>
+      <HorizontalValues>Right</HorizontalValues>
+      <HorizontalValues>Center</HorizontalValues>
+      <VerticalValues>Cap</VerticalValues>
+      <VerticalValues>Bottom</VerticalValues>
+      <VerticalValues>Cap</VerticalValues>
+      <SingleHorizontal>Right</SingleHorizontal>
+      <SingleVertical>Top</SingleVertical>
+      <Binaries>AAEC/w==</Binaries>
+      <Binaries>YQ==</Binaries>
+      <SingleBinary>AAEC/w==</SingleBinary>
+      <XmlValues><p:sample xmlns:p="urn:scalar" p:code="x">ascii</p:sample></XmlValues>
+      <XmlValues><p:sample xmlns:p="urn:scalar" p:code="x">other</p:sample></XmlValues>
+      <XmlValues><p:sample xmlns:p="urn:scalar" p:code="x">ascii</p:sample></XmlValues>
+      <SingleXml><p:sample xmlns:p="urn:scalar" p:code="x">ascii</p:sample></SingleXml>
+      <GradeNodes>Family</GradeNodes>
+      <GradeNodes>Family.High</GradeNodes>
+      <GradeNodes>Low</GradeNodes>
+      <SingleGradeNode>Family</SingleGradeNode>
+    </Asset>
+    <Asset i:tid="fixture-removed"><Labels>removed</Labels></Asset>
+    <Asset i:tid="fixture-empty"/>
+    <Target i:tid="fixture-a"><Name>Alpha</Name></Target>
+    <Target i:tid="fixture-b"><Name>Bravo</Name></Target>
+    <Target i:tid="fixture-c"><Name>Charlie</Name></Target>
+  </Data></i:datasection>
+</i:transfer>

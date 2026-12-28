@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ili:transfer xmlns:ili="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns="http://www.interlis.ch/xtf/2.4/BranchCollections24">
+  <ili:headersection>
+    <ili:models><ili:model>BranchCollections24</ili:model></ili:models>
+    <ili:sender>test</ili:sender>
+  </ili:headersection>
+  <ili:datasection>
+    <Data ili:bid="fixture-branches">
+      <Building ili:tid="fixture-building">
+        <Name>Town Hall</Name>
+        <Labels>b</Labels><Labels>a</Labels><Labels>b</Labels>
+        <Aliases>west</Aliases><Aliases>hall</Aliases><Aliases>west</Aliases>
+        <WideValues>9007199254740993</WideValues><WideValues>-9007199254740995</WideValues><WideValues>9007199254740993</WideValues>
+        <FixedValues>1.125</FixedValues><FixedValues>-12.125</FixedValues><FixedValues>1.125</FixedValues>
+        <CalendarDays>2024-02-29</CalendarDays><CalendarDays>2000-01-01</CalendarDays><CalendarDays>2024-02-29</CalendarDays>
+        <TicketCodes>0042</TicketCodes><TicketCodes>0012</TicketCodes><TicketCodes>0012</TicketCodes>
+        <ClockValues>23:59:59.999</ClockValues><ClockValues>00:00:00.001</ClockValues><ClockValues>12:34:56.120</ClockValues>
+        <StampValues>2024-02-29T23:59:59.123</StampValues>
+        <StampValues>2000-01-01T00:00:00.001</StampValues>
+        <StampValues>2024-02-29T23:59:59.123</StampValues>
+        <Classes>BranchCollections24.Data.Building</Classes>
+        <Classes>BranchCollections24.Data.Bridge</Classes>
+        <Structures>BranchCollections24.Data.Digits</Structures>
+        <Structures>BranchCollections24.Data.Digits</Structures>
+        <Properties>BranchCollections24.Data.Digits.Numeral</Properties>
+        <Uuids>550e8400-e29b-41d4-a716-446655440000</Uuids>
+        <Uuids>550e8400-e29b-41d4-a716-446655440001</Uuids>
+        <NumberKeys>0012</NumberKeys>
+        <NumberKeys>0099</NumberKeys>
+        <NumberKeys>0012</NumberKeys>
+        <TextKeys>code:0012</TextKeys>
+        <TextKeys>a-b</TextKeys>
+        <HorizontalValues>Left</HorizontalValues>
+        <HorizontalValues>Right</HorizontalValues>
+        <HorizontalValues>Center</HorizontalValues>
+        <VerticalValues>Cap</VerticalValues>
+        <VerticalValues>Bottom</VerticalValues>
+        <VerticalValues>Cap</VerticalValues>
+        <Binaries>AAEC/w==</Binaries>
+        <Binaries>YQ==</Binaries>
+        <XmlValues><p:sample xmlns:p="urn:scalar" p:code="x">ascii</p:sample></XmlValues>
+        <XmlValues><p:sample xmlns:p="urn:scalar" p:code="x">other</p:sample></XmlValues>
+        <XmlValues><p:sample xmlns:p="urn:scalar" p:code="x">ascii</p:sample></XmlValues>
+        <GradeNodes>Family</GradeNodes>
+        <GradeNodes>Family.High</GradeNodes>
+        <GradeNodes>Low</GradeNodes>
+        <Notes>construction</Notes>
+      </Building>
+      <Bridge ili:tid="fixture-bridge">
+        <Name>Old Bridge</Name>
+        <Labels>north</Labels><Labels>south</Labels>
+        <Aliases>crossing</Aliases><Aliases>crossing</Aliases>
+        <WideValues>9007199254740997</WideValues>
+        <FixedValues>-2.375</FixedValues>
+        <CalendarDays>2020-02-29</CalendarDays>
+        <TicketCodes>0080</TicketCodes>
+        <ClockValues>15:37:11.001</ClockValues>
+        <StampValues>2020-02-29T15:37:11.001</StampValues>
+        <Classes>BranchCollections24.Data.Bridge</Classes>
+        <SingleLabel>bridge tag</SingleLabel>
+      </Bridge>
+      <Bridge ili:tid="fixture-empty"/>
+    </Data>
+  </ili:datasection>
+</ili:transfer>

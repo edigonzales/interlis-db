@@ -1,0 +1,26 @@
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns="http://www.interlis.ch/xtf/2.4/ScalarCollections24">
+  <i:headersection><i:models><i:model>ScalarCollections24</i:model></i:models><i:sender>fixture</i:sender></i:headersection>
+  <i:datasection><Data i:bid="fixture-basket">
+    <Asset i:tid="fixture-data">
+      <Title>changed</Title>
+      <Labels>last</Labels>
+      <Labels>first</Labels>
+      <Scores>4</Scores>
+      <Scores>-5</Scores>
+      <Grades>Family.Higher</Grades>
+      <WideNumbers>-9007199254740995</WideNumbers>
+      <WideNumbers>9007199254740997</WideNumbers>
+      <FixedNumbers>0.125</FixedNumbers>
+      <Links i:ref="fixture-b"/>
+      <SingleFlag>false</SingleFlag>
+      <SingleScore>0</SingleScore>
+      <SingleGrade>Family.Higher</SingleGrade>
+      <SingleWide>-9007199254740997</SingleWide>
+      <SingleTicket>0009</SingleTicket>
+      <SingleStamp>2023-12-31T23:59:59.999</SingleStamp>
+      <SingleRelated i:ref="fixture-b"/>
+    </Asset>
+    <Asset i:tid="fixture-empty"/>
+    <Target i:tid="fixture-b"><Name>Bravo</Name></Target>
+  </Data></i:datasection>
+</i:transfer>
