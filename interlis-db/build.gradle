@@ -5,8 +5,6 @@ plugins {
     id 'application'
 }
 
-version = '0.4.0-SNAPSHOT'
-
 application {
     mainModule = 'guru.interlis.db'
     mainClass = 'guru.interlis.db.Main'
@@ -17,7 +15,7 @@ distributions.main {
     contents {
         from rootProject.file('LICENSE')
         into('licenses') {
-            from rootProject.file('interlis-compiler/src/main/antlr/LICENSE')
+            from rootProject.file('packaging/licenses/ANTLR-LICENSE')
             from rootProject.file('testdata/reference/unicode/17.0.0/UNICODE-LICENSE.txt')
             from rootProject.file('packaging/licenses/ANTLR-BSD-3-Clause.txt')
         }
@@ -25,10 +23,10 @@ distributions.main {
 }
 
 dependencies {
-    implementation project(':interlis-compiler')
-    implementation project(':interlis-model')
-    implementation project(':interlis-transfer')
-    implementation project(':interlis-xtf')
+    implementation "guru.interlis:interlis-compiler:$interlisVersion"
+    implementation "guru.interlis:interlis-model:$interlisVersion"
+    implementation "guru.interlis:interlis-transfer:$transferVersion"
+    implementation "guru.interlis:interlis-xtf:$transferVersion"
     implementation 'com.google.code.gson:gson:2.14.0'
     implementation 'org.xerial:sqlite-jdbc:3.53.2.0'
     runtimeOnly 'org.postgresql:postgresql:42.7.14'
@@ -121,4 +119,8 @@ testing.suites {
     tasks.named(testing.suites.getByName(suiteName).sources.compileJavaTaskName) {
         options.compilerArgs += ['--add-reads=guru.interlis.db=ALL-UNNAMED']
     }
+}
+
+publishing.publications.mavenJava {
+    artifact(tasks.named('distZip')) { classifier = 'bin' }
 }

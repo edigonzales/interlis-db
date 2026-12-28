@@ -1,16 +1,10 @@
 plugins {
-    id 'java-base'
-    id 'maven-publish'
+    id 'base'
     id 'org.gradlex.java-module-testing' version '1.8.1' apply false
-    id 'org.gradlex.extra-java-module-info' version '1.14.2' apply false
 }
 
-allprojects {
-    group = 'guru.interlis'
-    version = '0.2.0-SNAPSHOT'
-}
-
-configure(subprojects.findAll { it.file('src/main/java/module-info.java').isFile() }) {
+subprojects {
+    version = rootProject.version
     apply plugin: 'java-library'
     apply plugin: 'org.gradlex.java-module-testing'
     apply from: rootProject.file('gradle/java-conventions.gradle')
@@ -18,17 +12,41 @@ configure(subprojects.findAll { it.file('src/main/java/module-info.java').isFile
         requires.add('org.junit.jupiter.api')
     }
 
-    if (name in ['interlis-model', 'interlis-compiler', 'interlis-compiler-cli',
-                 'interlis-projection', 'interlis-transfer', 'interlis-xtf']) {
-        tasks.named('test') { inputs.dir(rootProject.file('testdata')).withPathSensitivity(PathSensitivity.RELATIVE) }
-    }
-
     testing.suites.test.useJUnitJupiter(libs.versions.junit.get())
+    rootProject.tasks.named('check') { dependsOn tasks.named('check') }
 }
 
-subprojects { sub ->
-    sub.plugins.withId('java') { rootProject.tasks.named('check') { dependsOn "${sub.path}:check" } }
+def snapshotRepositoryUrl = providers.gradleProperty('snapshotRepositoryUrl')
+def configureSnapshotRepository = { MavenArtifactRepository repository ->
+    repository.name = 'jvmSnapshots'
+    repository.url = uri(snapshotRepositoryUrl.get())
+    repository.authentication { basic(org.gradle.authentication.http.BasicAuthentication) }
+    repository.credentials {
+        username = providers.environmentVariable('MAVEN_USERNAME').orNull
+        password = providers.environmentVariable('MAVEN_PASSWORD').orNull
+    }
+}
+def requireMainSnapshot = { String snapshotVersion ->
+    if (providers.environmentVariable('GITHUB_EVENT_NAME').orNull != 'push' ||
+            providers.environmentVariable('GITHUB_REF').orNull != 'refs/heads/main' ||
+            !snapshotVersion.endsWith('-SNAPSHOT')) {
+        throw new GradleException('Snapshot publication requires the main push workflow')
+    }
 }
 
-apply from: 'gradle/distributions.gradle'
-apply from: 'gradle/conformance.gradle'
+subprojects { library ->
+    library.apply plugin: 'maven-publish'
+    library.publishing {
+        publications {
+            mavenJava(MavenPublication) {
+                from library.components.java
+            }
+        }
+        repositories {
+            maven(configureSnapshotRepository)
+        }
+    }
+    library.tasks.named('publishMavenJavaPublicationToJvmSnapshotsRepository') {
+        doFirst { requireMainSnapshot(library.version.toString()) }
+    }
+}

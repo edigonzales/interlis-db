@@ -35,20 +35,18 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = uri(providers.gradleProperty('snapshotRepositoryUrl').get())
+                    mavenContent { snapshotsOnly() }
+                }
+            }
+            filter { includeGroup 'guru.interlis' }
+        }
         settings.ext.addMavenRepository(delegate)
     }
 }
 
-// Keep the root distinct from the SDK module for Gradle composite substitution.
-rootProject.name = 'interlis-compiler-build'
-
-include 'interlis-compiler',
-        'interlis-compiler-cli',
-        'interlis-compiler-gui',
-        'interlis-model',
-        'interlis-projection',
-        'interlis-repository',
-        'interlis-transfer',
-        'interlis-workspace',
-        'interlis-csv', 'interlis-xtf'
+rootProject.name = 'interlis-db-build'
 include 'interlis-db'
