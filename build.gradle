@@ -3,6 +3,8 @@ plugins {
     id 'org.gradlex.java-module-testing' version '1.8.1' apply false
 }
 
+def junitVersion = libs.versions.junit.get()
+
 subprojects {
     version = rootProject.version
     apply plugin: 'java-library'
@@ -12,7 +14,7 @@ subprojects {
         requires.add('org.junit.jupiter.api')
     }
 
-    testing.suites.test.useJUnitJupiter(libs.versions.junit.get())
+    testing.suites.test.useJUnitJupiter(junitVersion)
     rootProject.tasks.named('check') { dependsOn tasks.named('check') }
 }
 
