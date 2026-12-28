@@ -1,21 +1,27 @@
 # INTERLIS DB
 
-Das Java-25-Kommando bildet INTERLIS 2.3 und 2.4 auf GeoPackage und PostgreSQL/PostGIS ab.
-Die [Anleitung](docs/usage/database.md) beschreibt Schemaerzeugung, Import, Export und das Kompatibilitätsprofil für ili2db 5.5.2.
+Die CLI erstellt ili2db-kompatible Datenbankschemata für INTERLIS 2.3 und 2.4. Sie importiert und exportiert XTF mit GeoPackage und PostgreSQL/PostGIS. Das [Referenzprofil](docs/usage/database.md#referenzprofil) beschreibt die unterstützten Abbildungen für ili2db 5.5.2.
+
+## Voraussetzungen
+
+Java 25, für den Build ein JDK 25 und der mitgelieferte Gradle-Wrapper. Unter Windows verwende `gradlew.bat` und `interlis-db.bat`. Das GeoPackage-Beispiel benötigt keinen Datenbankserver.
+
+## Eine XTF-Datei über GeoPackage austauschen
+
+Führe die Befehle in einer Shell im Repository aus. Das Beispiel legt ein neues temporäres Verzeichnis an.
 
 ```sh
-./gradlew check :interlis-db:installDist
-interlis-db/build/install/interlis-db/bin/interlis-db --help
+./gradlew :interlis-db:installDist
+cli=interlis-db/build/install/interlis-db/bin/interlis-db
+data=interlis-db/src/dbTestSupport/resources
+work=$(mktemp -d)
+"$cli" schemaimport --gpkg "$work/demo.gpkg" --model BaseMapping24 "$data/BaseMapping24.ili"
+"$cli" import --gpkg "$work/demo.gpkg" --model BaseMapping24 "$data/BaseMapping24.xtf"
+"$cli" export --gpkg "$work/demo.gpkg" --model BaseMapping24 "$work/export.xtf"
 ```
 
-Für [Datenbanktests](docs/development/testing.md) benötigst du Docker.
-`./gradlew :interlis-db:dbTest` prüft beide Backends.
-`./gradlew :interlis-db:dbInteropTest` prüft den Austausch mit ili2pg und ili2gpkg.
+Die Datei `$work/export.xtf` enthält das Modell `BaseMapping24` und einen Basket des Topics `Data`. Ohne zusätzliche Identitätsspalten erzeugt der Export neue IDs.
 
-## Build und Veröffentlichung
+## Dokumentation
 
-Die [Compiler-Bibliotheken](https://github.com/edigonzales/interlis-compiler) werden über `interlisVersion` gewählt. Die [Transferbibliotheken](https://github.com/edigonzales/interlis-transfer) haben ihre eigene `transferVersion`.
-Die Versionen stehen in `gradle.properties`. Die CI veröffentlicht nach erfolgreichen Tests auf `main` Maven-Snapshots unter [SOGEO](https://jars.sogeo.services/snapshots/).
-Für lokale Änderungen kannst du dem Wrapper `--include-build ../interlis-compiler` und `--include-build ../interlis-transfer` mitgeben.
-
-Die Historie stammt aus dem [geprüften Merge](https://github.com/edigonzales/interlis-compiler/commit/49cfd24717ed7c7fac3737b10671382bb1d8173d). Die ursprünglichen Commit-IDs bleiben dort erhalten.
+[Übersicht](docs/README.md) · [CLI und Optionen](docs/usage/database.md) · [Architektur](docs/architecture.md) · [Datenbanktests](docs/development/testing.md)
