@@ -51,7 +51,7 @@ final class ReadProjection {
             token.throwIfCancellationRequested();
             try (var statement = db.connection().prepareStatement("SELECT " + T_ILI_TID + " FROM " + table
                     + " WHERE " + T_ILI_TID + " LIKE 'dbid%'")) {
-                db.sql().fetchInPages(statement);
+                db.fetchInPages(statement);
                 try (var rows = statement.executeQuery()) {
                     while (rows.next()) {
                         token.throwIfCancellationRequested();
@@ -80,6 +80,9 @@ final class ReadProjection {
         if (table.oidDomain().isPresent()) return tidExpression(table, alias);
         if (prefix == null) {
             String rowId = "CAST(" + alias + "." + db.rowId() + " AS text)";
+            if (table.storesTransferTid() && !mapping.storesTransferTids()) {
+                return "COALESCE(" + tidExpression(table, alias) + ", " + rowId + ")";
+            }
             return ids == DatabaseCommand.IdPolicy.TRANSFER && table.hasTidColumn()
                     ? tidExpression(table, alias) : rowId;
         }

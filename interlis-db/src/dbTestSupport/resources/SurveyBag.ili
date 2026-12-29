@@ -1,0 +1,11 @@
+INTERLIS 2.4;
+MODEL SurveyBag (en) AT "https://example.org" VERSION "1" =
+  DOMAIN
+    !!@CRS=EPSG:2056
+    Grid = COORD 2460000.000 .. 2870000.000, 1045000.000 .. 1310000.000;
+  TOPIC Data =
+    CLASS Site =
+      Marks : BAG OF Grid;
+    END Site;
+  END Data;
+END SurveyBag.

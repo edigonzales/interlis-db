@@ -66,7 +66,7 @@ final class ExternalExportReferences {
                 + " WHERE dst." + db.rowId() + " NOT IN (SELECT " + db.rowId() + " FROM export_baskets)";
         String context = column.slot().name().declared().toString();
         try (var statement = selection.prepare(db, sql)) {
-            db.sql().fetchInPages(statement);
+            db.fetchInPages(statement);
             try (var rows = statement.executeQuery()) {
                 var block = new ArrayList<Target>(BLOCK_SIZE);
                 while (rows.next()) {

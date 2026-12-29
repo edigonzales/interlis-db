@@ -1,0 +1,233 @@
+"""Replay the two immutable audit manifests with isolated 5.5.2 installations (JDK 25)."""
+import argparse
+import csv
+import re
+import shutil
+import sqlite3
+import subprocess
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+audit = Path(__file__).resolve().parents[1] / "docs/development/audit-2026-12-28"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("sources", type=Path, help="ili2db checkout at 4607cc3 with test/data")
+parser.add_argument("reference", type=Path, help="unpacked reference jar")
+parser.add_argument("candidate", type=Path, help="unpacked replacement jar")
+parser.add_argument("work", type=Path, help="new, private directory for this run")
+parser.add_argument("--workers", type=int, default=3)
+args = parser.parse_args()
+work = args.work.resolve()
+work.mkdir(parents=True)
+root = args.sources.resolve()
+ref, new = args.reference.resolve(strict=True), args.candidate.resolve(strict=True)
+profiles = {"Standard": [], "Profil": ["--noSmartMapping", "--sqlEnableNull",
+                                      "--defaultSrsAuth", "EPSG", "--defaultSrsCode", "2056"]}
+
+
+def inputs(name):
+    with (audit / (name + ".csv")).open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def run(folder, name, jar, operation, db, model, path, *flags):
+    folder.mkdir(exist_ok=True, parents=True)
+    command = ["java", "-XX:TieredStopAtLevel=1", "-Xmx384m", "--enable-native-access=ALL-UNNAMED",
+               "-Duser.home=" + str(folder), "-jar", str(jar), "--" + operation, "--dbfile", db,
+               "--modeldir", str(path.parent) if operation == "schemaimport" else "%ILI_FROM_DB",
+               "--models", model, *flags, str(path)]
+    process = subprocess.run(command, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             timeout=90, text=True)
+    (folder / (name + ".log")).write_text(process.stdout)
+    if process.returncode == 0:
+        return "OK"
+    if process.returncode != 1 or "Exception in thread" in process.stdout:
+        raise RuntimeError(str(folder / (name + ".log")))
+    return "Fehler"
+
+
+def catalog(path):
+    with sqlite3.connect(path) as connection:
+        return [set(connection.execute("SELECT " + fields + " FROM t_ili2db_" + table))
+                for table, fields in [("classname", "iliname,sqlname"), ("attrname", "iliname,sqlname,colowner,target")]]
+
+
+def compare(left, right):
+    return "gleich" if left == right else "abweichend"
+
+
+def physical(file):
+    """Compare SQLite catalog facts including column order, keys, defaults, nullability and indices."""
+    with sqlite3.connect(file.as_uri() + "?mode=ro", uri=True) as db:
+        tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' "
+                  "AND lower(name) NOT GLOB 'sqlite_*' AND lower(name) NOT GLOB 'gpkg_*'")]
+        facts = {}
+        for table in tables:
+            columns = list(db.execute("SELECT lower(name), lower(type), \"notnull\", dflt_value, pk, hidden "
+                                      "FROM pragma_table_xinfo(?) ORDER BY cid", (table,)))
+            foreign = sorted(db.execute("SELECT * FROM pragma_foreign_key_list(?)", (table,)))
+            indices = sorted((unique, partial, tuple(db.execute("SELECT lower(name) FROM pragma_index_info(?) "
+                              "ORDER BY seqno", (index,)))) for index, unique, partial in
+                             db.execute('SELECT name, "unique", partial FROM pragma_index_list(?)', (table,)))
+            facts[table.lower()] = columns, foreign, indices
+        # DDL text is intentionally stricter than physical facts, including CHECK clauses and spelling.
+        ddl = sorted(db.execute("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL"))
+        return facts, ddl
+
+
+def tree(path):
+    """Expanded names, attributes, order and leaf text. Exclude only sender and XML indentation."""
+    return content(ET.parse(path).getroot())
+
+
+def content(node):
+    attributes = sorted((key, value) for key, value in node.attrib.items()
+                        if not (node.tag == "{http://www.interlis.ch/INTERLIS2.3}HEADERSECTION" and key == "SENDER"))
+    text = node.text or ""
+    if len(node) and not text.strip():
+        text = ""
+    children = [(content(child), child.tail if (child.tail or "").strip() else "")
+                for child in node if child.tag != "{http://www.interlis.ch/xtf/2.4/INTERLIS}sender"]
+    return node.tag, attributes, text, children
+
+
+def rejection(message):
+    """Classify the first failure without treating two nonzero exits as agreement."""
+    for label, pattern in [
+        ("Basketspalte", r"requires column T_basket|requires --create-basket-col"),
+        ("CRS", r"no CRS for attribute|No EPSG CRS"),
+        ("Mehrfach-CRS", r"requires the '--multiSrs'"),
+        ("VIEW", r"feature=VIEW"),
+        ("Referenz", r"unknown referenced object|Cannot encode reference|Cannot resolve required reference"),
+        ("Aufzählung", r"not a member of the enumeration|Invalid XTF enumeration"),
+        ("UUID", r"not a valid UUID|Invalid UUID"),
+        ("Überlagerung", r"Overlay coord"),
+        ("Ring", r"surface ring must be closed"),
+        ("Topic", r"Unknown topic"),
+        ("Modell", r"Expected one declaration"),
+    ]:
+        if re.search(pattern, message, re.I):
+            return label
+    return "offen"
+
+
+def diagnosis(folder, result):
+    categories = {}
+    for key in ("Ref", "DB"):
+        if result[key] != "Fehler":
+            continue
+        lines = (folder / (key + ".log")).read_text().splitlines()
+        errors = [line for line in lines if line.startswith("Error:") and "Warning: " not in line]
+        errors = [line for line in errors if line != "Error: failed to transfer data from file to db"]
+        fallback = [line for line in lines if not line.startswith(("Info:", "...", "Error: Warning:"))]
+        message = errors[0] if errors else fallback[-1] if fallback else "exit 1"
+        message = message.replace(str(root), "<src>").replace(str(work), "<work>")
+        message = re.sub(r"/[^ ]*/test/data/", "test/data/", message)
+        categories[key] = rejection(message)
+        result[key + "Fehler"] = message[:180]
+    if result["DB"] == result["Ref"] == "Fehler":
+        left, right = categories["Ref"], categories["DB"]
+        result["Negativvergleich"] = left if left == right else left + " / " + right
+
+
+def identifier_order(path):
+    """Keep identity and reference topology, replacing only numeric technical object IDs by document position."""
+    root = ET.parse(path).getroot()
+    section = list(root)[-1]
+    ids = {}
+    for basket in section:
+        for obj in basket:
+            for key, value in obj.attrib.items():
+                if key in ("TID", "{http://www.interlis.ch/xtf/2.4/INTERLIS}tid") and value.isdecimal():
+                    if value in ids:
+                        return None
+                    ids[value] = len(ids)
+    for element in section.iter():
+        for key, value in element.attrib.items():
+            if key in ("TID", "REF", "{http://www.interlis.ch/xtf/2.4/INTERLIS}tid",
+                       "{http://www.interlis.ch/xtf/2.4/INTERLIS}ref") and value in ids:
+                element.set(key, ("position", ids[value]))
+    return content(root)
+
+
+def compare_exports(folder, result):
+    if result.get("NachRef") != "OK" or result.get("NachDB") != "OK":
+        return
+    files = folder / "Ref.xtf", folder / "DB.xtf"
+    result["Objektklassen"] = compare(*map(objects, files))
+    result["XTFBaum"] = compare(*map(tree, files))
+    left, right = map(identifier_order, files)
+    result["XTFPositionen"] = "offen" if left is None or right is None else compare(left, right)
+
+
+def schema(job):
+    profile, row = job
+    model = row["Modell"]
+    source = root / row["ILI"]
+    folder = work / profile / row["ILI"]
+    result = dict(Profil=profile, ILI=row["ILI"], Modell=model)
+    for tool, jar in (("Ref", ref), ("DB", new)):
+        file = tool + ".gpkg"
+        result[tool] = run(folder, tool, jar, "schemaimport", file, model, source, *profiles[profile])
+        if result[tool] == "OK":
+            result["Export" + tool] = run(folder, "export" + tool, new, "export", file, model, folder / (tool + ".xtf"))
+            if tool == "DB":
+                result["Gegenexport"] = run(folder, "reverse", ref, "export", file, model, folder / "reverse.xtf")
+    if result["Ref"] == result["DB"] == "OK":
+        for name, a, b in zip(("CLASSNAME", "ATTRNAME"), catalog(folder / "Ref.gpkg"), catalog(folder / "DB.gpkg")):
+            result[name] = compare(a, b)
+        for name, a, b in zip(("SpaltenUndSchluessel", "DDL"), physical(folder / "Ref.gpkg"), physical(folder / "DB.gpkg")):
+            result[name] = compare(a, b)
+    diagnosis(folder, result)
+    return result
+
+
+def objects(path):
+    section = list(ET.parse(path).getroot())[-1]
+    return sorted((basket.tag, obj.tag) for basket in section for obj in basket)
+
+
+def transfer(job):
+    profile, row = job
+    base = schemas[profile, row["ILI"]]
+    folder = work / profile / row["XTF"]
+    folder.mkdir(parents=True)
+    result = dict(Profil=profile, XTF=row["XTF"], ILI=row["ILI"])
+    if base["Ref"] != "OK":
+        result["Ref"] = result["DB"] = "kein Schema"
+        return result
+    for tool, jar, opposite in (("Ref", ref, new), ("DB", new, ref)):
+        file = tool + ".gpkg"
+        shutil.copyfile(work / profile / row["ILI"] / "Ref.gpkg", folder / file)
+        result[tool] = run(folder, tool, jar, "import", file, base["Modell"], root / row["XTF"])
+        if result[tool] == "OK":
+            result["Nach" + tool] = run(folder, "export" + tool, opposite, "export", file,
+                                           base["Modell"], folder / (tool + ".xtf"))
+    compare_exports(folder, result)
+    diagnosis(folder, result)
+    if base["DB"] == "OK":
+        file = "own.gpkg"
+        shutil.copyfile(work / profile / row["ILI"] / "DB.gpkg", folder / file)
+        result["RefInDB"] = run(folder, "own", ref, "import", file, base["Modell"], root / row["XTF"])
+        if result["RefInDB"] == "OK":
+            result["ExportEigen"] = run(folder, "readOwn", new, "export", file,
+                                         base["Modell"], folder / "own.xtf")
+    return result
+
+
+def replay(name, function, columns):
+    rows = inputs(name)
+    with (work / (name + ".csv")).open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, columns.split(), lineterminator="\n")
+        writer.writeheader()
+        jobs = [(profile, row) for row in rows for profile in profiles]
+        for row in pool.map(function, jobs):
+            writer.writerow(row)
+            stream.flush()
+            yield row
+
+
+with ThreadPoolExecutor(args.workers) as pool:
+    schemas = {(row["Profil"], row["ILI"]): row for row in replay(
+        "schema", schema, "Profil ILI Modell Ref DB ExportRef ExportDB Gegenexport CLASSNAME ATTRNAME SpaltenUndSchluessel DDL RefFehler DBFehler Negativvergleich")}
+    list(replay("xtf", transfer, "Profil XTF ILI Ref DB NachRef NachDB Objektklassen RefInDB ExportEigen XTFBaum XTFPositionen RefFehler DBFehler Negativvergleich"))

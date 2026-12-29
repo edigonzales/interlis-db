@@ -1,0 +1,8 @@
+INTERLIS 2.3;
+MODEL Places (en) AT "https://example.org" VERSION "1" =
+  DOMAIN Position = COORD 2460000.000 .. 2870000.000, 1045000.000 .. 1310000.000;
+  TOPIC Data =
+    CLASS Site = Label : TEXT*32; Location : Position; END Site;
+    CLASS Item = Name : TEXT*15; Amount : 0 .. 10; END Item;
+  END Data;
+END Places.

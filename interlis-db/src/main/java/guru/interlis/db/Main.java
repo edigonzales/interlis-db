@@ -83,7 +83,7 @@ public final class Main {
 
     static int execute(Request request, PrintWriter err, String password, CancellationToken cancellation) {
         try {
-            new DatabaseApplication(request, password, cancellation).execute();
+            new DatabaseApplication(request, password, cancellation, err).execute();
             return 0;
         } catch (OperationCancelledException failure) {
             err.println(failure.getMessage());
@@ -334,7 +334,7 @@ public final class Main {
                     yield new ImportData(dataset, delivery);
                 }
             };
-            return new Request(Profile.NATIVE, List.of(args), target, models, Origin.COMMAND_LINE, operation);
+            return new Request(Profile.NATIVE, List.of(args), target, models, Origin.COMMAND_LINE, operation, ExecutionOptions.DEFAULT);
         }
     }
 

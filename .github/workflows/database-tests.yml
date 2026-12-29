@@ -19,8 +19,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Verify modules
-        run: ./gradlew check :interlis-db:dbTest :interlis-db:distZip
+      - name: Prepare matching DuckDB spatial extension
+        run: |
+          ./gradlew :interlis-db:installDist
+          java --enable-native-access=ALL-UNNAMED -cp 'interlis-db/build/install/interlis-db/lib/*' tools/InstallDuckDbSpatial.java
+      - name: Verify modules and installed DuckDB distributions
+        run: |
+          ./gradlew -PduckdbSpatial=true check :interlis-db:dbTest :interlis-db:distZip \
+            :interlis-db:dbInteropTest --tests '*DuckDbDistributionInteropTest'
       - name: Retain test reports
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

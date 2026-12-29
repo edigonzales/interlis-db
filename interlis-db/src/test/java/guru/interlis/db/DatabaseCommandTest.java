@@ -124,4 +124,51 @@ class DatabaseCommandTest {
             assertFalse(err.toString().isBlank());
         }
     }
+
+    @Test void schemaOptionsKeepTheirOrderAndCliOverridesLocalDefaults() throws Exception {
+        Path config = Files.writeString(work.resolve("config.ini"), """
+                [ch.ehi.ili2db]
+                sqlEnableNull=true
+                defaultSrsCode=2056
+                createBasketCol=true
+                """);
+        var file = Files.writeString(work.resolve("Survey.ili"), "INTERLIS 2.3; MODEL Survey (en) AT \"https://example.org\" VERSION \"1\" = END Survey.");
+        var cli = Ili2dbCli.parse(Profile.ILI2GPKG, "--schemaimport", "--dbfile", "a.gpkg", "--models", "Survey",
+                "--sqlEnableNull=false", "--metaConfig", config.toString(), "--noSmartMapping", "--smart2Inheritance",
+                "--coalesceMultiSurface", "--createDatasetCol", "--createFk", "--createFkIdx", "--createMetaInfo",
+                "--createEnumTabs", "--createEnumTxtCol", "--createGeomIdx", "--gpkgMultiGeomPerTable", file.toString());
+        var schema = assertInstanceOf(CreateSchema.class, cli.resolve(CancellationToken.none()).command());
+        assertTrue(schema.sqlNotNull());
+        assertEquals(2056, schema.schema().defaultEpsg());
+        assertTrue(schema.schema().createGeometryIndexes());
+        assertFalse(schema.schema().splitGeometries());
+        assertEquals(DbInheritance.Profile.SMART2, schema.inheritance());
+        assertEquals(java.util.Set.of(Ili2dbLayout.AttributeTransformation.MULTISURFACE), schema.transformations());
+        assertEquals(new DbEnumOptions(false, true, false, DbEnumOptions.Lookup.PER_DEFINITION), schema.enumOptions());
+        assertEquals(java.util.Set.of(Ili2dbLayout.SchemaOption.BASKET_COLUMN, Ili2dbLayout.SchemaOption.DATASET_COLUMN,
+                Ili2dbLayout.SchemaOption.FOREIGN_KEY, Ili2dbLayout.SchemaOption.FOREIGN_KEY_INDEX,
+                Ili2dbLayout.SchemaOption.META_INFO), schema.schema().schemaOptions());
+    }
+
+    @Test void ambiguousSourcesAndUnsafeOperationsFailDuringResolution() throws Exception {
+        var target = work.resolve("missing.gpkg");
+        var config = Files.writeString(work.resolve("meta.ini"), "[ch.ehi.ili2db]\npreScript=untrusted.sql");
+        var script = Files.writeString(work.resolve("unsafe.sql"), "UPDATE item SET amount=1; COMMIT;");
+        for (var arg : List.of("one", "two")) {
+            Files.writeString(work.resolve(arg + ".ili"),
+                    "INTERLIS 2.3; MODEL Places (en) AT \"https://example.org\" VERSION \"1\" = END Places.");
+        }
+        for (String[] args : List.of(new String[]{"--delete"}, new String[]{"--delete", "--dataset", "d", "--topics", "Places.Data"},
+                new String[]{"--replace", "a.xtf"}, new String[]{"--import", "--preScript", script.toString(), "a.xtf"},
+                new String[]{"--import", "--metaConfig", config.toString(), "a.xtf"},
+                new String[]{"--export", "--exportFetchSize", "-1", "out.xtf"},
+                new String[]{"--import", "--importBatchSize", "0", "a.xtf"},
+                new String[]{"--schemaimport", "--modeldir", work.toString()})) {
+            var cli = new java.util.ArrayList<>(List.of("--dbfile", target.toString(), "--models", "Places"));
+            cli.addAll(List.of(args));
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, cli.toArray(String[]::new))
+                    .resolve(CancellationToken.none()));
+            assertFalse(Files.exists(target));
+        }
+    }
 }

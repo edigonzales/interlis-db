@@ -269,6 +269,10 @@ final class SchemaSql {
                     row(settings, entry.getKey(), entry.getValue());
                 }
             }
+            for (var view : plan.viewNames().entrySet()) {
+                row(classes, view.getKey(), view.getValue());
+                row(transformations, view.getKey(), INHERITANCE_TAG, DbInheritance.Strategy.NEW_CLASS.value);
+            }
             for (var declaration : plan.addedVirtualClasses()) {
                 token.throwIfCancellationRequested();
                 String name = declaration.object().name().declared().toString();

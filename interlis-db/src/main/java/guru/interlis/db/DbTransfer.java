@@ -24,7 +24,7 @@ final class DbTransfer {
     record InputFile(Path path, String argument) { }
 
     static void importData(Database db, DbMapping mapping, String dataset, DatabaseCommand.Delivery data,
-                           WriteMode mode, CancellationToken token)
+                           WriteMode mode, boolean boundModels, java.io.PrintWriter diagnostics, CancellationToken token)
             throws IOException, SQLException {
         token.throwIfCancellationRequested();
         var files = data.files();
@@ -38,16 +38,36 @@ final class DbTransfer {
                 token.throwIfCancellationRequested();
                 try (var input = Files.newInputStream(file.path());
                      TransferReader reader = switch (mapping.version()) {
-                         case ILI23 -> Xtf23Reader.forIli2db(mapping.plan(), input, rawSlots);
+                         case ILI23 -> boundModels ? Xtf23Reader.forBoundIli2db(mapping.plan(), input, rawSlots,
+                                 new guru.interlis.source.SourceId(file.path().toUri().toString()))
+                                 : Xtf23Reader.forIli2db(mapping.plan(), input, rawSlots);
                          case ILI24 -> Xtf24Reader.forIli2db(mapping.plan(), input, rawSlots);
                      }) {
                     validation.read(reader, delivery.input(file.argument()), data.selection());
+                    if (boundModels && reader instanceof Xtf23Reader xtf) {
+                        reportModelVersions(xtf, mapping, diagnostics);
+                    }
                 }
             }
             token.throwIfCancellationRequested();
             delivery.finish();
             validation.finish();
         }
+    }
+
+    private static void reportModelVersions(Xtf23Reader reader, DbMapping mapping, java.io.PrintWriter diagnostics) {
+        for (var wire : reader.headerModels()) {
+            var bound = mapping.plan().models().stream()
+                    .filter(model -> model.name().declared().toString().equals(wire.name())).findFirst().orElseThrow();
+            if (wire.version().filter(bound.modelVersion()::equals).isEmpty()) {
+                diagnostics.println("Warning: XTF model " + wire.name() + " reports version "
+                        + logVersion(wire.version().orElse("<missing>")) + ", bound to " + logVersion(bound.modelVersion()));
+            }
+        }
+    }
+
+    private static String logVersion(String value) {
+        return value.substring(0, Math.min(value.length(), 128)).replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}]", "?");
     }
 
     /** Keep XTF diagnostics at the writer boundary, including objects without a wire TID. */

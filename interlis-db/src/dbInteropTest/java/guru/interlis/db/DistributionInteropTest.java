@@ -48,6 +48,86 @@ final class DistributionInteropTest {
     @Test void geoPackage() throws Exception { compare(false); }
     @Test void postgis() throws Exception { compare(true); }
 
+    @Test void operationsAndLocalConfiguration() throws Exception {
+        name = "ili2gpkg-" + System.getProperty("ili2db.reference.version");
+        db = new TestDatabase(work, null, "local");
+        for (var file : List.of("Places.ili", "Places.xtf")) {
+            try (var input = getClass().getResourceAsStream("/" + file)) {
+                Files.copy(java.util.Objects.requireNonNull(input), work.resolve(file));
+            }
+        }
+        Files.writeString(work.resolve("profile.ini"), """
+                [CONFIGURATION]
+                [ch.ehi.ili2db]
+                createBasketCol=true
+                createTidCol=true
+                sqlEnableNull=true
+                """);
+        Files.writeString(work.resolve("pre.sql"), "UPDATE item SET amount=7 WHERE amount=0;");
+        Files.writeString(work.resolve("post.sql"), "UPDATE item SET amount=8 WHERE amount=3;");
+        Files.writeString(work.resolve("other.xtf"), Files.readString(work.resolve("Places.xtf"))
+                .replace("BID=\"b", "BID=\"other").replace("TID=\"", "TID=\"x"));
+        for (var dist : List.of("reference", "replacement")) {
+            unpack(dist);
+            run(dist, 0, "--schemaimport", "--modeldir", ".", "--models", "Places", "--defaultSrsCode", "2056",
+                    "--noSmartMapping", "--metaConfig", "profile.ini", "Places.ili");
+            run(dist, 0, "--import", "--models", "Places", "--importTid", "--importBid", "--dataset", "ctrl",
+                    "--importBatchSize", "2", "--preScript", "pre.sql", "--postScript", "post.sql", "Places.xtf");
+            for (var action : List.of("--import", "--replace")) {
+                run(dist, 0, action, "--models", "Places", "--importTid", "--importBid", "--dataset", "other", "other.xtf");
+                try (var sql = db.connect()) {
+                    assertEquals("11", scalar(sql, "SELECT sum(amount) FROM item"));
+                }
+            }
+            run(dist, 0, "--delete", "--models", "Places", "--dataset", "other");
+            try (var sql = db.connect()) {
+                assertEquals("8", scalar(sql, "SELECT sum(amount) FROM item"));
+                assertEquals("ctrl", scalar(sql, "SELECT datasetname FROM t_ili2db_dataset"));
+            }
+            run(dist, 0, "--export", "--models", "Places", "--dataset", "ctrl", "--logtime", "--verbose",
+                    "--log", "out.log", "--exportFetchSize", "1", "out.xtf");
+            assertTrue(Files.readString(work.resolve("out.xtf")).contains(">8<"));
+            assertTrue(Files.readString(work.resolve("out.log")).matches("(?s).*\\d{4}-\\d{2}-\\d{2}.*export done.*"));
+            Files.delete(work.resolve("out.log"));
+            reset();
+        }
+        assertEquals(reference, replacement);
+    }
+
+    @Test void boundAndStrictProfilesReadIdenticalBytes() throws Exception {
+        name = "ili2gpkg-" + System.getProperty("ili2db.reference.version");
+        db = new TestDatabase(work, null, "headers");
+        for (var dist : List.of("reference", "replacement")) unpack(dist);
+        for (var model : List.of("SimpleStruct23", "Array23")) {
+            for (String file : List.of(model + ".ili", model + "a.xtf")) {
+                try (var input = getClass().getResourceAsStream("/ili2db-5.5.2/" + file)) {
+                    Files.copy(java.util.Objects.requireNonNull(input), work.resolve(file));
+                }
+            }
+            var source = work.resolve(model + "a.xtf");
+            var bytes = Files.readAllBytes(source);
+            for (var dist : List.of("reference", "replacement")) {
+                run(dist, 0, "--schemaimport", "--modeldir", ".", "--models", model, model + ".ili");
+                var strict = cli(db, "import", model, null, source, guru.interlis.execution.CancellationToken.none());
+                assertEquals(1, strict.code(), strict::diagnostics);
+                assertTrue(strict.diagnostics().contains(model.equals("SimpleStruct23") ? "Repeated" : "version conflicts"),
+                        strict::diagnostics);
+                String log = run(dist, 0, "--import", "--modeldir", "%ILI_FROM_DB", source.getFileName().toString());
+                if (model.equals("Array23") && dist.equals("replacement")) {
+                    assertTrue(log.contains("2015-12-03, bound to 2016-09-17"), log);
+                }
+                run(dist, 0, "--export", "--models", model, "out.xtf");
+                if (model.equals("SimpleStruct23")) {
+                    String xml = Files.readString(work.resolve("out.xtf"));
+                    assertTrue(xml.indexOf(">me<") >= 0 && xml.indexOf(">do<") > xml.indexOf(">me<"), xml);
+                }
+                assertArrayEquals(bytes, Files.readAllBytes(source));
+                reset();
+            }
+        }
+        assertEquals(reference, replacement);
+    }
+
     private void compare(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
         db = new TestDatabase(work, pg ? POSTGIS.container() : null, "exchange");
@@ -189,6 +269,10 @@ final class DistributionInteropTest {
     }
 
     private void unpack(String dist) throws IOException {
+        unpack(work, name, dist);
+    }
+
+    static void unpack(Path work, String name, String dist) throws IOException {
         var archive = Path.of(System.getProperty("ili2db." + dist + ".dir"), name + ".zip");
         Path directory = Files.createDirectory(work.resolve(dist));
         try (var zip = new ZipInputStream(Files.newInputStream(archive))) {

@@ -21,10 +21,26 @@ final class Database implements AutoCloseable {
     private final GeometryStorage geometry;
     private String rowIdColumn = T_ID;
     private PreparedStatement allocateId;
+    private Runnable release;
+    private ExecutionOptions options = ExecutionOptions.DEFAULT;
+
+    void configure(ExecutionOptions options) { this.options = options; }
+    int batchSize() { return options.batchSize(); }
+    void fetchInPages(PreparedStatement statement) throws SQLException {
+        if (options.fetchSize() > 0) statement.setFetchSize(options.fetchSize());
+        else sql.fetchInPages(statement);
+    }
+
     private boolean active = true;
 
     Database(BackendProvider provider, Connection connection, String schema, Access access,
              SqlDialect sql, JdbcValues values, CatalogReader catalog, GeometryStorage geometry) {
+        this(provider, connection, schema, access, sql, values, catalog, geometry, () -> { });
+    }
+
+    Database(BackendProvider provider, Connection connection, String schema, Access access,
+             SqlDialect sql, JdbcValues values, CatalogReader catalog, GeometryStorage geometry, Runnable release) {
+        this.release = release;
         this.provider = provider;
         this.connection = connection;
         this.schema = schema;
@@ -100,6 +116,11 @@ final class Database implements AutoCloseable {
         var allocator = allocateId;
         try (connection; allocator) {
             if (active) provider.finish(connection, false);
+        } finally {
+            if (release != null) {
+                release.run();
+                release = null;
+            }
         }
     }
 

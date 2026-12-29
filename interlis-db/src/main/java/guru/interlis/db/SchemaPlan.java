@@ -44,7 +44,7 @@ import java.util.stream.Stream;
 import static guru.interlis.db.DbMapping.metaText;
 
 /** Immutable SQL definitions and metadata for the tables to create. */
-record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
+record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, String> viewNames,
                   List<DbMapping.Table> addedTables, List<DbInheritance.Declaration> addedVirtualClasses,
                   List<DbMapping.EmbeddedAssociation> addedAssociations,
                   List<DbMapping.CompositionColumn> addedCompositionColumns,
@@ -160,7 +160,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
             properties.add(new ColumnProperty(child.name(), null, composition.ownerColumn(),
                     Ili2dbLayout.PREFIX + "foreignKey", parent.name()));
         }
-        return new SchemaPlan(mapping, sources.modelFiles(), addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
+        return new SchemaPlan(mapping, sources.modelFiles(), DbViews.declarations(mapping.plan(), names), addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
                 splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations,
                 enumLookups, Map.copyOf(uniqueKeys), Map.copyOf(columnChecks),
                 schemaOptions.contains(SchemaOption.META_INFO) ? DbMetaInfo.plan(mapping, token) : List.of(),
@@ -183,7 +183,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
         for (var table : addedTables) {
             var kind = table.object().kind();
             boolean standaloneLink = mapping.strictStandaloneLink(table);
-            if (!standaloneLink && kind != SymbolKind.CLASS && (kind != SymbolKind.STRUCTURE || table.subtype())) {
+            if (!standaloneLink && kind != SymbolKind.CLASS && kind != SymbolKind.STRUCTURE) {
                 throw DbMapping.unsupported("--sql-not-null at " + table.object().name().declared());
             }
             var columns = new HashSet<String>();
@@ -198,11 +198,13 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
                 }
                 if (column.kind() == DbMapping.Kind.REFERENCE && column.catalogueReference().isEmpty()
                         && column.effectiveType().orElse(null) instanceof ReferenceType reference
-                        && DbMapping.simpleLocalReference(mapping.plan(), reference)) {
+                        && (DbMapping.simpleLocalReference(mapping.plan(), reference)
+                            || kind == SymbolKind.STRUCTURE && !reference.external() && reference.restrictions().isEmpty())) {
                     continue;
                 }
                 boolean directGeometry = kind == SymbolKind.CLASS && fixedGeometry(mapping, column);
-                if (!column.simpleScalar() && !directGeometry) {
+                boolean singleColumn = column.simpleScalar() || column.array().isPresent() || column.jsonValue().isPresent();
+                if (!singleColumn && !directGeometry) {
                     throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
                 }
                 if (column.slot() instanceof AttributeSlot attribute && attribute.cardinality().lower().signum() > 0
@@ -218,15 +220,13 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
                     required.put(collection.table(), Set.of(element.name()));
                 }
             }
-            if (!table.secondaryGeometries().isEmpty() && (!newClass || !DbMapping.flatClass(mapping.plan(), table.object()))) {
-                throw DbMapping.unsupported("--sql-not-null at " + table.object().name().declared());
-            }
             for (var secondary : table.secondaryGeometries()) {
                 var column = secondary.column();
                 if (!fixedGeometry(mapping, column)) {
                     throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
                 }
-                if (column.slot() instanceof AttributeSlot attribute && attribute.cardinality().lower().signum() > 0) {
+                if (column.slot() instanceof AttributeSlot attribute && attribute.cardinality().lower().signum() > 0
+                        && (newClass || mapping.isAssignableTo(table.object().symbol(), mapping.attributeOwner(attribute)))) {
                     required.put(secondary.table(), Set.of(column.name()));
                 }
             }
@@ -443,7 +443,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
     }
 
     SchemaPlan withModelFiles(List<ModelFile> files) {
-        return new SchemaPlan(mapping, files, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
+        return new SchemaPlan(mapping, files, viewNames, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
                 geometryColumns, splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations, enumLookups,
                 uniqueKeys, columnChecks, metaInformation, sqlNotNull, requiredColumns);
     }

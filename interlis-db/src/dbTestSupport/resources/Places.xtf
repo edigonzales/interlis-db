@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TRANSFER xmlns="http://www.interlis.ch/INTERLIS2.3">
+<HEADERSECTION SENDER="interlis-db" VERSION="2.3"><MODELS><MODEL NAME="Places" VERSION="1" URI="https://example.org"/></MODELS></HEADERSECTION>
+<DATASECTION><Places.Data BID="b">
+<Places.Data.Site TID="1"><Label>Bern</Label><Location><COORD><C1>2600000.250</C1><C2>1200000.125</C2></COORD></Location></Places.Data.Site>
+<Places.Data.Item TID="2"><Name>foo</Name><Amount>3</Amount></Places.Data.Item>
+</Places.Data></DATASECTION></TRANSFER>

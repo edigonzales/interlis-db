@@ -11,7 +11,7 @@ import java.util.Map;
 
 /** Only complete adapters can be selected by the CLI. Secrets are supplied at open time. */
 final class BackendRegistry {
-    static final BackendRegistry STANDARD = new BackendRegistry(new GeoPackageBackend(), new PostgisBackend());
+    static final BackendRegistry STANDARD = new BackendRegistry(new GeoPackageBackend(), new PostgisBackend(), new DuckDbBackend());
 
     private final Map<String, BackendProvider> providers;
 

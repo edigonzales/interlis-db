@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="http://www.interlis.ch/xtf/2.4/SurveyBag">
+  <i:headersection><i:models><i:model>SurveyBag</i:model></i:models><i:sender>fixture</i:sender></i:headersection>
+  <i:datasection><Data i:bid="survey">
+    <Site i:tid="first"><Marks><g:coord><g:c1>2600100.125</g:c1><g:c2>1200200.375</g:c2></g:coord></Marks></Site>
+  </Data></i:datasection>
+</i:transfer>

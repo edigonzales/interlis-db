@@ -20,10 +20,12 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 /** Owns transaction completion and publication for one resolved command. */
 final class DatabaseApplication {
     private final Request request;
+    private final java.io.PrintWriter diagnostics;
     private final String password;
     private final CancellationToken cancellation;
 
-    DatabaseApplication(Request request, String password, CancellationToken cancellation) {
+    DatabaseApplication(Request request, String password, CancellationToken cancellation, java.io.PrintWriter diagnostics) {
+        this.diagnostics = diagnostics;
         this.request = request;
         this.password = password;
         this.cancellation = cancellation;
@@ -50,18 +52,27 @@ final class DatabaseApplication {
 
     private void transaction(Access access, BackendProvider.Work action) throws IOException, SQLException {
         var file = request.target().options().file();
-        if (file != null && !Files.isRegularFile(file)) throw new DbException("Expected an existing GeoPackage file");
+        if (file != null && !Files.isRegularFile(file)) throw new DbException("Expected an existing "
+                + fileType() + " file");
         try (var db = request.target().open(access, password)) {
+            var execution = request.execution();
+            db.configure(execution);
+            execution.run(db, execution.before(), cancellation);
             action.run(db);
+            execution.run(db, execution.after(), cancellation);
             cancellation.throwIfCancellationRequested();
             db.commit();
         }
     }
 
+    private String fileType() {
+        return request.profile() == Profile.ILI2DUCKDB ? "DuckDB" : "GeoPackage";
+    }
+
     private void checkPath(Path path) throws IOException {
         var file = request.target().options().file();
         if (file != null && (path.equals(file) || (Files.exists(path) && Files.exists(file) && Files.isSameFile(path, file)))) {
-            throw new DbException("The XTF and GeoPackage paths must identify different files");
+            throw new DbException("The XTF and " + fileType() + " paths must identify different files");
         }
     }
 
@@ -78,7 +89,10 @@ final class DatabaseApplication {
             for (var file : initial.delivery().files()) checkPath(file.path());
         }
         target.create(plan, options.createGeometryIndexes(), password, cancellation, db -> {
+            var execution = request.execution();
+            db.configure(execution);
             if (initial != null) importData(db, initial.dataset(), initial.delivery(), WriteMode.IMPORT);
+            execution.run(db, execution.after(), cancellation);
         });
     }
 
@@ -117,7 +131,7 @@ final class DatabaseApplication {
         if (request.profile() != Profile.NATIVE && delivery.importTid() && !mapping.storesTransferTids()) {
             throw new DbException("TID import requires a T_Ili_Tid column");
         }
-        DbTransfer.importData(db, mapping, dataset, delivery, mode, cancellation);
+        DbTransfer.importData(db, mapping, dataset, delivery, mode, request.profile() != Profile.NATIVE, diagnostics, cancellation);
     }
 
     private static void requireDataset(DbMapping mapping, boolean requested) {

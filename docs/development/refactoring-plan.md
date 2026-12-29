@@ -4,7 +4,7 @@
 
 **Erster Meilenstein ist ein nachweislich gleichwertiger Plan für neue, bestehende und ergänzte Schemata.** Dafür zuerst die beobachtbaren Verträge sichern, dann die Abbildungsregeln extrahieren. Mit der ersten funktionierenden Abbildung die Backend-Grenze erproben. So lässt sich die Architektur am realen Datenfluss überprüfen, bevor weitere Optionen in die CLI gelangen.
 
-Die Etappen A bis E sind umgesetzt. Die Schritte ab R18 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
+Die Etappen A bis F sind bearbeitet. Die Nachweise für F grenzen die unterstützten Aufrufe und die verbleibenden Paritätslücken ein. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
 
 | Etappe | Arbeitspakete | Nachweis am Ende |
 |---|---|---|
@@ -119,6 +119,8 @@ Das Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API ergab zw
 
 ## F · Parität und zusätzliche Datenbanken
 
+**Stand R18 und R19.** [Korpus und Gegenbeispiele](parity-f/README.md) sowie der [vierstufige Optionsnachweis](../usage/ili2db-process.md) dokumentieren die Profile. Der [DuckDB-Adapter](../architecture/database-backends.md#duckdb-als-eingeschränktes-drittes-profil) ist über einen eigenen Starter für das geprüfte Teilprofil verfügbar. Eine allgemeine Freigabe als Ersatz für sämtliche Jobs bleibt offen.
+
 **R18 · Paritätslücken schliessen, nach R17.** Die [Optionsmatrix](../usage/ili2db-5.5.2.md) als Arbeitsliste nach beobachteter Wirkung bearbeiten. Die [81 Schemakandidaten](audit-2026-12-28/schema.csv) und [89 XTF-Kandidaten](audit-2026-12-28/xtf.csv) nach ursprünglichem Pfad und Profil wieder abspielen. Die Referenzdefaults und das angeglichene Profil getrennt auswerten. Nicht alle Dateien sind positive Fälle. Die ursprünglichen Messdateien bleiben als historischer Stand erhalten.
 
 1. XTF-2.3-Modellversionen und BAG-Hüllen im Transferprojekt gezielt absichern. Dieselben unveränderten Quelldateien in Standard- und Kompatibilitätsprofil testen. [Grenzen der Versionsprüfung](../architecture/operations.md#modellversionen-in-xtf-23) einschliesslich der Verbraucherverträge beachten.
@@ -128,6 +130,8 @@ Das Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API ergab zw
 Je Referenzoption die Zustände **Parser**, **aufgelöste Wirkung**, **SQL/XTF-Ergebnis** und **Prozessvergleich** getrennt ausweisen. Getestete Kombinationen und Gegenbeispiele verlinken. Erst wenn alle für die zugesagte Version und das Backend relevanten Fälle belegt oder ausdrücklich ausgenommen sind, ist eine allgemeine Drop-in-Aussage vertretbar.
 
 **R19 · Dritten Anbieter qualifizieren, ab R10.** Das erste reale Ziel nach Bedarf auswählen. Zuerst den Katalog lesen und eine Klasse mit skalaren Werten sowie eine XY-Punktklasse exportieren. Danach die [Anleitung für neue Adapter](../architecture/database-backends.md#anleitung-für-einen-neuen-adapter) vollständig abarbeiten. Ausweisen, welche Operationen, Geometrien, Transaktionsgarantien und Referenzprogramme geprüft wurden. Der Adapter kann vor Abschluss von R18 separat entwickelt werden.
+
+**Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API.** Die Prüfung führte zu Tests für Versionswarnungen, Pflichtspalten, Datenbankwechsel zwischen Original und Ersatz, verfeinerte Strukturreferenzen und einen direkten BAG mit einem Punkt. Der [Korpusvergleich](parity-f/README.md) berücksichtigt jetzt physische Spalten und Schlüssel, XTF-Inhalte mit IDs und die erste Fehlerkategorie vor dem Kürzen der Meldung. Die Nachprüfung bestätigt den lokalen DuckDB-Prozesslauf. Der CI-Lauf auf GitHub steht aus. Vollständige Diagnosegleichheit, alle Pflichtabbildungen und mehrwertige Geometrie-BAGs sind nicht belegt.
 
 ## Prüfungen und Rückweg
 

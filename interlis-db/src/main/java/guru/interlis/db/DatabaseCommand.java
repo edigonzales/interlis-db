@@ -11,11 +11,11 @@ import java.util.Set;
 
 /** Resolved operations shared by both syntaxes. Passwords are passed separately at execution. */
 sealed interface DatabaseCommand {
-    enum Profile { NATIVE, ILI2GPKG, ILI2PG }
+    enum Profile { NATIVE, ILI2GPKG, ILI2PG, ILI2DUCKDB }
     enum Origin { COMMAND_LINE, ILI, HEADER, STORED }
 
     record Request(Profile profile, List<String> arguments, BackendRegistry.Target target,
-                   List<String> models, Origin modelOrigin, DatabaseCommand command) {
+                   List<String> models, Origin modelOrigin, DatabaseCommand command, ExecutionOptions execution) {
         public Request {
             arguments = List.copyOf(arguments);
             models = List.copyOf(models);

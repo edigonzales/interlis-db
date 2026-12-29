@@ -13,6 +13,7 @@ import java.util.Set;
 interface CatalogReader {
     Set<String> immediateForeignKeys(Database db, String table) throws SQLException;
     Map<String, Set<String>> mandatoryCheckColumns(Database db, List<Table> tables) throws SQLException;
+    default String metadataTable(Database db, String table) throws SQLException { return table; }
     String jsonType();
     String arrayType(DbArray binding);
     String uuidType();

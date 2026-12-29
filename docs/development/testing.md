@@ -23,10 +23,19 @@ Die Testquellen liegen unter `interlis-db/src/`.
 | `dbInteropTest` | `:interlis-db:dbInteropTest` | Katalogvergleich und Austausch mit ili2gpkg und ili2pg als separaten Java-Prozessen |
 | `dbTestSupport` | Gemeinsame Testquellen | JDBC-, CLI- und XTF-Helfer sowie gemeinsam verwendete `.ili`- und `.xtf`-Fixtures |
 
-`DuckDbProfileTest` verwendet den DuckDB-JDBC-Treiber ausschliesslich im
-JVM-Testlauf. Der Test öffnet eine private In-Memory-Datenbank, liest einen
+`DuckDbProfileTest` verwendet ein absichtlich auf Lesen begrenztes Testprofil. Der Test öffnet eine private In-Memory-Datenbank, liest einen
 WKB-Punkt und prüft die Ablehnung von Kurven, DDL und Mutationen. Es wird
 keine räumliche Erweiterung geladen.
+
+Die reale DuckDB-Suite verlangt eine vorinstallierte lokale spatial-Erweiterung passend zu DuckDB 1.5.2. Mit `-PduckdbSpatial=true` werden die Tests und der zusätzliche Download von ili2duckdb 5.5.2 aktiviert. Ohne diesen Schalter bleiben die drei Tests mit räumlicher Erweiterung aus. Die übrigen beiden Distributionen und der JVM-Check bleiben unabhängig davon.
+
+```sh
+./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator \
+  -PduckdbSpatial=true :interlis-db:dbTest --tests '*DuckDbStorageTest' \
+  :interlis-db:dbInteropTest --tests '*DuckDbDistributionInteropTest'
+```
+
+Für GeoPackage und PostGIS ergänzen `CompatibilityStorageTest` und `DistributionInteropTest` die [wiederholbare Korpusprüfung](parity-f/README.md).
 
 `BackendTestFactory` liefert die isolierten Ziele beider DB-Suiten.
 `BackendContractTest` prüft mit demselben Modell und denselben Assertions

@@ -1,0 +1,52 @@
+package guru.interlis.db;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+
+/** DuckDB expressions. Spatial is loaded once when opening the database. */
+final class DuckDbSql extends SqlDialect {
+    @Override LayoutSettingsCodec.Format settings() { return DuckDbBackend.FORMAT; }
+    @Override String positionFunction() { return "instr"; }
+    @Override String allocatorName() { return Ili2dbLayout.SEQUENCE; }
+    @Override String jsonParameter() { return "?"; }
+    @Override String jsonText(String field) { return field; }
+    @Override String xmlProjection(String field) { return "left(" + field + ", " + (JdbcValues.BLACKBOX_TEXT_LIMIT + 1) + ")"; }
+    @Override String binaryProjection(String field) {
+        return "CASE WHEN octet_length(" + field + ") > " + JdbcValues.BLACKBOX_BINARY_LIMIT
+                + " THEN error('Oversized binary') ELSE " + field + " END";
+    }
+    @Override String referenceArrayJoin(String field) { throw new DbException("DuckDB arrays are unsupported"); }
+    @Override String referenceArrayElement() { throw new DbException("DuckDB arrays are unsupported"); }
+    @Override void fetchInPages(PreparedStatement statement) { }
+
+    static final class Geometry extends GeometryStorage {
+        private final Connection connection;
+        private final String properties;
+
+        Geometry(Connection connection, String schema) {
+            super(false, false, "ST_GeomFromWKB(?)");
+            this.connection = connection;
+            properties = Database.qualified(schema, Ili2dbLayout.COLUMN_PROP);
+        }
+        @Override String geometryProjection(String field, DbMapping.Column column) { return "ST_AsWKB(" + field + ")"; }
+        @Override DbMapping.Column bindColumn(String table, DbMapping.Column column, boolean referenceEpsgHeader)
+                throws SQLException {
+            // GEOMETRY itself carries neither a dimensionality constraint nor an SRID.
+            String sql = "SELECT count(DISTINCT tag) FROM " + properties
+                    + " WHERE lower(tablename)=lower(?) AND lower(columnname)=lower(?) AND subtype IS NULL"
+                    + " AND (tag IN (?, ?) OR (tag=? AND setting='2'))";
+            try (var query = connection.prepareStatement(sql)) {
+                query.setString(1, table);
+                query.setString(2, column.name());
+                query.setString(3, Ili2dbLayout.PREFIX + Ili2dbLayout.SRID_PROPERTY);
+                query.setString(4, Ili2dbLayout.PREFIX + Ili2dbLayout.GEOMETRY_TYPE_PROPERTY);
+                query.setString(5, Ili2dbLayout.PREFIX + "coordDimension");
+                try (var rows = query.executeQuery()) {
+                    if (!rows.next() || rows.getInt(1) != 3) throw unsupportedGeometry(table, column);
+                }
+            }
+            return column;
+        }
+    }
+}

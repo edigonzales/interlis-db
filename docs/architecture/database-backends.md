@@ -4,9 +4,9 @@
 
 **Ziel für den dritten Anbieter.** Ein weiterer JDBC-Adapter soll durch seine Implementierung, einen Registereintrag, die Anschlussparameter, Treiberpaketierung und Vertragstests hinzukommen. Für eine bereits unterstützte Abbildung bleiben Modellregeln, Transfer-SDK, Referenzauflösung, Update-Algorithmus und die anderen Adapter unverändert. Wo ein Anbieter eine bisher unbekannte Speicherform erfordert, wird diese als eigene Erweiterung des gemeinsamen Vertrags geprüft.
 
-## Stand nach Etappe C
+## Stand nach Etappe F
 
-Die CLI wählt über [BackendRegistry](../../interlis-db/src/main/java/guru/interlis/db/BackendRegistry.java) ein Ziel für `gpkg` oder `postgis`. Doppelte und unbekannte Schlüssel werden abgewiesen. Das Passwort wird erst beim Öffnen übergeben. Die Parameter für URL und Benutzer erscheinen nicht in der Textdarstellung der Verbindungsoptionen.
+Die CLI wählt über [BackendRegistry](../../interlis-db/src/main/java/guru/interlis/db/BackendRegistry.java) ein Ziel für `gpkg`, `postgis` oder `duckdb`. Doppelte und unbekannte Schlüssel werden abgewiesen. Das Passwort wird erst beim Öffnen übergeben. Die Parameter für URL und Benutzer erscheinen nicht in der Textdarstellung der Verbindungsoptionen.
 
 [BackendProfile](../../interlis-db/src/main/java/guru/interlis/db/BackendProfile.java) enthält die für die Planung benötigten Namensregeln, Array-Abbildung, Prüfmöglichkeiten, Geometrietypen, Dimensionen, Indexunterstützung und freigegebenen Operationen. Die Auswahl des Profils bleibt ausserhalb von `DbMapping`, `SchemaPlan`, `DbDatasetWrite` und `DbTransfer`. Das Profil begrenzt die Ausführung. Die konkrete Sitzung prüft zusätzlich die vorhandenen Tabellen, Erweiterungen und Raumbezüge.
 
@@ -72,17 +72,17 @@ Der räumliche Adapter verantwortet Kodierung, Parameter und Registrierung zusam
 
 [DuckDbProfileTest](../../interlis-db/src/test/java/guru/interlis/db/DuckDbProfileTest.java) prüft die gemeinsame Planung gegen eine lokale DuckDB im Speicher. Die Fixture besitzt einen technischen Schlüssel, eine EPSG-Spalte und einen XY-Punkt als WKB. Der Test prüft beide Koordinaten. Die räumliche Erweiterung wird dafür nicht benötigt. Die Einschränkungen bezeichnen die hier belegten Adapterfähigkeiten. Sie sind keine Aussage über die allgemeinen Fähigkeiten von DuckDB.
 
-Nur das Lesen dieses Punktprofils ist im Test freigegeben. Ein produktiver DuckDB-Adapter, ein ili2db-Katalog für DuckDB und ein vollständiger XTF-Austausch sind damit noch offen. Der Treiber liegt ausschliesslich im Testlaufzeitpfad.
+Der [DuckDB-Adapter](../../interlis-db/src/main/java/guru/interlis/db/DuckDbBackend.java) verwendet dieselbe JDBC-Version 1.5.2.1 wie ili2duckdb 5.5.2. Im Gegenversuch konnte die Referenz eine mit 2.0.1 erzeugte Datei nicht öffnen. Der Treiber ist Laufzeitabhängigkeit im Hauptpaket und im DuckDB-Starter. Die beiden anderen Starter benötigen ihn nicht. Die passende lokale Erweiterung `spatial` ist Voraussetzung. Der Ersatz lädt sie beim Öffnen und führt kein INSTALL aus.
 
-| Auftrag | Erwartete Entscheidung vor der Ausführung |
+| Bereich | Getesteter Vertrag und Grenzen |
 |---|---|
-| Existierende, verifizierte Punkttabelle exportieren | Zulassen, wenn SRS, Kennungen und Lesesicht gebunden sind |
-| Pflichtlink vor seinem Ziel importieren | Import ist im Testprofil gesperrt. Eine reservierte Nummer allein erfüllt einen sofortigen FK nicht. |
-| Standardprofil mit Kreisbögen anlegen | DDL bei der Auftragsprüfung ablehnen. Das Lesen einer Kurve scheitert mit dem konkreten Attributpfad. |
-| Bestehendes Schema erweitern oder `--doSchemaImport` ausführen | Ohne geprüftes Verfahren für atomare DDL vor der ersten Änderung ablehnen |
-| Datensatz mit möglicher eingehender Array-Referenz löschen | Nur mit belegter Suche über alle Speicherformen zulassen, auch in nicht ausgewählten Modellen |
-
-Eine Ablehnung nennt Operation, benötigte Fähigkeit, ermittelte Eigenschaft und nach Möglichkeit den Modellpfad. Der Test prüft den unveränderten Bestand. Die Fehlerklassifikation muss zwischen fehlender Fähigkeit, inkonsistentem Schema, fehlerhaften Daten und unterbrochener Verbindung unterscheiden.
+| Bindung | `--dbfile`, `--dbschema survey`, Schemaerzeugung mit `--strokeArcs`. SQL-Namen sind unabhängig von der Grossschreibung, JDBC-Katalogmuster benötigen die gespeicherte Schreibweise. |
+| Spalten | BIGINT-Schlüssel aus der gemeinsamen Sequenz, VARCHAR, INTEGER, GEOMETRY. XY-Punkte über WKB, EPSG und Dimension aus COLUMN_PROP. Keine Zusage für Z, Linien, Flächen, SQL-Arrays oder räumliche Indizes. |
+| Anlage | Neue Datei im privaten Unterordner, Publikation durch Hardlink erst nach Commit und Schliessen. Vorhandene Datei, Erweiterung und Dateisysteme ohne Hardlinks bleiben ausgeschlossen. |
+| Lesen | Read-only-Verbindung, Export und Validierung. Bei widersprüchlichen Geometriedaten bleibt die bestehende Ausgabedatei erhalten. |
+| Schreiben | Import, Update, Replace und Delete mit Basket und TID im Speichertest. Ein später Fehler lässt Nutzdaten, Metadaten und Importstatistik unverändert. Sequenzlücken sind zulässig. |
+| Konkurrenz | Eine Schreibsitzung je kanonischem Dateipfad im Prozess. Weitere Schreibaufträge scheitern, solange diese offen ist. Prozessübergreifend gilt die DuckDB-Dateisperre. Keine Zusage für Hardlink-Aliase oder fremde JDBC-Verbindungen im selben Prozess. |
+| Referenz | [Prozesstest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DuckDbDistributionInteropTest.java) mit eigener und originaler Anlage, beiden Importeuren und beiden Exporteuren für Places 2.3. [Speichertest](../../interlis-db/src/dbTest/java/guru/interlis/db/DuckDbStorageTest.java) für Transaktionen und Mutationen. Kein Übertrag dieser Aussage auf alle Modelle oder die vollständige Optionsliste. |
 
 ## Anleitung für einen neuen Adapter
 

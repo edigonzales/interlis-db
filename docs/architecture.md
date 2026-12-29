@@ -18,7 +18,7 @@ Das CLI-Modul `guru.interlis.db` kompiliert die Modellauswahl, plant die relatio
 
 Etappe B behebt zwei Befunde aus dem [Audit](development/audit-2026-12-28.md). Neue Klassen übernehmen die gespeicherte MultiPoint-Transformation. Für Smart1-Links bestimmt der physische Katalog, ob ein Schlüssel bereits beim Einfügen vorliegen muss. Der [relationale Plan](architecture/relational-plan.md) beschreibt die gemeinsame Abbildung und ihre Grenzen.
 
-Seit Etappe C verantworten die [Backend-Adapter](architecture/database-backends.md) Sitzungen, Sperren, Schlüsselvergabe, SQL-Typen und Wertebindung. GeoPackage und PostGIS sind die produktiven Ziele. Ein eingebettetes DuckDB-Testprofil prüft, dass dieselbe Planung auch mit weniger Fähigkeiten auskommt.
+Seit Etappe C verantworten die [Backend-Adapter](architecture/database-backends.md) Sitzungen, Sperren, Schlüsselvergabe, SQL-Typen und Wertebindung. Neben den nativen Zielen GeoPackage und PostGIS verwendet der Starter ili2duckdb ein eingeschränktes Profil für DuckDB mit derselben Planung.
 
 Etappe D trennt die [Ereignisverarbeitung](architecture/operations.md#ereignisverarbeitung-im-db-modul) von den XTF-Dateien. Dieselben SDK-Ereignisse lassen sich direkt aus der Datenbank an einen Empfänger liefern. Die CLI verwendet beim Export weiterhin einen XTF-Writer.
 

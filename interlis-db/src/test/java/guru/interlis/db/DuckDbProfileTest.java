@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Test-only DuckDB profile. No spatial extension, installation, server or implicit DDL fallback. */
 final class DuckDbProfileTest {
-    private static final BackendProfile DUCKDB = new BackendProfile("duckdb",
+    private static final BackendProfile DUCKDB = new BackendProfile("unregistered",
             new IdentifierRules(false, true, Integer.MAX_VALUE, Set.of(), "", "identifier limit"),
             BackendProfile.ArrayStorage.NONE, false, Set.of(Access.EXPORT), Set.of("POINT"), 2, false);
 

@@ -21,6 +21,11 @@ final class BackendTestFactory {
         return new Configuration(work.resolve(name + ".gpkg"), postgres, "db_interop_" + scope + name);
     }
 
+    static BackendRegistry.Target duckdb(Path work) {
+        return BackendRegistry.STANDARD.bind("duckdb",
+                new BackendRegistry.ConnectionOptions(work.resolve("places.duckdb"), null, "survey", null));
+    }
+
     static DbTestSupport.Target isolated(Path file, Backend backend, PostgisTestServer server) {
         // Drop schemas with the container so concurrent readers can use the shared PostGIS catalog.
         return switch (backend) {

@@ -88,7 +88,7 @@ final class CatalogFacts {
             bindAdditionalColumns(db, name, physical, used, settings);
             boolean subtype = relation.base().isPresent();
             var domain = relation.oidDomain();
-            if (!subtype && (domain.isPresent() || object.kind() != SymbolKind.ASSOCIATION
+            if (!subtype && (domain.isPresent() || relation.mixedTid() || object.kind() != SymbolKind.ASSOCIATION
                     && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN))) {
                 if (domain.isPresent()) {
                     requireIdentityColumn(db, name, physical, domain.orElseThrow());
@@ -278,7 +278,7 @@ final class CatalogFacts {
         var metadata = db.connection().getMetaData();
         String escape = metadata.getSearchStringEscape();
         try (var columns = metadata.getColumns(db.connection().getCatalog(), searchPattern(db.schema(), escape),
-                searchPattern(table.name(), escape), searchPattern(position, escape))) {
+                searchPattern(db.catalog().metadataTable(db, table.name()), escape), searchPattern(position, escape))) {
             while (columns.next()) {
                 if (!columnKey.equals(key(db, columns.getString("COLUMN_NAME")))) continue;
                 boolean idType = db.catalog().accepts(Kind.BIGINT, type);
@@ -392,7 +392,7 @@ final class CatalogFacts {
         var metadata = db.connection().getMetaData();
         String catalog = db.connection().getCatalog();
         String escape = metadata.getSearchStringEscape();
-        String pattern = searchPattern(name, escape);
+        String pattern = searchPattern(db.catalog().metadataTable(db, name), escape);
         String schemaPattern = searchPattern(db.schema(), escape);
         var columns = new HashMap<String, String>();
         var notNull = new HashSet<String>();
@@ -410,7 +410,7 @@ final class CatalogFacts {
         var metadata = db.connection().getMetaData();
         String escape = metadata.getSearchStringEscape();
         try (var tables = metadata.getTables(db.connection().getCatalog(), searchPattern(db.schema(), escape),
-                searchPattern(name, escape), new String[]{"TABLE"})) {
+                searchPattern(db.catalog().metadataTable(db, name), escape), new String[]{"TABLE"})) {
             if (!tables.next() || !key(db, name).equals(key(db, tables.getString("TABLE_NAME"))) || tables.next()) {
                 throw new DbException("Missing or ambiguous physical table " + name);
             }
@@ -425,7 +425,7 @@ final class CatalogFacts {
         var metadata = db.connection().getMetaData();
         String escape = metadata.getSearchStringEscape();
         try (var columns = metadata.getColumns(db.connection().getCatalog(), searchPattern(db.schema(), escape),
-                searchPattern(name, escape), null)) {
+                searchPattern(db.catalog().metadataTable(db, name), escape), null)) {
             while (columns.next()) {
                 if (!T_TYPE.equals(key(db, columns.getString("COLUMN_NAME")))) continue;
                 if (columns.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls) break;
@@ -437,7 +437,7 @@ final class CatalogFacts {
 
     static void requireIdPrimaryKey(Database db, String table) throws SQLException {
         var metadata = db.connection().getMetaData();
-        try (var keys = metadata.getPrimaryKeys(db.connection().getCatalog(), db.schema(), table)) {
+        try (var keys = metadata.getPrimaryKeys(db.connection().getCatalog(), db.schema(), db.catalog().metadataTable(db, table))) {
             if (!keys.next() || !key(db, db.rowIdColumn()).equals(key(db, keys.getString("COLUMN_NAME"))) || keys.next()) {
                 throw new DbException("Expected " + db.rowIdColumn() + " primary key in " + table);
             }

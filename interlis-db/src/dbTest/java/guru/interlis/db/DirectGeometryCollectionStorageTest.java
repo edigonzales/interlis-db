@@ -98,4 +98,22 @@ final class DirectGeometryCollectionStorageTest {
                 "direct geometry collection requires an upper bound of one at DirectGeometryValues24.Data.Site.Footprint",
                 "--create-basket-col", "--create-tid-col");
     }
+
+    @ParameterizedTest
+    @EnumSource(Backend.class)
+    void rejectsASecondBagPointWithoutLosingTheFirst(Backend backend) throws Exception {
+        var fixture = DirectGeometryCollectionFixtures.geometry(work);
+        var db = POSTGIS.target(work.resolve("bag.gpkg"), backend);
+        var model = Files.writeString(work.resolve("points.ili"), Files.readString(fixture.source())
+                .replace("Anchor : LIST {0..1}", "Anchor : BAG {0..*}"));
+        assertCliSuccess(db, "schemaimport", fixture.model(), null, model, "--create-basket-col", "--create-tid-col");
+        assertCliSuccess(db, "import", fixture.model(), "points", fixture.input());
+        var second = "<Anchor><g:coord><g:c1>2600100.5</g:c1><g:c2>1200200.6</g:c2></g:coord></Anchor>";
+        var invalid = Files.writeString(work.resolve("invalid.xtf"), Files.readString(fixture.input())
+                .replace("</Anchor>", "</Anchor>" + second));
+        assertCliFailure(db, "replace", fixture.model(), "points", invalid, "Expected at most one BAG element");
+        var export = work.resolve("unchanged.xtf");
+        assertCliSuccess(db, "export", fixture.model(), "points", export);
+        DirectGeometryCollectionFixtures.assertTransfer(export);
+    }
 }

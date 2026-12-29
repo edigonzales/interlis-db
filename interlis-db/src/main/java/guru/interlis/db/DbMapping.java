@@ -454,7 +454,7 @@ final class DbMapping {
                     .forEach(column -> {
                         if (column.slot() instanceof AttributeSlot attribute && column.transformation() == null
                                 && DbStructureShape.type(plan, attribute) instanceof CollectionType collection
-                                && CardinalityUpper.finite(1).equals(collection.cardinality().upper())) {
+                                && (column.kind() == Kind.POINT || CardinalityUpper.finite(1).equals(collection.cardinality().upper()))) {
                             singles.put(attribute.symbol(), collection.collectionKind());
                         }
                     });
@@ -563,14 +563,14 @@ final class DbMapping {
         if (profile() == DbInheritance.Profile.SMART2 || table.object().kind() != SymbolKind.ASSOCIATION
                 || table.object().baseType().isPresent() || hasSubtypes(plan, table.object().symbol())) return false;
         var roles = roleSlots(table.object());
-        return roles.size() == 2 && roles.stream().allMatch(role -> !role.role().external() && !role.role().ordered()
+        return roles.size() == 2 && roles.stream().allMatch(role -> !role.role().ordered()
                 && role.role().targets().size() == 1 && role.role().aggregation() == RoleAggregation.NONE
                 && !CardinalityUpper.finite(1).equals(role.role().cardinality().upper()));
     }
 
     boolean singleTargetEmbeddedRole(Table table, Column column) {
         if (column.kind() != Kind.REFERENCE || !(column.slot() instanceof RoleSlot role)
-                || column.external() || column.positionColumn().isPresent() || role.role().targets().size() != 1
+                || column.positionColumn().isPresent() || role.role().targets().size() != 1
                 || !roleOwners.containsKey(role.symbol())) {
             return false;
         }
@@ -1041,7 +1041,7 @@ final class DbMapping {
                 }
             }
             tables.add(new Table(object, name, relation.base(), columns, discriminator, relation.oidDomain(),
-                    schemaOptions.contains(Ili2dbLayout.SchemaOption.TID_COLUMN), secondary, directCollections));
+                    relation.mixedTid() || schemaOptions.contains(Ili2dbLayout.SchemaOption.TID_COLUMN), secondary, directCollections));
         }
         var version = plan.model(plan.rootModels().getFirst()).orElseThrow().languageVersion();
         var mapping = new DbMapping(plan, version, tables, compositions, associations, crsPair, plan.rootModels(),
@@ -1133,7 +1133,7 @@ final class DbMapping {
             boolean supported = switch (object.kind()) {
                 case CLASS -> object.topic().isPresent() && (object.transferable() || bases.contains(object.symbol()));
                 case ASSOCIATION -> supportsAssociation(plan, object, bases);
-                case STRUCTURE -> !object.modifiers().contains(Modifier.ABSTRACT) || bases.contains(object.symbol());
+                case STRUCTURE -> true;
                 default -> false;
             };
             var domain = oidDomain(plan, object);
@@ -1145,7 +1145,9 @@ final class DbMapping {
             boolean supportedIdentity = object.oidRules().isEmpty() || switch (object.kind()) {
                 case CLASS -> domain.isEmpty() || abstractAnyOid(plan, object) || ((standard || numeric) && flat)
                         || ((uuid || text || standard) && object.baseType().flatMap(plan::object)
-                        .map(base -> oidDomain(plan, base).equals(domain) || abstractAnyOid(plan, base)).orElse(!standard));
+                        .map(base -> oidDomain(plan, base).equals(domain) || abstractAnyOid(plan, base)
+                                || uuid && oidDomain(plan, base).isEmpty() && object.kind() == base.kind()
+                                && plan.model(object.model()).orElseThrow().languageVersion() == LanguageVersion.ILI23).orElse(!standard));
                 case ASSOCIATION -> (uuid || text) && flat;
                 default -> false;
             };
@@ -1314,12 +1316,22 @@ final class DbMapping {
     private static boolean supportsExtendedClassAttribute(TransferPlan plan, ObjectDescriptor object,
                                                           AttributeSlot attribute, DbInheritance.Profile profile,
                                                           DbEnumOptions enumOptions) {
-        if (object.kind() != SymbolKind.CLASS || attribute.attribute().transientAttribute()) return false;
+        if ((object.kind() != SymbolKind.CLASS && object.kind() != SymbolKind.STRUCTURE)
+                || attribute.attribute().transientAttribute()) return false;
         var type = plan.type(attribute.effectiveType()).known().orElseThrow();
         if (type instanceof TextType text) return text.textKind() == TextKind.TEXT;
         Kind kind = scalarKind(type);
         if (kind == Kind.ENUMERATION) {
-            if (enumOptions.itfCodes() || !inlineEnumeration(plan, attribute)) return false;
+            if (enumOptions.itfCodes() || !inlineEnumeration(plan, attribute) && !enumOptions.equals(DbEnumOptions.DEFAULT)) return false;
+        } else if (type instanceof CoordinateType || type instanceof ReferenceType) {
+            var original = baseAttribute(plan, attribute.attribute());
+            var owner = plan.object(new SymbolRef(plan.snapshotId(), original.header().owner().orElseThrow())).orElseThrow();
+            return owner.topic().equals(object.topic()) && owner.slots().stream().anyMatch(slot ->
+                    slot instanceof AttributeSlot parent && parent.attribute().id().equals(original.id())
+                    && (parent.effectiveType().equals(attribute.effectiveType())
+                        || type instanceof ReferenceType ref && !ref.external() && ref.restrictions().isEmpty()
+                        && DbStructureShape.type(plan, parent) instanceof ReferenceType base
+                        && !base.external() && base.restrictions().isEmpty()));
         } else if (kind != Kind.INTEGER && kind != Kind.BIGINT && kind != Kind.DECIMAL) {
             return false;
         }
@@ -1333,7 +1345,7 @@ final class DbMapping {
         return !base.transientAttribute() && supportedTopic && owner.slots().stream()
                 .anyMatch(slot -> {
                     if (!(slot instanceof AttributeSlot original) || !original.attribute().id().equals(base.id())) return false;
-                    if (kind == Kind.ENUMERATION) return inlineEnumeration(plan, original);
+                    if (kind == Kind.ENUMERATION) return enumOptions.equals(DbEnumOptions.DEFAULT) || inlineEnumeration(plan, original);
                     var originalType = plan.type(original.effectiveType()).known().orElseThrow();
                     return sameNumericStorage(originalType, type);
                 });
@@ -1422,7 +1434,19 @@ final class DbMapping {
         if (profile != DbInheritance.Profile.NEW_CLASS && table.kind() == SymbolKind.CLASS) {
             return copiedClassAttributes(plan, relation, contributor, attributes);
         }
-        if (table.equals(contributor) || !DbCatalogueReference.isBase(contributor)) return attributes;
+        if (table.equals(contributor)) return attributes;
+        if (profile != DbInheritance.Profile.NEW_CLASS && table.kind() == SymbolKind.STRUCTURE
+                && !DbCatalogueReference.isBase(contributor)) {
+            var replacements = new HashMap<SymbolId, AttributeSlot>();
+            for (var slot : table.slots()) {
+                if (slot instanceof AttributeSlot field && field.member().overridden()
+                        && DbStructureShape.type(plan, field) instanceof ReferenceType) {
+                    replacements.put(baseAttribute(plan, field.attribute()).id(), field);
+                }
+            }
+            return attributes.stream().map(field -> replacements.getOrDefault(field.attribute().id(), field)).toList();
+        }
+        if (!DbCatalogueReference.isBase(contributor)) return attributes;
         // When a Smart layout copies a wrapper's base field into the concrete table,
         // ili2db stores the concrete declaration and its narrower target.
         var effective = table.slots().stream().filter(AttributeSlot.class::isInstance)
@@ -1489,9 +1513,9 @@ final class DbMapping {
             throw unsupported("attributes on an aggregation or composition at " + association.name().declared());
         }
         long external = roles.stream().filter(role -> role.role().external()).count();
-        if (external > 0 && (external != 1 || roles.size() != 2
+        if (external > 0 && (roles.size() != 2
                 || association.baseType().isPresent() || !association.transferable()
-                || roles.stream().anyMatch(role -> role.role().aggregation() != RoleAggregation.NONE))) {
+                || roles.stream().anyMatch(role -> role.role().external() && role.role().aggregation() != RoleAggregation.NONE))) {
             throw unsupported("external roles at " + association.name().declared());
         }
         if (roles.stream().anyMatch(role -> role.role().ordered()) && (roles.size() != 2
@@ -1558,7 +1582,7 @@ final class DbMapping {
         if (!plan.object(owner.target()).orElseThrow().topic().equals(association.topic())) {
             throw unsupported("embedded association on an inherited owner at " + association.name().declared());
         }
-        if (owner.external() || (target.external() && linkTable && owner.single())) {
+        if ((owner.external() && !target.external()) || (target.external() && linkTable && owner.single())) {
             throw unsupported("external roles on this embedded association at " + association.name().declared());
         }
         if (target.slot().role().ordered() || (owner.slot().role().ordered() && owner.single())) {
@@ -1678,8 +1702,10 @@ final class DbMapping {
         boolean curvedGeometry = type instanceof GeometryType;
         String path = field.name().declared().toString();
         if (point || curvedGeometry) {
-            if (!inline) throw unsupported("direct geometry collection requires an upper bound of one at " + path);
-            if (!sqlEnableNull || !schemaOptions.containsAll(Set.of(Ili2dbLayout.SchemaOption.BASKET_COLUMN, Ili2dbLayout.SchemaOption.TID_COLUMN))) {
+            // ili2db maps BAG OF COORD to one POINT. The row writer rejects multiple
+            // values rather than silently discarding all but the first one.
+            if (!inline && (!point || collection.collectionKind() != CollectionKind.BAG)) throw unsupported("direct geometry collection requires an upper bound of one at " + path);
+            if (curvedGeometry && (!sqlEnableNull || !schemaOptions.containsAll(Set.of(Ili2dbLayout.SchemaOption.BASKET_COLUMN, Ili2dbLayout.SchemaOption.TID_COLUMN)))) {
                 throw unsupported("direct geometry collection at " + path);
             }
         }
@@ -1694,7 +1720,7 @@ final class DbMapping {
         if ((kind == null && !point && !curvedGeometry)
                 || CardinalityUpper.finite(0).equals(upper)
                 || plan.model(object.model()).orElseThrow().languageVersion() != LanguageVersion.ILI24
-                || !supportedOwner || (!sqlEnableNull && profile != DbInheritance.Profile.NEW_CLASS)
+                || !supportedOwner
                 || (external && !schemaOptions.containsAll(Set.of(Ili2dbLayout.SchemaOption.BASKET_COLUMN,
                         Ili2dbLayout.SchemaOption.TID_COLUMN)))
                 || ((enumOptions.itfCodes() || enumOptions.textColumns())
@@ -1703,7 +1729,7 @@ final class DbMapping {
         }
         if (point || curvedGeometry) {
             var generic = DbDomains.geometryBinding(plan, object, field);
-            if (generic.isPresent() && object.kind() != SymbolKind.CLASS) {
+            if (generic.isPresent() && (!inline || object.kind() != SymbolKind.CLASS)) {
                 throw unsupported("generic geometry collection at " + path);
             }
             var columns = geometryAlternatives(plan, field, generic,
@@ -1895,6 +1921,7 @@ final class DbMapping {
             case ReferenceType reference when reference.target().isPresent()
                     && (optional(attr)
                     || simpleLocalReference(plan, reference)
+                    || (object.kind() == SymbolKind.STRUCTURE && !reference.external() && reference.restrictions().isEmpty())
                     || (DbCatalogueReference.isReferenceField(attr) && DbCatalogueReference.isWrapper(plan, object))) ->
                     Kind.REFERENCE;
             default -> throw unsupported("attribute " + path + " (" + type.kind() + ")");

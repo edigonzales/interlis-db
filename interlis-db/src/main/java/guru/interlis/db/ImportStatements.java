@@ -46,6 +46,30 @@ final class ImportStatements implements AutoCloseable {
         standardColumns = mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.STANDARD_COLUMNS);
     }
 
+    private PreparedStatement batch;
+    private int queued;
+
+    void write(PreparedStatement statement, String context) throws SQLException {
+        if (db.batchSize() == 1) {
+            if (statement.executeUpdate() != 1) throw new DbException("Could not write object " + context);
+            return;
+        }
+        if (statement != batch) flush();
+        batch = statement;
+        statement.addBatch();
+        if (++queued >= db.batchSize()) flush();
+    }
+
+    void flush() throws SQLException {
+        if (queued == 0) return;
+        var counts = batch.executeBatch();
+        if (counts.length != queued) throw new DbException("Incomplete batch");
+        for (int count : counts) {
+            if (count != 1 && count != java.sql.Statement.SUCCESS_NO_INFO) throw new DbException("Incomplete batch");
+        }
+        queued = 0;
+    }
+
     PreparedStatement row(Table table, boolean update) throws SQLException {
         var cache = update ? objectUpdates : inserts;
         var statement = cache.get(table.name());

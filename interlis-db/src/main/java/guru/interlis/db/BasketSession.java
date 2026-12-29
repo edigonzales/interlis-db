@@ -263,6 +263,7 @@ final class BasketSession {
                 db.values().bindUuid(statement, index++, uuid(tid.orElseThrow(), context));
             } else {
                 statement.setString(index++, delivery.options.importTid() || table.oidDomain().isPresent()
+                        || DbMapping.concreteOidDomain(mapping.plan(), mapping.plan().object(object.type()).orElseThrow()).isPresent()
                         ? tid.orElseThrow() : null);
             }
         }
@@ -298,7 +299,7 @@ final class BasketSession {
             statement.setLong(index++, id);
             statement.setLong(index, basketId);
         }
-        if (statement.executeUpdate() != 1) throw new DbException("Could not write object " + context + " in " + table.name());
+        delivery.statements.write(statement, context + " in " + table.name());
         writeSecondaryGeometries(table, object.data(), id, context, update, found);
         writeDirectCollections(table, object.data(), id, context, object.identity().currentBasket(), found);
         return found.size();
@@ -496,8 +497,10 @@ final class BasketSession {
                                   long id, String ownerTid, BasketId basket) throws SQLException {
         var found = new HashSet<SymbolRef>();
         for (var column : table.columns()) {
+            var slot = column.slot().symbol();
+            var effective = mapping.extendedFields(structure.type()).getOrDefault(slot, slot);
             var field = mapping.applies(column, structure.type())
-                    ? structure.value(column.slot().symbol()) : Optional.<TransferValue>empty();
+                    ? structure.value(effective) : Optional.<TransferValue>empty();
             if (field.isPresent()) found.add(column.slot().symbol());
             var payload = field.filter(item -> item != Undefined.INSTANCE).orElse(null);
             index = bindColumn(statement, index, table, column, id, ownerTid, basket, payload);
@@ -782,6 +785,7 @@ final class BasketSession {
     }
 
     void finish(long importRunId) throws SQLException {
+        delivery.statements.flush();
         if (!reservations.isEmpty()) delivery.checkReference(reservations.values().iterator().next().references().getFirst(), null);
         delivery.patchReferences(pending, objects);
         patchAlternativeRoles();

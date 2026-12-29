@@ -81,6 +81,12 @@ final class ImportSession implements AutoCloseable {
         this.updating = options.mode() == WriteMode.UPDATE;
         this.token = token;
         models = mapping.plan().modelImportClosure(Set.copyOf(mapping.models()));
+        if (db.batchSize() > 1 && mapping.tables().stream().anyMatch(table ->
+                table.object().kind() != guru.interlis.model.SymbolKind.CLASS || table.subtype()
+                        || !table.secondaryGeometries().isEmpty() || !table.directCollections().isEmpty()
+                        || table.columns().stream().anyMatch(column -> !column.simpleScalar() && !column.kind().geometry()))) {
+            throw new DbException("--importBatchSize requires flat classes without dependent writes");
+        }
         statements = new ImportStatements(db, mapping);
         importStatistics = mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.IMPORT_TABS);
         audit = statements.standardColumns || importStatistics

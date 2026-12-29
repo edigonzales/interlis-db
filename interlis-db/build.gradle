@@ -8,7 +8,7 @@ plugins {
 application {
     mainModule = 'guru.interlis.db'
     mainClass = 'guru.interlis.db.Main'
-    applicationDefaultJvmArgs = ['--enable-native-access=org.xerial.sqlitejdbc']
+    applicationDefaultJvmArgs = ['--enable-native-access=duckdb.jdbc,org.xerial.sqlitejdbc']
 }
 
 distributions.main {
@@ -31,16 +31,17 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.14.0'
     implementation 'org.xerial:sqlite-jdbc:3.53.2.0'
     runtimeOnly 'org.postgresql:postgresql:42.7.14'
-    testRuntimeOnly 'org.duckdb:duckdb_jdbc:2.0.1.0'
+    runtimeOnly 'org.duckdb:duckdb_jdbc:1.5.2.1'
 }
 
 def ili2dbReferenceVersion = '5.5.2'
 def ili2dbReferenceDirectory = layout.buildDirectory.dir('ili2db-reference')
+def duckdbSpatial = providers.gradleProperty('duckdbSpatial').map { it.toBoolean() }.getOrElse(false)
 def offline = gradle.startParameter.offline
 def downloadIli2dbReferences = tasks.register('downloadIli2dbReferences') {
     group = 'verification'
     description = 'Downloads the ili2pg and ili2gpkg reference distributions.'
-    def archives = ['ili2pg', 'ili2gpkg'].collectEntries { tool ->
+    def archives = (['ili2pg', 'ili2gpkg'] + (duckdbSpatial ? ['ili2duckdb'] : [])).collectEntries { tool ->
         def name = "${tool}-${ili2dbReferenceVersion}.zip".toString()
         [(name): "https://downloads.interlis.ch/${tool}/${name}".toString()]
     }
@@ -109,6 +110,8 @@ testing.suites {
                 systemProperty 'junit.jupiter.execution.parallel.config.strategy', 'fixed'
                 systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', '2'
                 systemProperty 'junit.jupiter.execution.parallel.config.fixed.max-pool-size', '2'
+                systemProperty 'duckdbSpatial', duckdbSpatial
+                jvmArgs '--enable-native-access=duckdb.jdbc,org.xerial.sqlitejdbc'
                 jvmArgs '--add-reads=guru.interlis.db=ALL-UNNAMED'
             }
         }
@@ -132,13 +135,14 @@ publishing.publications.mavenJava {
 }
 
 // Preserve the archive layout expected by existing java -jar jobs.
-['ili2gpkg', 'ili2pg'].each { tool ->
+['ili2gpkg', 'ili2pg', 'ili2duckdb'].each { tool ->
     def name = "${tool}-${ili2dbReferenceVersion}"
+    def dependencies = configurations.runtimeClasspath.filter { tool == 'ili2duckdb' || !it.name.startsWith('duckdb_jdbc-') }
     def launcher = tasks.register("${tool}Launcher", Jar) {
         dependsOn tasks.jar, configurations.runtimeClasspath
         archiveFileName = "${name}.jar"
         destinationDirectory = layout.buildDirectory.dir('launchers')
-        def libraries = configurations.runtimeClasspath + files(tasks.jar)
+        def libraries = dependencies + files(tasks.jar)
         inputs.files(libraries).withPathSensitivity(PathSensitivity.NAME_ONLY)
         doFirst {
             manifest.attributes('Main-Class': "guru.interlis.db.${tool.capitalize()}",
@@ -152,7 +156,7 @@ publishing.publications.mavenJava {
         from launcher
         into('libs') {
             from tasks.jar
-            from configurations.runtimeClasspath
+            from dependencies
         }
         from rootProject.file('LICENSE')
         into('licenses') {

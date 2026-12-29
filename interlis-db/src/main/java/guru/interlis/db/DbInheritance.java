@@ -35,7 +35,7 @@ final class DbInheritance {
 
     record Declaration(ObjectDescriptor object, String sqlName, Strategy strategy) { }
     record Relation(Declaration declaration, Optional<SymbolRef> base, List<ObjectDescriptor> contributors,
-                    boolean discriminator, Optional<String> oidDomain) {
+                    boolean discriminator, Optional<String> oidDomain, boolean mixedTid) {
         Relation {
             contributors = List.copyOf(contributors);
         }
@@ -114,15 +114,20 @@ final class DbInheritance {
             boolean discriminator = physicalBase.isEmpty() && (alwaysDiscriminate || typesByRoot.get(ref).stream().anyMatch(type ->
                     !ref.equals(type.symbol()) && (profile == Profile.NEW_CLASS || !type.modifiers().contains(Modifier.ABSTRACT))));
             Optional<String> oidDomain = Optional.empty();
+            boolean mixedTid = false;
             if (physicalBase.isEmpty()) {
                 var identities = typesByRoot.get(ref).stream().filter(ObjectDescriptor::transferable)
                         .map(type -> DbMapping.concreteOidDomain(plan, type)).distinct().toList();
-                if (identities.size() > 1) {
+                // ili2db uses a nullable text TID for a 2.3 hierarchy where only a subtype has UUIDs.
+                mixedTid = identities.size() == 2 && identities.contains(Optional.empty())
+                        && identities.contains(Optional.of(Ili2dbLayout.UUID_OID))
+                        && plan.model(object.model()).orElseThrow().languageVersion() == guru.interlis.model.LanguageVersion.ILI23;
+                if (identities.size() > 1 && !mixedTid) {
                     throw DbMapping.unsupported("different OID rules in the table for " + object.name().declared());
                 }
-                oidDomain = identities.isEmpty() ? DbMapping.concreteOidDomain(plan, object) : identities.getFirst();
+                if (!mixedTid) oidDomain = identities.isEmpty() ? DbMapping.concreteOidDomain(plan, object) : identities.getFirst();
             }
-            relations.add(new Relation(declaration, physicalBase, contributors, discriminator, oidDomain));
+            relations.add(new Relation(declaration, physicalBase, contributors, discriminator, oidDomain, mixedTid));
         }
         this.relations = List.copyOf(relations);
     }

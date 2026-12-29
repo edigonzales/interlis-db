@@ -143,7 +143,7 @@ final class DbEventSource {
         ExternalExportReferences.check(db, mapping, selection, token);
         String sql = "SELECT " + db.rowId() + ", topic, " + T_ILI_TID + ", domains FROM export_baskets ORDER BY " + db.rowId();
         try (var statement = selection.prepare(db, sql)) {
-            db.sql().fetchInPages(statement);
+            db.fetchInPages(statement);
             try (var rows = statement.executeQuery()) {
                 startTransfer(output, exported);
                 var emittedBids = new HashSet<String>();
@@ -177,7 +177,7 @@ final class DbEventSource {
         String modelQuery = bids.isEmpty() ? "SELECT DISTINCT topic FROM export_baskets"
                 : "SELECT topic, " + T_ILI_TID + " FROM export_baskets ORDER BY " + db.rowId();
         try (var statement = selection.prepare(db, modelQuery)) {
-            db.sql().fetchInPages(statement);
+            db.fetchInPages(statement);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
                     token.throwIfCancellationRequested();
@@ -279,7 +279,7 @@ final class DbEventSource {
             for (var composition : mapping.compositionsForParent(table.object().symbol())) {
                 structures.open(composition);
             }
-            db.sql().fetchInPages(statement);
+            db.fetchInPages(statement);
             statement.setLong(1, basketId);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
@@ -368,7 +368,7 @@ final class DbEventSource {
                     structures.open(composition);
                 }
             }
-            db.sql().fetchInPages(statement);
+            db.fetchInPages(statement);
             statement.setLong(1, basketId);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
@@ -382,10 +382,7 @@ final class DbEventSource {
                     fragments.readFor(actual, id, tid, values, selection, structures);
                     structures.readFor(id, tid, values, actual.object().symbol());
                     collections.readFor(id, tid, actual.object().symbol(), values);
-                    mapping.extendedFields(actual.object().symbol()).forEach((base, effective) -> {
-                        var value = values.remove(base);
-                        if (value != null) values.put(effective, value);
-                    });
+                    applyOverrides(actual.object().symbol(), values);
                     var identity = objectIdentity(mapping, layout.origin(tid), root, bid, tid);
                     var alternate = mapping.crsPair().flatMap(pair -> pair.alternateClass(topic.rowTopic(), actual.object().symbol()));
                     var data = alternate.isPresent()
@@ -410,7 +407,7 @@ final class DbEventSource {
         try (var fragments = new HierarchyRows(basketId);
              var statement = db.connection().prepareStatement(sql)) {
             fragments.open(root, false);
-            db.sql().fetchInPages(statement);
+            db.fetchInPages(statement);
             statement.setLong(1, basketId);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
@@ -451,7 +448,7 @@ final class DbEventSource {
                         + " = ? OR " + basketField(mapping, "root") + " = ? ORDER BY part." + db.rowId();
                 var statement = db.connection().prepareStatement(sql);
                 statements.add(statement);
-                db.sql().fetchInPages(statement);
+                db.fetchInPages(statement);
                 statement.setLong(1, basketId);
                 statement.setLong(2, basketId);
                 fragments.put(part, new Fragment(part, links, statement.executeQuery()));
@@ -646,6 +643,13 @@ final class DbEventSource {
         return basketAlias + "." + db.rowId() + " IN (SELECT " + db.rowId() + " FROM export_baskets)";
     }
 
+    private void applyOverrides(SymbolRef type, Map<SymbolRef, TransferValue> values) {
+        mapping.extendedFields(type).forEach((base, effective) -> {
+            var value = values.remove(base);
+            if (value != null) values.put(effective, value);
+        });
+    }
+
     private final class DirectCollectionRows implements AutoCloseable {
         private final List<PreparedStatement> statements = new ArrayList<>();
         private final List<Cursor> cursors = new ArrayList<>();
@@ -673,7 +677,7 @@ final class DbEventSource {
                     + " ORDER BY " + parent + ", item." + T_SEQ + ", item." + db.rowId();
             var statement = db.connection().prepareStatement(sql);
             statements.add(statement);
-            db.sql().fetchInPages(statement);
+            db.fetchInPages(statement);
             return statement;
         }
 
@@ -830,7 +834,7 @@ final class DbEventSource {
                     + " ORDER BY " + owner + ", " + sequence + ", " + id;
             var statement = db.connection().prepareStatement(sql);
             statements.add(statement);
-            db.sql().fetchInPages(statement);
+            db.fetchInPages(statement);
             return statement;
         }
 
@@ -981,6 +985,7 @@ final class DbEventSource {
                     collections.readByOwner(part, id, parentTid, actual.object().symbol(), values);
                 }
                 readNested(actual.object().symbol(), id, parentTid, depth + 1, values);
+                applyOverrides(actual.object().symbol(), values);
                 advance();
                 return new Structured(actual.object().symbol(), values);
             }

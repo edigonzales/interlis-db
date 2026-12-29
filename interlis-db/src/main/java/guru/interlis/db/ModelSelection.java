@@ -30,7 +30,7 @@ record ModelSelection(List<String> names, Origin origin) {
         var names = new LinkedHashSet<String>();
         for (var file : files) {
             try (var stream = Files.newInputStream(file.path())) {
-                names.addAll(XtfHeaderProbe.inspect(stream, 1024, token).models().keySet());
+                names.addAll(XtfHeaderProbe.inspectIli2db(stream, 1024, token).models().keySet());
             } catch (XtfHeaderProbe.InvalidHeader failure) {
                 throw new DbException("Invalid XTF header", failure);
             }
@@ -49,8 +49,7 @@ record ModelSelection(List<String> names, Origin origin) {
             if (path == null) {
                 var name = pending.getFirst();
                 if (!name.matches("[a-zA-Z][a-zA-Z0-9_]*")) throw new DbException("Invalid model name");
-                path = directories.stream().map(dir -> dir.resolve(name + ".ili")).filter(Files::isRegularFile)
-                        .findFirst().orElseThrow(() -> new DbException("Local model not found: " + name));
+                path = locate(name, directories, token);
                 if (!paths.add(path)) throw new DbException("Model not declared by " + path.getFileName());
             }
             explicit = null;
@@ -64,6 +63,27 @@ record ModelSelection(List<String> names, Origin origin) {
             pending.removeAll(found);
         }
         return List.copyOf(paths);
+    }
+
+    private static Path locate(String name, List<Path> directories, CancellationToken token) throws IOException {
+        for (Path directory : directories) {
+            Path named = directory.resolve(name + ".ili");
+            if (Files.isRegularFile(named)) return named;
+            Path candidate = null;
+            try (var entries = Files.newDirectoryStream(directory, "*.ili")) {
+                for (var file : entries) {
+                    token.throwIfCancellationRequested();
+                    if (!Files.isRegularFile(file)) continue;
+                    var parsed = SyntaxServices.create().parse(SchemaSources.readSource(file),
+                            ParseOptions.defaults(ParseMode.EDITOR), token);
+                    if (parsed.root().models().stream().noneMatch(model -> model.name().equals(name))) continue;
+                    if (candidate != null) throw new DbException("Ambiguous local model: " + name);
+                    candidate = file;
+                }
+            }
+            if (candidate != null) return candidate;
+        }
+        throw new DbException("Local model not found: " + name);
     }
 
     static List<String> stored(Database db, Query query) throws SQLException {

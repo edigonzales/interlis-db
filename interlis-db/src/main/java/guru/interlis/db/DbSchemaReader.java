@@ -171,6 +171,13 @@ final class DbSchemaReader {
         var associations = rules.associations();
         var layout = rules.bind(plan, selected, settings.inheritance(),
                 settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.TYPE_DISCRIMINATOR), transformations.classes());
+        for (var view : DbViews.declarations(plan, new SqlNames()).keySet()) {
+            if (!classNames.containsKey(view)) continue; // Older interlis-db schemas omit virtual views.
+            if (!DbInheritance.Strategy.NEW_CLASS.value.equals(transformations.classes().remove(view))
+                    || !usedNames.add(key(db, classNames.remove(view)))) {
+                throw new DbException("Inconsistent view mapping for " + view);
+            }
+        }
         if (!transformations.classes().isEmpty() || !inheritance.isEmpty()) {
             throw new DbException("Extra CLASSNAME/TRAFO/INHERITANCE mappings for " + modelName);
         }
@@ -382,7 +389,7 @@ final class DbSchemaReader {
             db.geometry().checkTable(parent.name(), db.rowIdColumn(), columns.stream().filter(column -> column.kind().geometry()).toList());
             for (var geometry : secondary) db.geometry().checkTable(geometry.table(), db.rowIdColumn(), List.of(geometry.column()));
             tables.add(new Table(object, parent.name(), relation.base(), columns, relation.discriminator(),
-                    relation.oidDomain(), settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN), secondary,
+                    relation.oidDomain(), relation.mixedTid() || settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN), secondary,
                     directCollections));
         }
         for (var table : tables) {
