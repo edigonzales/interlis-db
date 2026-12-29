@@ -22,14 +22,14 @@ final class DbValidation implements AutoCloseable {
     private int inputs;
 
     DbValidation(DbMapping mapping, boolean validate, boolean round, boolean partial, CancellationToken token,
-                 boolean ili2db, java.io.PrintWriter diagnostics, ValidationPolicy policy) {
-        this.ili2db = ili2db;
+                 boolean compatible, boolean standaloneCheck, java.io.PrintWriter diagnostics, ValidationPolicy policy) {
+        this.ili2db = compatible && !standaloneCheck;
         this.diagnostics = diagnostics;
         this.mapping = mapping;
         this.token = token;
         this.round = round;
         if (validate || round) {
-            var bindings = RuntimeBindings.empty().withGeometry(JtsGeometryEngine.standard());
+            var bindings = RuntimeBindings.empty().withGeometry(compatible ? new BoundaryGeometry() : JtsGeometryEngine.standard());
             var result = ValidationPlanner.plan(mapping.plan(), ValidationProfile.DATASET, bindings);
             if (!(result instanceof ValidationPlanningResult.Ready ready)) {
                 throw new DbException("Cannot prepare validation for the selected models");

@@ -261,7 +261,8 @@ final class DbEventSource {
             throw DbMapping.unsupported("base-model export with CRS bindings in " + topic.stored().name().declared());
         }
         receiver.accept(new TransferEvent.StartBasket(bid, topic.output().symbol(), List.of(), BasketKind.FULL,
-                Consistency.COMPLETE, Optional.empty(), Optional.empty(), stableOid, bindings));
+                Consistency.COMPLETE, Optional.empty(), Optional.empty(), stableOid,
+                compatibilityExport ? DbDomains.transferBindings(topic.stored(), bindings) : bindings));
         var selection = new GeometrySelection(bindings,
                 mapping.crsPair().map(pair -> pair.epsgCodes(topic.rowTopic())).orElse(Map.of()));
         var projection = topic.projected() ? new DbBaseProjection(mapping, topic.output()) : null;

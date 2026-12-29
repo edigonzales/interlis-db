@@ -41,7 +41,6 @@ final class CrsDistributionInteropTest extends DistributionJob {
                 else assertEquals(geometry, catalog);
                 var input = file.equals("CrsCoord23") ? "CrsCoord23a.xtf" : file + ".xtf";
                 var args = new ArrayList<>(List.of("--import", "--importTid", "--importBid"));
-                if (ranges) args.add("--disableValidation");
                 args.add(input);
                 run(!original, 0, args.toArray(String[]::new));
                 for (boolean reader : List.of(true, false)) {
@@ -50,11 +49,10 @@ final class CrsDistributionInteropTest extends DistributionJob {
                     if (pair) export.addAll(List.of("--baskets", "MultiCrs23_LV03.TestA", "--exportCrsModels", "MultiCrs23_LV03"));
                     if (file.equals("MultiCrs24")) export.addAll(List.of("--baskets", "3", "--domains",
                             "MultiCrs24.Coord=MultiCrs24.Coord_LV95"));
-                    if (ranges) export.addAll(List.of("--disableValidation", "--domains",
-                            "Geometry_V2.Coord2=Geometry_V2.Coord2_LV95 Geometry_V2.MultiCoord2=Geometry_V2.MultiCoord2_LV95"));
                     export.add(destination);
                     run(reader, 0, export.toArray(String[]::new));
                     String xml = Files.readString(work.resolve(destination));
+                    if (ranges) assertFalse(xml.contains("domains="), xml);
                     var markers = switch (file) {
                         case "MultiCrs23" -> List.of("NAME=\"MultiCrs23_LV95\"", "NAME=\"MultiCrs23_LV03\"",
                                 "MultiCrs23_LV03.TestA", "460002", "45002");

@@ -2,7 +2,7 @@
 
 Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db-5.5.2.md). Hier gelten die [kompatiblen Starter](compatibility.md) für INTERLIS 2.3 und 2.4. Der [Vergleich vollständiger Aufträge](../development/parity-m/README.md) zeigt die getesteten Kombinationen und Laufzeitvoraussetzungen. Für DuckDB gelten das [separate Inventar mit 112 Namen](ili2duckdb-5.5.2.md) und die [Freigabe für ausgewählte Jobs](../development/parity-n/README.md).
 
-**106 Namen sind in mindestens einem Profil verwendbar, 14 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 97 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 104 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus. Bei den beiden Sequenzgrenzen gilt die Ausnahme nur für GeoPackage.
+**108 Namen sind in mindestens einem Profil verwendbar, 12 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 99 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 106 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus. Bei den beiden Sequenzgrenzen gilt die Ausnahme nur für GeoPackage.
 
 * Die Spalten G und P stehen für ili2gpkg und ili2pg. Ein Link bezeichnet den Prozessvergleich mit mindestens einem geprüften Aufruf. „Aus“ ist eine bewusste Ausnahme mit Fehlerstatus 1, „–“ gehört nicht zum Parser des jeweiligen Originals. Der ausführliche [Versuchsbericht](../development/parity-l/README.md) nennt die geprüften Kombinationen und Gegenbeispiele.
 * Die Vorgabe beschreibt die Referenz ohne den Schalter. Die letzte Spalte nennt die Wirkung im geprüften Profil bzw. die Referenzwirkung und den Grund der Ausnahme. Für alle ausgeschlossenen Schreibweisen gilt, dass interlis-db die Arbeit vor dem Öffnen der Datenbank abbricht.
@@ -107,14 +107,14 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--altSrsModel A=B` | [R][Rtests] | [R][Rtests] | kein Modellpaar | Ein Paar strukturgleicher flacher Modelle in INTERLIS 2.3 mit --multiSrs und Auswahl des Originals. |
 | `--strokeArcs[=B]` | [L][ops] | [L][ops] | aus | Linearisiert Kreisbögen in den unterstützten Geometrien. |
 | `--disableRounding[=B]` | [Austausch][proc] | [Austausch][proc] | aus | Deaktiviert die Rundung beim Import. |
-| `--disableBoundaryRecoding[=B]` | Aus | Aus | aus | Unterbindet die Korrektur sich berührender Grenzen. Die gleiche automatische Reparatur ist nicht implementiert. Geometrien bleiben an die Speicherprüfung gebunden. |
+| `--disableBoundaryRecoding[=B]` | [S][Stests] | [S][Stests] | aus | Wie im XTF-Vergleich bleiben die Stützpunkte unverändert. Exakte Kontakte berücksichtigt nur die Topologieprüfung. |
 | `--skipPolygonBuilding[=B]` | Aus | Aus | aus | Unterdrückt den Polygonaufbau aus ITF-Linientabellen. Diese Eingabe ist im XTF-Profil ausgeschlossen. |
 | `--keepAreaRef[=B]` | Aus | Aus | aus | Erhält die ITF-Flächenreferenz. Die zusätzliche ITF-Abbildung fehlt. |
 | `--validConfig DATEI` | [L][ops] | [L][ops] | keine Datei | Liest lokale oder über ilidata aufgelöste Prüfregeln. Unbekannte Einstellungen führen zum Fehler. |
 | `--disableValidation[=B]` | [Transfer][transfer] | [Transfer][transfer] | aus | Überspringt die fachliche Prüfung. Transfer-, Speicher- und Integritätsprüfungen bleiben aktiv. |
 | `--disableAreaValidation[=B]` | [L][ops] | [L][ops] | aus | Nimmt die Meldung über überlappende AREA-Flächen aus der Fehlerwertung. |
 | `--forceTypeValidation[=B]` | [L][ops] | [L][ops] | aus | Beschränkt die Lockerung in Prüfprofilen auf Multiplizitäten. |
-| `--skipReferenceErrors[=B]` | Aus | Aus | aus | Das Original toleriert bestimmte nicht aufgelöste Verweise. Der Ersatz schützt die Zielzuordnung und meldet den Aufruf vor der Mutation als Fehler. |
+| `--skipReferenceErrors[=B]` | [S][Stests] | [S][Stests] | aus | Kompatibler Aufruf mit Warnung. Verspätete Ziele werden aufgelöst. Fehlende oder mehrdeutige SQL-Ziele bleiben Fehler. |
 | `--skipGeometryErrors[=B]` | [L][ops] | [L][ops] | aus | Nimmt ausgewählte geometrische Prüfbefunde aus der Wertung. Keine Abschaltung der Speicherprüfung. |
 | `--skipPolygonBuildingErrors[=B]` | [L][ops] | [L][ops] | aus | Veralteter Alias für skipGeometryErrors im XTF-Profil. |
 | `--plugins VERZEICHNIS` | Aus | Aus | kein eigener Pfad | Lädt zusätzliche Funktionen aus einem Verzeichnis. Der Starter besitzt keinen kompatiblen Plugin-Lader. Unbekannte Funktionen werden nicht ausgeführt. |
@@ -139,3 +139,4 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 
 [names]: ../development/testing.md#etappe-q
 [Rtests]: ../development/testing.md#etappe-r
+[Stests]: ../development/testing.md#etappe-s

@@ -33,7 +33,7 @@ final class DbTransfer {
                 rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid(), boundModels);
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
         try (var validation = new DbValidation(mapping, data.validate(), data.round(), data.selection().filtered(), token,
-                boundModels, diagnostics, policy);
+                boundModels, false, diagnostics, policy);
              var delivery = new ImportSession(db, mapping, options, token)) {
             for (var file : files) {
                 token.throwIfCancellationRequested();

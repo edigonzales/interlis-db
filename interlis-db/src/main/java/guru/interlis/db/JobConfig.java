@@ -64,9 +64,8 @@ final class JobConfig {
                 }
                 // The reference exports these fixed profile values even for a plain XTF job.
                 if ("false".equals(entry.value()) && Set.of("--ILIGML20", "--createNlsTab", "--keepAreaRef",
-                        "--disableNameOptimization", "--skipReferenceErrors", "--ver3-translation").contains(key)
-                        || key.equals("--maxNameLength") && entry.value().equals("60")
-                        || key.equals("--disableBoundaryRecoding") && entry.value().equals("true")) {
+                        "--disableNameOptimization", "--ver3-translation").contains(key)
+                        || key.equals("--maxNameLength") && entry.value().equals("60")) {
                     warnings.add("Fixed profile value " + key + "=" + entry.value());
                     continue;
                 }

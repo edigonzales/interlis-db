@@ -14,3 +14,5 @@ UniqueIndex24.xtf ist eine eigene Lieferung mit zwei Baskets für das Referenzmo
 LongNames.ili und LongNames.toml sind eigene Testdaten für die Namenskürzung, ein SQL-Schlüsselwort und konkurrierende Beschriftungen.
 UseStruct23.ili ist ein eigenes Zusatzmodell, das einen zuvor ungenutzten Subtyp aus EnumOk.ili direkt verwendet.
 CrsCoord23, MultiCrs23 und die Lieferung zu MultiCrs24 stammen aus Crs. GenericValueRanges24 stammt aus dem gleichnamigen Verzeichnis.
+
+MultiSurfaceArea24 stammt aus dem gleichnamigen Verzeichnis.

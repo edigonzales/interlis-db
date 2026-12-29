@@ -31,7 +31,7 @@ final class Ili2dbCli {
     private static final Set<String> SWITCHES = Set.of("--importTid", "--importBid", "--exportTid",
             "--disableValidation", "--disableRounding", "--doSchemaImport", "--deleteData", "--logtime", "--verbose",
             "--ver4-noSchemaImport", "--ver4-translation", "--trace", "--disableAreaValidation",
-            "--forceTypeValidation", "--skipGeometryErrors");
+            "--forceTypeValidation", "--skipGeometryErrors", "--disableBoundaryRecoding", "--skipReferenceErrors");
     private static final Set<String> VALUES = Set.of("--modelSrsCode", "--altSrsModel", "--exportCrsModels", "--domains",
             "--maxNameLength", "--nameLang", "--iliMetaAttrs", "--t_id_Name", "--dbfile", "--modeldir", "--models", "--dataset", "--topics",
             "--baskets", "--defaultSrsCode", "--defaultSrsAuth", "--log", "--metaConfig", "--exportModels",
@@ -70,7 +70,7 @@ final class Ili2dbCli {
                 err.println("--metaConfig FILE --preScript FILE --postScript FILE --logtime --verbose --trace --xtflog FILE");
                 err.println("--validConfig FILE --disableAreaValidation --forceTypeValidation --skipGeometryErrors --skipPolygonBuildingErrors");
                 err.println("--proxy HOST --proxyPort PORT --ver4-noSchemaImport --ver4-translation");
-                if (profile != Profile.ILI2DUCKDB) err.println("--dbparams FILE");
+                if (profile != Profile.ILI2DUCKDB) err.println("--dbparams FILE --disableBoundaryRecoding --skipReferenceErrors");
                 if (profile != Profile.ILI2GPKG) err.println("--idSeqMin MIN --idSeqMax MAX");
                 err.println("--exportFetchSize N --exportModels A;B --defaultSrsAuth EPSG");
                 var flags = new java.util.TreeSet<>(SCHEMA);
@@ -259,6 +259,11 @@ final class Ili2dbCli {
         boolean metaExport = operation.equals("--exportMetaConfig");
         if (metaExport && profile == Profile.ILI2DUCKDB) throw new DbException(operation + " is unsupported for DuckDB");
         if (!metaExport) JobConfig.merge(options, resources, warnings);
+        if (profile == Profile.ILI2DUCKDB || operation.equals("--delete")) {
+            // These fixed values occur in exported 5.5.2 configurations, including plain XTF jobs.
+            if (!explicit.contains("--disableBoundaryRecoding")) options.remove("--disableBoundaryRecoding", "true");
+            if (!explicit.contains("--skipReferenceErrors")) options.remove("--skipReferenceErrors", "false");
+        }
         if (!explicitDirs && options.containsKey("--modeldir")) {
             if (list(options.get("--modeldir")).stream().anyMatch(d -> d.contains("://"))) {
                 throw new DbException("Remote model directories require explicit --modeldir");
@@ -287,6 +292,8 @@ final class Ili2dbCli {
                     "--logtime", "--xtflog", "--verbose", "--trace").contains(name)) : switch (name) {
                 case "--idSeqMin", "--idSeqMax" -> creating && profile != Profile.ILI2GPKG;
                 case "--dbparams" -> profile != Profile.ILI2DUCKDB;
+                case "--disableBoundaryRecoding", "--skipReferenceErrors" ->
+                        profile != Profile.ILI2DUCKDB && (writing || export || operation.equals("--validate"));
                 case "--validConfig", "--disableAreaValidation", "--forceTypeValidation", "--skipGeometryErrors" ->
                         (writing || export || operation.equals("--validate")) && !enabled("--disableValidation");
                 case "--ver4-translation" -> creating;
@@ -309,11 +316,14 @@ final class Ili2dbCli {
                 default -> !schemaOption(name) || creating;
             };
             if (!valid && !explicit.contains(name) && schema && Set.of("--disableValidation", "--disableRounding",
-                    "--forceTypeValidation", "--disableAreaValidation", "--skipGeometryErrors",
+                    "--forceTypeValidation", "--disableAreaValidation", "--skipGeometryErrors", "--skipReferenceErrors", "--disableBoundaryRecoding",
                     "--exportTid", "--importTid", "--importBid").contains(name)) {
                 warnings.add("Transfer setting " + name + " is inactive during schema creation");
                 options.remove(name);
             } else if (!valid) throw new DbException(name + " is unsupported with " + operation);
+        }
+        if (enabled("--skipReferenceErrors")) {
+            warnings.add("--skipReferenceErrors cannot waive missing or ambiguous SQL targets");
         }
         var target = target();
         var models = list(options.get("--models"));

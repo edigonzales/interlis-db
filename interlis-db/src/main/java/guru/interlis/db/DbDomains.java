@@ -66,6 +66,13 @@ final class DbDomains {
         return new DomainBinding(new SymbolRef(plan.snapshotId(), binding.genericDomain()), new SymbolRef(plan.snapshotId(), id));
     }
 
+    // Concrete bindings are needed for storage, but only deferred choices belong in ili:domains.
+    static List<DomainBinding> transferBindings(TopicDescriptor topic, List<DomainBinding> bindings) {
+        return bindings.stream().filter(value -> topic.genericBindings().stream()
+                .anyMatch(binding -> binding.genericDomain().equals(value.generic().symbol())
+                        && binding.state() == TopicSymbol.BindingState.DEFERRED)).toList();
+    }
+
     static List<DomainBinding> read(TransferPlan plan, TopicDescriptor topic, String value, String bid) {
         var supplied = new ArrayList<DomainBinding>();
         if (value != null && !value.isBlank()) {

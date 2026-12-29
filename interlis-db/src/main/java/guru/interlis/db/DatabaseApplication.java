@@ -261,7 +261,8 @@ final class DatabaseApplication {
         try (var output = new BufferedOutputStream(Files.newOutputStream(temporary));
              TransferWriter writer = switch (mapping.version()) {
                  case ILI23 -> Xtf23Writer.forIli2db(mapping.plan(), output);
-                 case ILI24 -> new Xtf24Writer(mapping.plan(), output);
+                 case ILI24 -> request.profile() == Profile.NATIVE ? new Xtf24Writer(mapping.plan(), output)
+                         : Xtf24Writer.forIli2db(mapping.plan(), output);
              }) {
             emit(db, mapping, models, query, DbTransfer.output(writer, cancellation));
         }
@@ -271,7 +272,7 @@ final class DatabaseApplication {
             throws SQLException {
         try (var validation = new DbValidation(mapping, query.validate(), query.validate(),
                 !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation,
-                request.profile() != Profile.NATIVE && !(request.command() instanceof ValidateData), diagnostics,
+                request.profile() != Profile.NATIVE, request.command() instanceof ValidateData, diagnostics,
                 request.execution().validation())) {
             validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, query.ids())
                     .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels(),

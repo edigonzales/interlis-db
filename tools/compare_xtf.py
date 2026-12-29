@@ -230,6 +230,6 @@ def verify(work, sources, expected):
     if len(runs) != len(identities) or set(cases) != identities:
         raise ValueError("Incomplete or duplicate transfer matrix")
     output = report(work, sources, cases, expected)
-    baseline = Path(__file__).resolve().parents[1] / "docs/development/parity-j/transfer.csv"
+    baseline = Path(__file__).resolve().parents[1] / "docs/development/parity-s/transfer.csv"
     if output.read_bytes() != baseline.read_bytes():
         raise ValueError(f"Transfer outcomes changed: compare {output} with {baseline}")
