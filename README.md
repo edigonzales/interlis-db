@@ -2,6 +2,8 @@
 
 Die CLI erstellt ili2db-kompatible Datenbankschemata für INTERLIS 2.3 und 2.4. Sie importiert und exportiert XTF mit GeoPackage und PostgreSQL/PostGIS. Das [Referenzprofil](docs/usage/database.md#referenzprofil) beschreibt die unterstützten Abbildungen für ili2db 5.5.2.
 
+Für bestehende `java -jar`-Jobs gibt es zwei [kompatible Starter für ili2gpkg und ili2pg 5.5.2](docs/usage/compatibility.md). Der erste getestete Austauschfall umfasst Anlage, Import, Update, Validierung und Export über beide Datenbanken.
+
 ## Voraussetzungen
 
 Java 25, für den Build ein JDK 25 und der mitgelieferte Gradle-Wrapper. Unter Windows verwende `gradlew.bat` und `interlis-db.bat`. Das GeoPackage-Beispiel benötigt keinen Datenbankserver.
@@ -11,7 +13,7 @@ Java 25, für den Build ein JDK 25 und der mitgelieferte Gradle-Wrapper. Unter W
 Führe die Befehle in einer Shell im Repository aus. Das Beispiel legt ein neues temporäres Verzeichnis an.
 
 ```sh
-./gradlew :interlis-db:installDist
+./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator :interlis-db:installDist
 cli=interlis-db/build/install/interlis-db/bin/interlis-db
 data=interlis-db/src/dbTestSupport/resources
 work=$(mktemp -d)

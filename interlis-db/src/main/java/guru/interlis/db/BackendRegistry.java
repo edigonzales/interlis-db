@@ -44,9 +44,14 @@ final class BackendRegistry {
 
         void create(SchemaPlan plan, boolean indexes, String password, CancellationToken token)
                 throws SQLException, IOException {
+            create(plan, indexes, password, token, db -> { });
+        }
+
+        void create(SchemaPlan plan, boolean indexes, String password, CancellationToken token, BackendProvider.Work initial)
+                throws SQLException, IOException {
             profile().validate(Access.CREATE, plan.mapping(), indexes);
             token.throwIfCancellationRequested();
-            provider.create(options, plan, indexes, password, token);
+            provider.create(options, plan, indexes, password, token, initial);
         }
     }
 }

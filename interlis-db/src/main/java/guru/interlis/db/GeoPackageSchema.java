@@ -20,6 +20,11 @@ final class GeoPackageSchema {
     private GeoPackageSchema() { }
 
     static void create(Path target, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token) throws IOException, SQLException {
+        create(target, plan, createGeometryIndexes, token, db -> { });
+    }
+
+    static void create(Path target, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token,
+                       BackendProvider.Work initial) throws IOException, SQLException {
         token.throwIfCancellationRequested();
         Path destination = target.toAbsolutePath().normalize();
         if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
@@ -27,7 +32,7 @@ final class GeoPackageSchema {
         }
         Path temporary = Files.createTempFile(destination.getParent(), ".interlis-db-", ".gpkg");
         try {
-            build(temporary, plan, createGeometryIndexes, token);
+            build(temporary, plan, createGeometryIndexes, token, initial);
             token.throwIfCancellationRequested();
             try {
                 // Linking publishes the completed file without overwriting a concurrent target.
@@ -51,14 +56,14 @@ final class GeoPackageSchema {
         }
     }
 
-    private static void build(Path file, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token) throws IOException, SQLException {
+    private static void build(Path file, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token, BackendProvider.Work initial) throws IOException, SQLException {
         var config = new SQLiteConfig();
         config.resetOpenMode(SQLiteOpenMode.CREATE);
         config.enforceForeignKeys(true);
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + file.toUri(), config.toProperties());
              var transaction = connection.createStatement()) {
             transaction.execute("BEGIN IMMEDIATE");
-            try {
+            try (var db = new GeoPackageBackend().session(connection, BackendProfile.Access.CREATE)) {
                 bootstrap(transaction, token);
                 if (plan.splitGeometries()) {
                     transaction.execute("CREATE UNIQUE INDEX uk_gc_table_name ON gpkg_geometry_columns (table_name)");
@@ -68,14 +73,9 @@ final class GeoPackageSchema {
                         createGeometryIndexes, token);
                 registerContents(connection, plan, true, createGeometryIndexes, token);
                 token.throwIfCancellationRequested();
-                transaction.execute("COMMIT");
-            } catch (IOException | SQLException | RuntimeException failure) {
-                try {
-                    transaction.execute("ROLLBACK");
-                } catch (SQLException cleanup) {
-                    failure.addSuppressed(cleanup);
-                }
-                throw failure;
+                initial.run(db);
+                token.throwIfCancellationRequested();
+                db.commit();
             }
         }
     }

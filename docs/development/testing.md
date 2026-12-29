@@ -1,5 +1,17 @@
 # Datenbanktests
 
+## Referenzjob aus Etappe E
+
+Die lokale Validator-API und die passende Version des Transfer-SDK werden gemeinsam eingebunden. JDK 25, Docker und die Referenzarchive wie unten beschrieben verwenden.
+
+```sh
+./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator \
+  :interlis-db:check :interlis-db:dbTest --tests '*ValidationStorageTest' \
+  :interlis-db:dbInteropTest --tests '*DistributionInteropTest'
+```
+
+Der Test entpackt je Anbieter beide ZIPs unter demselben relativen Installationspfad. Er prüft Programmstatus, Kanäle, Daten, Logs und Werkzeugwechsel. Die Fixtures mit Lizenz liegen unter `interlis-db/src/dbInteropTest/resources/ili2db-5.5.2`. Die Referenzarchive bleiben getrennt von den gleichnamigen Build-Ergebnissen in `build/distributions`. Mehrere Gradle-Aufrufe im selben Projekt nacheinander ausführen, damit sie sich die JARs und Ergebnisdateien nicht während des Tests ersetzen.
+
 ## Aufbau der Datenbanktests
 
 Die Testquellen liegen unter `interlis-db/src/`.

@@ -1,5 +1,7 @@
 # Datenaustausch mit ili2db-Schemata
 
+Diese Seite beschreibt die native CLI. Die [kompatiblen Starter](compatibility.md) verwenden eigene Defaults für Schemaanlage, IDs, Rundung und Validierung.
+
 Das JVM-Kommando `interlis-db` erstellt ili2db-kompatible Schemata in
 GeoPackage oder PostgreSQL/PostGIS. Es importiert und exportiert XTF-FULL-Transfers
 für ausgewählte Modelle oder benannte Datensätze. Das

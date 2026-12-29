@@ -6,13 +6,13 @@
 
 Die erste Referenz sind die CLI-Distributionen ili2gpkg und ili2pg [5.5.2](https://github.com/claeis/ili2db/tree/4607cc3a1171ed8a885ed83076c197a12559b41f). Ein bestehender Job tauscht die Distribution aus. Der Name des aufgerufenen Starters, die Argumente, ihre Reihenfolge, Arbeitsverzeichnis, Umgebung, Verbindungsangaben und Eingabedateien bleiben gleich. Auch der nachfolgende Job muss mit Ergebnisdaten, Fehlersignalen und Metadaten weiterarbeiten können. Die aktuelle native CLI bleibt ein eigener Zugang.
 
-Ein ausführbares JAR braucht eine `Main-Class` und auflösbare Abhängigkeiten. Vorgesehen sind zwei dünne JAR-Starter mit eigener Manifest-Einstiegsklasse und relativen Bibliothekspfaden im jeweiligen Auslieferungsverzeichnis. Beide rufen dieselbe DB-Anwendung mit festem Aufrufprofil auf. `java -jar` muss in der entpackten Distribution auf dem Klassenpfad funktionieren. Der bestehende modulare Start bleibt separat getestet. Treibererkennung, Ressourcen, Lizenzdateien und die benötigte Java-Version gehören zum Installationstest. Das Austauschen eines Skripts durch einen Aufruf mit zusätzlichen JVM-Optionen wäre eine Abweichung. Ein als Referenzname verpacktes Kompatibilitäts-JAR muss seine tatsächliche Implementierung in den Produktinformationen erkennbar machen.
+Ein ausführbares JAR braucht eine `Main-Class` und auflösbare Abhängigkeiten. Der Build erzeugt zwei dünne JAR-Starter mit eigener Manifest-Einstiegsklasse und relativen Bibliothekspfaden im jeweiligen Auslieferungsverzeichnis. Beide rufen dieselbe DB-Anwendung mit festem Aufrufprofil auf. `java -jar` muss in der entpackten Distribution auf dem Klassenpfad funktionieren. Der bestehende modulare Start bleibt separat getestet. Treibererkennung, Ressourcen, Lizenzdateien und die benötigte Java-Version gehören zum Installationstest. Das Austauschen eines Skripts durch einen Aufruf mit zusätzlichen JVM-Optionen wäre eine Abweichung. Ein als Referenzname verpacktes Kompatibilitäts-JAR muss seine tatsächliche Implementierung in den Produktinformationen erkennbar machen.
 
 Der Projektauftrag umfasst zunächst INTERLIS 2.3 und 2.4, XTF und die beiden heutigen Datenbanken. Ein Austausch der Java-Pakete `ch.ehi.ili2db`, GUI, ITF, GML und weitere Referenzprodukte benötigen eigene Abnahmekriterien. Der Zuschnitt erklärt die Reihenfolge der Arbeit. Offene Punkte bleiben im Paritätsvergleich sichtbar.
 
 ## Vom Argument zum Auftrag
 
-[Main.Options](../../interlis-db/src/main/java/guru/interlis/db/Main.java#L251-L273) enthält heute Angaben für sechs verschiedene Befehle. Die native und die kompatible Syntax erhalten eigene Parser. Der DB-Kern sieht geprüfte Aufträge. Die Verbindungsdaten gehören zum Ziel, Validierungs- und Ausgabeoptionen nur zu den passenden Operationen.
+[Main](../../interlis-db/src/main/java/guru/interlis/db/Main.java) und [Ili2dbCli](../../interlis-db/src/main/java/guru/interlis/db/Ili2dbCli.java) erzeugen [DatabaseCommand.Request](../../interlis-db/src/main/java/guru/interlis/db/DatabaseCommand.java). Der Auftrag enthält Profil, geordnete Argumente, Ziel, Herkunft der Modellwahl und eine typisierte Operation. Die CLI übergibt das Passwort separat. Die gespeicherte Auswahl aus Baskets wird innerhalb derselben Lesetransaktion aufgelöst. Die folgende Skizze zeigt die fachlichen Schritte.
 
 ```text
 Invocation(profile, operation, orderedArguments, sources)
@@ -24,9 +24,11 @@ Invocation(profile, operation, orderedArguments, sources)
          ImportWithSchema
 ```
 
-`CreateSchema` besitzt Modellquellen und Schemaoptionen. `UpdateBaskets` besitzt einen Datensatz, eine geordnete Liste von Lieferdateien und einen Eingabefilter. `ExportData` besitzt genau eine Auswahl und das Dateiziel. `ValidateData` teilt die Abfrage mit dem Export und hat kein Dateiziel. `ImportWithSchema` ist ein zusammengesetzter, vom Host abgeschlossener Auftrag. Ob und wann der Referenzaufruf bei Fehlern Änderungen zurücklässt, wird vor seiner Freischaltung geprüft. Einen kombinierten Auftrag durch zwei unabhängig bestätigte CLI-Aufrufe zu simulieren wäre gefährlich.
+`CreateSchema` besitzt Modellquellen und Schemaoptionen. `UpdateBaskets` besitzt einen Datensatz, eine geordnete Liste von Lieferdateien und einen Eingabefilter. `ExportData` besitzt genau eine Auswahl und das Dateiziel. `ValidateData` teilt die Abfrage mit dem Export und hat kein Dateiziel. `ImportWithSchema` ist ein zusammengesetzter, vom Host abgeschlossener Auftrag. Bei `--import --doSchemaImport` laufen DDL und DML in derselben Transaktion. Einen bei der Referenz beobachteten leeren GeoPackage-Container veröffentlicht der neue Starter bei Fehlern bewusst nicht.
 
 ### Optionen und Herkunft
+
+Der [Stand der beiden Starter](../usage/compatibility.md) deckt lokale Modellquellen und explizite Argumente ab. Die folgenden Regeln beschreiben auch noch offene Quellen wie MetaConfig und Repositories.
 
 1. **Lexikalisch lesen.** Operation und Optionen je Starter, wiederholte Vorkommen, Schalter mit `=false`, Listen, Positionsargumente und den Originalpfad für die Statistik erhalten. Eine einfache Map würde Duplikate und Reihenfolge verlieren. Ein unbekannter Schalter scheitert vor dem Öffnen eines Schreibziels.
 2. **Quellen auflösen.** Für native Aufrufe die heutigen Anforderungen beibehalten. Im Referenzprofil explizite Modellnamen, ILI-Dateien, XTF-Header, `%ILI_FROM_DB`, Modellpfade, MetaConfig und die Auswahl aus der Datenbank gemäss der jeweiligen Operation auswerten. Bei `--export --dataset demo` können die Wurzeln erst aus den gespeicherten Topics folgen. Lokale Dateien und Repository-Cache gehören zum Host.

@@ -1,0 +1,248 @@
+package guru.interlis.db;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+import java.util.zip.ZipInputStream;
+
+import static guru.interlis.db.DbTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Run unchanged java -jar commands from the same directory, switching installations between steps. */
+final class DistributionInteropTest {
+    private static final PostgisTestServer POSTGIS = new PostgisTestServer();
+    @TempDir Path work;
+    private String name;
+    private TestDatabase db;
+    private int runs;
+    private final Map<List<String>, Channels> reference = new HashMap<>();
+    private final Map<List<String>, Channels> replacement = new HashMap<>();
+
+    private record Channels(String stderr, String file) { }
+
+    /** Compare the terminal signal and fault class, ignoring timings, product banners and object counts. */
+    private static String signal(String text) {
+        if (text.contains("unknown option")) return "unknown option";
+        if (text.contains("function not supported")) return "function not supported";
+        var last = text.lines().filter(line -> line.contains("...")).reduce((a, b) -> b).orElseThrow();
+        String terminal = last.substring(last.indexOf("...")).strip();
+        if (!text.contains("Error:")) return terminal;
+        if (text.contains("TID export requires")) return terminal + " missing TID column";
+        if (text.contains("dangling references") || text.contains("a1x")) return terminal + " missing target";
+        if (text.contains("has to have an OID") || text.contains("Missing TID")) return terminal + " missing ID";
+        throw new AssertionError("Unclassified error: " + text);
+    }
+
+    @AfterAll static void shutdown() { POSTGIS.close(); }
+    @Test void geoPackage() throws Exception { compare(false); }
+    @Test void postgis() throws Exception { compare(true); }
+
+    private void compare(boolean pg) throws Exception {
+        name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
+        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "exchange");
+        for (String file : List.of("Assoc1.ili", "Assoc1a.xtf", "Assoc1b.xtf", "Assoc1z.xtf", "Rounding24.ili", "Rounding24.xtf")) {
+            try (var stream = getClass().getResourceAsStream("/ili2db-5.5.2/" + file)) {
+                Files.copy(java.util.Objects.requireNonNull(stream), work.resolve(file));
+            }
+        }
+        Files.writeString(work.resolve("other.xtf"), Files.readString(work.resolve("Assoc1b.xtf"))
+                .replace("BID=\"Assoc1.Test\"", "BID=\"other\"")
+                .replace("TID=\"", "TID=\"x").replace("REF=\"", "REF=\"x"));
+        for (String dist : List.of("reference", "replacement")) {
+            unpack(dist);
+            assertTrue(run(dist, 0, "--help").contains("--schemaimport"));
+            assertTrue(run(dist, 0, "--version").contains("5.5.2"));
+            run(dist, 1, "--unknown");
+            run(dist, 1, "--modeldir", ".");
+        }
+        for (String dist : List.of("reference", "replacement")) {
+            String other = dist.equals("reference") ? "replacement" : "reference";
+            run(dist, 0, "--schemaimport", "--modeldir", ".", "--createTidCol=false", "Assoc1.ili");
+            run(dist, 0, "--import", "--modeldir", "%ILI_FROM_DB", "Assoc1b.xtf");
+            assertLinks();
+            run(dist, 0, "--export", "--models", "Assoc1", "out.xtf");
+            assertOutput(false);
+            run(other, 0, "--export", "--models", "Assoc1", "out.xtf");
+            assertOutput(false);
+            run(other, 1, "--export", "--models", "Assoc1", "--exportTid", "bad.xtf");
+            reset();
+
+            run(dist, 0, "--schemaimport", "--models", "Assoc1", "--modeldir", ".", "--createTidCol",
+                    "--createBasketCol", "--createImportTabs", "Assoc1.ili");
+            run(dist, 0, "--import", "--models", "Assoc1", "--dataset", "test", "--importTid", "--importBid",
+                    "--log", "ok.log", "Assoc1b.xtf");
+            assertTrue(Files.readString(work.resolve("ok.log")).contains("...import done"));
+            Files.delete(work.resolve("ok.log"));
+            assertLinks();
+            String ids = ids();
+            run(dist, 0, "--update", "--dataset", "test", "--importTid", "--importBid", "Assoc1a.xtf");
+            assertEquals(ids, ids());
+            run(dist, 0, "--export", "--dataset", "test", "--exportTid", "out.xtf");
+            assertOutput(true);
+            run(other, 0, "--validate", "--dataset", "test");
+            run(other, 0, "--update", "--dataset", "test", "--importTid", "--importBid", "Assoc1b.xtf");
+            assertEquals(ids, ids());
+            run(other, 0, "--export", "--baskets", "Assoc1.Test", "--exportTid", "out.xtf");
+            assertOutput(true);
+            var before = counts();
+            assertTrue(run(dist, 1, "--import", "--dataset", "bad", "--log", "bad.log", "Assoc1z.xtf").contains("Error:"));
+            assertTrue(Files.readString(work.resolve("bad.log")).contains("Error:"));
+            Files.delete(work.resolve("bad.log"));
+            assertEquals(before, counts());
+            assertEquals(ids, ids());
+            reset();
+            run(dist, 0, "--schemaimport", "--createBasketCol", "--createTidCol", "Assoc1.ili");
+            run(dist, 0, "--import", "--dataset", "pair", "--importTid", "--importBid",
+                    "--log", "pair.log", "Assoc1b.xtf;other.xtf");
+            run(dist, 0, "--export", "--baskets", "Assoc1.Test;other", "--exportTid", "--log", "pair.log", "out.xtf");
+            assertEquals(2, children(readDataSection(work.resolve("out.xtf"), 23)).size());
+            assertTrue(Files.readString(work.resolve("pair.log")).contains("...export done"));
+            run(dist, 0, "--import", "--dataset", "anonymous", "--importTid=false", "--importBid=false", "Assoc1a.xtf");
+            run(dist, 0, "--export", "--dataset", "anonymous", "--exportTid=false", "out.xtf");
+            var anonymous = child(readDataSection(work.resolve("out.xtf"), 23), "Assoc1.Test");
+            assertTrue(anonymous.getAttribute("BID").matches("[0-9]+"));
+            assertTrue(child(anonymous, "Assoc1.Test.ClassA1").getAttribute("TID").matches("[0-9]+"));
+            run(dist, 1, "--export", "--dataset", "anonymous", "--exportTid", "bad.xtf");
+            reset();
+            for (boolean disabled : List.of(false, true)) {
+                run(dist, 0, "--import", "--modeldir", ".", "--doSchemaImport", "--disableRounding=" + disabled, "Rounding24.xtf");
+                var output = work.resolve("round.xtf");
+                assertCliSuccess(db, "export", "Rounding24", null, output);
+                String xml = Files.readString(output);
+                assertTrue(xml.contains(disabled ? ">2460001.00049<" : ">2460001.0<"), xml);
+                assertTrue(xml.contains(disabled ? ">2460002.0005<" : ">2460002.001<"), xml);
+                reset();
+            }
+        }
+        assertEquals(reference, replacement);
+    }
+
+    private void reset() throws Exception {
+        if (db.postgis) {
+            try (var connection = db.connect(); var statement = connection.createStatement()) {
+                statement.execute("DROP SCHEMA " + db.schema + " CASCADE");
+            }
+        } else Files.delete(db.file);
+    }
+
+    private void assertLinks() throws Exception {
+        try (var connection = db.connect()) {
+            String joins = " FROM " + db.table("a2b1") + " l JOIN " + db.table("classa1")
+                    + " a ON l.a1=a.t_id JOIN " + db.table("classb1") + " b ON l.b1=b.t_id";
+            assertEquals("2", scalar(connection, "SELECT count(*)" + joins));
+            assertEquals("2", scalar(connection, "SELECT count(distinct a.t_type)" + joins));
+            assertEquals("1", scalar(connection, "SELECT count(*) FROM " + db.table("classb2")
+                    + " b JOIN " + db.table("classa2") + " a ON b.a2=a.t_id JOIN " + db.table("structa2") + " s ON s.refa2=a.t_id"));
+        }
+    }
+
+    private String ids() throws Exception {
+        var ids = new ArrayList<String>();
+        try (var connection = db.connect(); var statement = connection.createStatement()) {
+            for (String table : List.of("classa1", "classb1", "classa2", "classb2", "classa3", "classb3", "t_ili2db_basket")) {
+                try (var rows = statement.executeQuery("SELECT t_id,t_ili_tid FROM " + db.table(table) + " ORDER BY t_id")) {
+                    while (rows.next()) ids.add(rows.getString(1) + ":" + rows.getString(2));
+                }
+            }
+        }
+        assertEquals(8, ids.size());
+        return ids.toString();
+    }
+
+    private List<String> counts() throws Exception {
+        var counts = new ArrayList<String>();
+        try (var sql = db.connect()) {
+            for (String table : List.of("classa1", "a2b1", "t_ili2db_dataset", "t_ili2db_import", "t_ili2db_import_basket")) {
+                counts.add(scalar(sql, "SELECT count(*) FROM " + db.table(table)));
+            }
+        }
+        return counts;
+    }
+
+    private void assertOutput(boolean preserved) throws Exception {
+        var basket = child(readDataSection(work.resolve("out.xtf"), 23), "Assoc1.Test");
+        assertEquals("Assoc1.Test", basket.getAttribute("BID"));
+        var a = child(basket, "Assoc1.Test.ClassA1").getAttribute("TID");
+        var sub = child(basket, "Assoc1.Test.ClassA1b").getAttribute("TID");
+        var b = child(basket, "Assoc1.Test.ClassB1").getAttribute("TID");
+        if (preserved) assertEquals(List.of("a1", "a1b", "b1"), List.of(a, sub, b));
+        else for (String tid : List.of(a, sub, b)) assertTrue(tid.matches("[0-9]+"), tid);
+        var links = children(basket).stream().filter(e -> e.getLocalName().endsWith(".a2b1")).toList();
+        assertEquals(2, links.size());
+        assertEquals(Set.of(a, sub), links.stream().map(l -> child(l, "a1").getAttribute("REF")).collect(Collectors.toSet()));
+        for (var link : links) assertEquals(b, child(link, "b1").getAttribute("REF"));
+        var owner = child(basket, "Assoc1.Test.ClassB2");
+        var target = child(basket, "Assoc1.Test.ClassA2").getAttribute("TID");
+        assertEquals(target, child(owner, "a2").getAttribute("REF"));
+        assertEquals(target, child(child(child(owner, "strA2"), "Assoc1.Test.StructA2"), "refa2").getAttribute("REF"));
+    }
+
+    private void unpack(String dist) throws IOException {
+        var archive = Path.of(System.getProperty("ili2db." + dist + ".dir"), name + ".zip");
+        Path directory = Files.createDirectory(work.resolve(dist));
+        try (var zip = new ZipInputStream(Files.newInputStream(archive))) {
+            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                var file = directory.resolve(entry.getName()).normalize();
+                if (!file.startsWith(directory)) throw new IOException("Unsafe distribution path");
+                if (entry.isDirectory()) continue;
+                Files.createDirectories(file.getParent());
+                Files.copy(zip, file);
+            }
+        }
+    }
+
+    private String run(String dist, int expected, String... args) throws Exception {
+        // Only the installation changes. Even the path to the launcher is relative and identical.
+        var installed = work.resolve("installed");
+        Files.move(work.resolve(dist), installed);
+        Files.deleteIfExists(work.resolve("out.xtf"));
+        var negativeExport = expected != 0 && args[0].equals("--export");
+        var destination = work.resolve("bad.xtf");
+        byte[] previous = {1, 7, 9};
+        if (negativeExport) Files.write(destination, previous);
+        var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Duser.home=" + work, "-jar", "installed/" + name + ".jar"));
+        if (!List.of("--version", "--help", "--unknown").contains(args[0])) {
+            command.addAll(db.postgis ? db.referenceOptions() : List.of("--dbfile", db.file.getFileName().toString()));
+        }
+        command.addAll(List.of(args));
+        Path stdout = work.resolve(++runs + ".out");
+        Path stderr = work.resolve(runs + ".err");
+        var process = new ProcessBuilder(command).directory(work.toFile()).redirectOutput(stdout.toFile())
+                .redirectError(stderr.toFile()).start();
+        try {
+            assertTrue(process.waitFor(60, TimeUnit.SECONDS), "Timed out: " + args[0]);
+            String log = logText(stderr, db.password);
+            assertEquals(expected, process.exitValue(), () -> dist + " " + args[0] + " " + log);
+            assertEquals(0, Files.size(stdout), () -> dist + " " + args[0]);
+            if (negativeExport) {
+                if (dist.equals("replacement")) assertArrayEquals(previous, Files.readAllBytes(destination));
+                else assertFalse(java.util.Arrays.equals(previous, Files.readAllBytes(destination)),
+                        "Revisit the documented 5.5.2 overwrite difference if the reference changes");
+            }
+            if (!args[0].equals("--version") && !args[0].equals("--help")) {
+                var key = List.of(args);
+                int logIndex = key.indexOf("--log");
+                var fileSignal = logIndex < 0 ? "" : signal(logText(work.resolve(args[logIndex + 1]), db.password));
+                var channels = new Channels(signal(log), fileSignal);
+                var prior = (dist.equals("reference") ? reference : replacement).putIfAbsent(key, channels);
+                if (prior != null) assertEquals(prior, channels);
+            }
+            return log;
+        } finally {
+            process.destroyForcibly();
+            Files.move(installed, work.resolve(dist));
+        }
+    }
+}

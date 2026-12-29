@@ -1,6 +1,6 @@
 # Architektur von interlis-db
 
-**Entwurf vom 29. Dezember 2026.** Der [heutige Funktionsumfang](usage/database.md) bleibt die verbindliche Beschreibung der CLI. Die folgenden Entscheidungen und Typnamen beschreiben den vorgeschlagenen Umbau. Es gibt noch keinen neuen Starter, kein zusätzliches Backend und keine neue öffentliche Java-API.
+**Entwurf vom 29. Dezember 2026.** Der [heutige Funktionsumfang](usage/database.md) bleibt die verbindliche Beschreibung der CLI. Die folgenden Entscheidungen und Typnamen beschreiben den vorgeschlagenen Umbau. Die [Kompatibilitätsprofile](usage/compatibility.md) sind seit Etappe E für den ersten Referenzjob verfügbar.
 
 Zwei Änderungen sollen unabhängig voneinander möglich sein. Ein bestehender ili2pg-Aufruf soll nach Austausch der Distribution weiterlaufen. Ein Entwickler soll ein weiteres Datenbanksystem anbinden können, ohne die INTERLIS-Vererbung, die Referenzauflösung oder die XTF-Verarbeitung neu zu implementieren.
 
@@ -9,18 +9,20 @@ Zwei Änderungen sollen unabhängig voneinander möglich sein. Ein bestehender i
 | Neue Abbildung, Schemaerkennung oder Erweiterung | [Relationaler Plan und durchgängige Beispiele](architecture/relational-plan.md) |
 | Neue Datenbank, SQL-Funktion oder Speicherform | [Backend-Vertrag und Anleitung für einen weiteren Vendor](architecture/database-backends.md) |
 | CLI, Validierung, Import, Export oder Transfer-SDK | [Aufruf, Kompatibilität und Transaktionsgrenzen](architecture/operations.md) |
-| Vorhandene Validator-API und möglicher zusätzlicher Ereigniseingang | [Streaming und datensatzweite Validierung](architecture/validation.md) |
+| Validator-API für Dateien und DB-Ereignisse | [Streaming und datensatzweite Validierung](architecture/validation.md) |
 | Nächster umsetzbarer Arbeitsschritt | [Refactoring-Plan mit Abnahmetests](development/refactoring-plan.md) |
 
 ## Wo der Umbau beginnt
 
-Stand `interlis-db 353d769` und `interlis-transfer 71c81e6`. Das CLI-Modul `guru.interlis.db` kompiliert die Modellauswahl, plant die relationale Abbildung und führt SQL über JDBC aus. Der Import nutzt die ili2db-Profile der XTF-Reader. Nicht speicherbare Werte brechen die Transaktion ab. Die fachliche Validierung erfolgt heute separat. [Compiler und Modell](https://github.com/edigonzales/interlis-compiler) werden über `interlisVersion` gewählt, die [Transferbibliotheken](https://github.com/edigonzales/interlis-transfer) über `transferVersion`.
+Das CLI-Modul `guru.interlis.db` kompiliert die Modellauswahl, plant die relationale Abbildung und führt SQL über JDBC aus. Der Import nutzt die ili2db-Profile der XTF-Reader. Nicht speicherbare Werte brechen die Transaktion ab. Die native CLI überlässt die fachliche Validierung weiterhin dem Aufrufer. Die kompatiblen Starter verwenden `interlis-validation` und `interlis-validation-jts` über `validatorVersion`. [Compiler und Modell](https://github.com/edigonzales/interlis-compiler) werden über `interlisVersion` gewählt, die [Transferbibliotheken](https://github.com/edigonzales/interlis-transfer) über `transferVersion`.
 
 Etappe B behebt zwei Befunde aus dem [Audit](development/audit-2026-12-28.md). Neue Klassen übernehmen die gespeicherte MultiPoint-Transformation. Für Smart1-Links bestimmt der physische Katalog, ob ein Schlüssel bereits beim Einfügen vorliegen muss. Der [relationale Plan](architecture/relational-plan.md) beschreibt die gemeinsame Abbildung und ihre Grenzen.
 
 Seit Etappe C verantworten die [Backend-Adapter](architecture/database-backends.md) Sitzungen, Sperren, Schlüsselvergabe, SQL-Typen und Wertebindung. GeoPackage und PostGIS sind die produktiven Ziele. Ein eingebettetes DuckDB-Testprofil prüft, dass dieselbe Planung auch mit weniger Fähigkeiten auskommt.
 
 Etappe D trennt die [Ereignisverarbeitung](architecture/operations.md#ereignisverarbeitung-im-db-modul) von den XTF-Dateien. Dieselben SDK-Ereignisse lassen sich direkt aus der Datenbank an einen Empfänger liefern. Die CLI verwendet beim Export weiterhin einen XTF-Writer.
+
+In Etappe E erzeugen beide Parser gemeinsame [Aufträge](../interlis-db/src/main/java/guru/interlis/db/DatabaseCommand.java). [DatabaseApplication](../interlis-db/src/main/java/guru/interlis/db/DatabaseApplication.java) führt sie aus. Beim kombinierten Import übergibt der Host die initiale Datenübernahme an die laufende Schemaanlage. Das Backend schliesst die Transaktion erst nach erfolgreicher Übernahme und Prüfung ab.
 
 ## Zielbild
 
@@ -55,7 +57,7 @@ Zunächst bleibt der vorhandene Gradle- und JPMS-Zuschnitt erhalten. Die Namen i
 | Bereich | Besitzt | Darf verwenden |
 |---|---|---|
 | `cli` | Starter, Argumentreihenfolge, Hilfe, Ein- und Ausgabekanäle | Auftragstypen und Aufruf des Hosts |
-| `application` | Auflösung der Quellen, Ausführungsreihenfolge, Validierung, Transaktions- und Dateigrenzen | Compiler, Transfer-SDK, XTF, später Validator, Planung und DB-Verträge |
+| `application` | Auflösung der Quellen, Ausführungsreihenfolge, Validierung, Transaktions- und Dateigrenzen | Compiler, Transfer-SDK, XTF, Validator, Planung und DB-Verträge |
 | `mapping` | Modellregeln, effektive Slots, Speichervarianten, Prüfung von Katalogfakten und Schemaänderungen | Modell, Transferplan und reine Werttypen |
 | `ili2db` | Versioniertes Layout, Namen, Regeln für SETTINGS und TRAFO, Abgleich mit gespeicherten Quellen | Werttypen der Planung und des Katalogs |
 | `transfer` im DB-Modul | SQL-Zeilen in Transferereignisse übersetzen und umgekehrt, Identitäten, Referenzen, Mutationen | Transfer-SDK, fertiger Plan, gebundene Lese- und Schreiboperationen |

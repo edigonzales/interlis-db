@@ -60,9 +60,10 @@ final class PostgisBackend implements BackendProvider {
     }
 
     @Override public void create(ConnectionOptions options, SchemaPlan plan, boolean indexes, String password,
-                                 CancellationToken token) throws SQLException {
+                                 CancellationToken token, Work initial) throws java.io.IOException, SQLException {
         try (var db = open(options, Access.CREATE, password)) {
             PostgisSchema.create(db, plan, indexes, token);
+            initial.run(db);
             token.throwIfCancellationRequested();
             db.commit();
         }

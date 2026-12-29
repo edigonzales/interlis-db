@@ -50,17 +50,21 @@ final class GeoPackageBackend implements BackendProvider {
                 }
                 statement.execute(importing ? "BEGIN IMMEDIATE" : "BEGIN");
             }
-            return new Database(this, connection, "main", access, new SqlDialect.FileSql(),
-                    new JdbcValues.TextValues(), new GeoPackageCatalog(), new GeoPackageGeometry(connection, importing));
+            return session(connection, access);
         } catch (SQLException | RuntimeException | Error failure) {
             BackendProvider.closeAfterFailure(connection, failure);
             throw failure;
         }
     }
 
+    Database session(Connection connection, Access access) throws SQLException {
+        return new Database(this, connection, "main", access, new SqlDialect.FileSql(),
+                new JdbcValues.TextValues(), new GeoPackageCatalog(), new GeoPackageGeometry(connection, access != Access.EXPORT));
+    }
+
     @Override public void create(ConnectionOptions options, SchemaPlan plan, boolean indexes, String password,
-                                 CancellationToken token) throws IOException, SQLException {
-        GeoPackageSchema.create(options.file(), plan, indexes, token);
+                                 CancellationToken token, Work initial) throws IOException, SQLException {
+        GeoPackageSchema.create(options.file(), plan, indexes, token, initial);
     }
 
     @Override public void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException {

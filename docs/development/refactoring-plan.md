@@ -4,7 +4,7 @@
 
 **Erster Meilenstein ist ein nachweislich gleichwertiger Plan für neue, bestehende und ergänzte Schemata.** Dafür zuerst die beobachtbaren Verträge sichern, dann die Abbildungsregeln extrahieren. Mit der ersten funktionierenden Abbildung die Backend-Grenze erproben. So lässt sich die Architektur am realen Datenfluss überprüfen, bevor weitere Optionen in die CLI gelangen.
 
-Die Etappen A bis D sind umgesetzt. Die Schritte ab R14 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
+Die Etappen A bis E sind umgesetzt. Die Schritte ab R18 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
 
 | Etappe | Arbeitspakete | Nachweis am Ende |
 |---|---|---|
@@ -108,6 +108,14 @@ Das Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API führte 
 | R17 nach R06, R15 und R16 | Erste komplette Referenzstrecke über `Assoc1`. Referenzdefaults für Mapping, IDs, Modellwahl und Validierung verwenden. Danach Rundung mit der Rounding-Fixture, Negativfall mit ungültigem Ziel und ein Update mit stabilen IDs ergänzen. | Beide Anbieter. Dasselbe Skript läuft mit beiden Distributionen. SQL-Verknüpfungen, Auflösung nach vorne, exportierte Ziele, Fehler- und Logkanäle sowie Rollback stimmen überein. Anschliessend das Werkzeug für den nächsten Schritt wechseln. |
 
 **R17 ist ein erster funktionsfähiger Austauschfall.** Der Prozessvergleich braucht ein Positivbeispiel mit und ohne ausdrückliche Modellwahl. Archivnamen, Dateinamen und relative Pfade müssen im Test der vorgesehenen Installation entsprechen. Erfolgreiche Aufrufe mit still ignorierten Optionen gelten als Fehler.
+
+**Abnahme der Etappe E.** [Beide ZIPs](../usage/compatibility.md) enthalten einen ausführbaren Starter im Wurzelverzeichnis. Die native CLI und die kompatiblen Parser erzeugen typisierte Aufträge. `--doSchemaImport` bindet den ersten Datenimport in die Schemaanlage ein. Der Import verwendet einen synchronen Beobachter. Für Abfragen fiel die Wahl nach dem [Vergleich mit einem Testcursor](../architecture/validation.md#vergleich-der-db-eingänge) auf den additiven Validator-Eingang `readEvents`. An `interlis-transfer` waren keine Änderungen nötig.
+
+Der [Prozessvergleich](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DistributionInteropTest.java) verwendet dieselben Dateinamen, Argumente und relativen Installationspfade für die Referenz und den Ersatz. Er prüft Assoc1, Rounding24, stabile Schlüssel, beide Richtungen des Werkzeugwechsels und die Fehlerkanäle. Das [Rollback der Daten und Statistik](../../interlis-db/src/dbTest/java/guru/interlis/db/ValidationStorageTest.java) wurde auch mit einer späten UNIQUE-Verletzung und einem SQL-Fehler des Beobachters geprüft.
+
+Mit JDK 25 und den lokal eingebundenen SDKs bestanden alle 50 dienstfreien Tests, 1 002 DB-Tests und 329 Tests des Validator-Kerns sowie dessen `packageTest`. Die acht gezielten Mischtests umfassen `DistributionInteropTest`, `Smart1ForwardInteropTest` und `MultiFileImportInteropTest`. Die vollständige Interoperabilitätssuite wurde für diese Etappe nicht ausgeführt.
+
+Das Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API ergab zwei Testlücken. Der dienstfreie Vergleich prüft nun die Diagnosen und Exitcodes ungültiger Aufrufe tabellarisch. Die Prozessprüfung vergleicht normalisierte Abschluss- und Fehlersignale in stderr und Logdatei. Sie belegt das Exportziel vor Fehlerfällen mit bekannten Bytes. Anders als 5.5.2 erhält interlis-db bei einem Fehler die bisherige Datei. Die Nachprüfung fand für die abgedeckten Fälle keine verbleibenden Blocker. Die übrigen Optionen bleiben Gegenstand von R18.
 
 ## F · Parität und zusätzliche Datenbanken
 

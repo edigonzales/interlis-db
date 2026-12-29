@@ -76,7 +76,7 @@ record SchemaSources(DbModelSources.Compiled compiled, List<ModelFile> modelFile
         return imports.isEmpty() ? name : name + "{ " + String.join(" ", imports) + "}";
     }
 
-    private static SourceText readSource(Path file) throws IOException {
+    static SourceText readSource(Path file) throws IOException {
         String filename = file.getFileName().toString();
         if (!filename.toLowerCase(Locale.ROOT).endsWith(".ili") || filename.codePointCount(0, filename.length()) > 250) {
             throw new DbException("Expected an .ili model filename of at most 250 characters");

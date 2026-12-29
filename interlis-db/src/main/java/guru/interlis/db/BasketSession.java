@@ -123,7 +123,8 @@ final class BasketSession {
         try (var statement = db.connection().prepareStatement(sql)) {
             statement.setLong(1, basketId);
             statement.setString(2, topic.name().declared().toString());
-            statement.setString(3, start.id().value());
+            statement.setString(3, delivery.options.importBid() || IdentityMapping.hasStableBasketOid(topic)
+                    ? start.id().value() : null);
             statement.setString(4, Long.toString(basketId));
             statement.setLong(5, datasetId);
             statement.setString(6, domains);
@@ -261,7 +262,8 @@ final class BasketSession {
             if (table.uuidIdentity()) {
                 db.values().bindUuid(statement, index++, uuid(tid.orElseThrow(), context));
             } else {
-                statement.setString(index++, tid.orElseThrow());
+                statement.setString(index++, delivery.options.importTid() || table.oidDomain().isPresent()
+                        ? tid.orElseThrow() : null);
             }
         }
         var found = new HashSet<SymbolRef>();

@@ -42,7 +42,7 @@ final class DbEventSourceTest {
         var token = CancellationToken.none();
         var models = List.of(fixture.model);
         var options = new ImportSession.Options("copy", "unused", ImportSession.WriteMode.IMPORT, false, true,
-                new ImportSession.InputSelection(Set.of(), Set.of()));
+                new ImportSession.InputSelection(Set.of(), Set.of()), true, true);
         try (var read = source.open(Access.EXPORT); var write = target.open(Access.IMPORT)) {
             var mapping = DbSchemaReader.read(read, models, token);
             try (var delivery = new ImportSession(write, mapping, options, token)) {

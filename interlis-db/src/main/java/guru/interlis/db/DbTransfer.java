@@ -1,6 +1,5 @@
 package guru.interlis.db;
 
-import guru.interlis.db.ImportSession.InputSelection;
 import guru.interlis.db.ImportSession.WriteMode;
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.model.SymbolRef;
@@ -16,7 +15,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
-import java.util.List;
 import java.util.Set;
 
 /** XTF adapters for the database event source and import receiver. */
@@ -25,14 +23,17 @@ final class DbTransfer {
 
     record InputFile(Path path, String argument) { }
 
-    static void importData(Database db, DbMapping mapping, String dataset, List<InputFile> files, WriteMode mode,
-                           boolean rawScalarText, InputSelection selection, CancellationToken token)
+    static void importData(Database db, DbMapping mapping, String dataset, DatabaseCommand.Delivery data,
+                           WriteMode mode, CancellationToken token)
             throws IOException, SQLException {
         token.throwIfCancellationRequested();
+        var files = data.files();
+        boolean rawScalarText = data.rawScalarText();
         var options = new ImportSession.Options(dataset, files.getLast().path().getFileName().toString(), mode,
-                rawScalarText, files.size() > 1, selection);
+                rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid());
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
-        try (var delivery = new ImportSession(db, mapping, options, token)) {
+        try (var validation = new DbValidation(mapping, data.validate(), data.round(), data.selection().filtered(), token);
+             var delivery = new ImportSession(db, mapping, options, token)) {
             for (var file : files) {
                 token.throwIfCancellationRequested();
                 try (var input = Files.newInputStream(file.path());
@@ -40,19 +41,12 @@ final class DbTransfer {
                          case ILI23 -> Xtf23Reader.forIli2db(mapping.plan(), input, rawSlots);
                          case ILI24 -> Xtf24Reader.forIli2db(mapping.plan(), input, rawSlots);
                      }) {
-                    var receiver = delivery.input(file.argument());
-                    for (var next = reader.readNext(token); next.isPresent(); next = reader.readNext(token)) {
-                        if (next.orElseThrow() instanceof TransferEvent.StartTransfer && !reader.stableIdentityNamespaces().isEmpty()) {
-                            throw new DbException("Expected the selected model and transfer-scoped identities in XTF");
-                        }
-                        receiver.accept(next.orElseThrow());
-                    }
-                    // EndTransfer alone does not confirm EOF. The codec may still reject trailing data.
-                    receiver.endOfInput();
+                    validation.read(reader, delivery.input(file.argument()), data.selection());
                 }
             }
             token.throwIfCancellationRequested();
             delivery.finish();
+            validation.finish();
         }
     }
 

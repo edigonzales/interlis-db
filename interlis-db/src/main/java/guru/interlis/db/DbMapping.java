@@ -560,7 +560,7 @@ final class DbMapping {
     CollectionKind singleCollection(Column column) { return singleCollections.get(column.slot().symbol()); }
 
     boolean strictStandaloneLink(Table table) {
-        if (profile() != DbInheritance.Profile.NEW_CLASS || table.object().kind() != SymbolKind.ASSOCIATION
+        if (profile() == DbInheritance.Profile.SMART2 || table.object().kind() != SymbolKind.ASSOCIATION
                 || table.object().baseType().isPresent() || hasSubtypes(plan, table.object().symbol())) return false;
         var roles = roleSlots(table.object());
         return roles.size() == 2 && roles.stream().allMatch(role -> !role.role().external() && !role.role().ordered()

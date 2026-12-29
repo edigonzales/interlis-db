@@ -14,7 +14,12 @@ import java.util.Collection;
 interface BackendProvider {
     BackendProfile profile();
     Database open(ConnectionOptions options, Access access, String password) throws SQLException;
-    void create(ConnectionOptions options, SchemaPlan plan, boolean indexes, String password, CancellationToken token)
+    @FunctionalInterface
+    interface Work {
+        void run(Database db) throws IOException, SQLException;
+    }
+
+    void create(ConnectionOptions options, SchemaPlan plan, boolean indexes, String password, CancellationToken token, Work initial)
             throws IOException, SQLException;
     void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException;
     PreparedStatement allocator(Database db) throws SQLException;

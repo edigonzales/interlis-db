@@ -1,0 +1,82 @@
+package guru.interlis.db;
+
+import guru.interlis.db.DbTransfer.InputFile;
+import guru.interlis.db.Ili2dbLayout.AttributeTransformation;
+import guru.interlis.db.Ili2dbLayout.SchemaOption;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** Resolved operations shared by both syntaxes. Passwords are passed separately at execution. */
+sealed interface DatabaseCommand {
+    enum Profile { NATIVE, ILI2GPKG, ILI2PG }
+    enum Origin { COMMAND_LINE, ILI, HEADER, STORED }
+
+    record Request(Profile profile, List<String> arguments, BackendRegistry.Target target,
+                   List<String> models, Origin modelOrigin, DatabaseCommand command) {
+        public Request {
+            arguments = List.copyOf(arguments);
+            models = List.copyOf(models);
+            if (models.isEmpty() && modelOrigin != Origin.STORED) throw new DbException("no models given");
+        }
+
+        @Override public String toString() { return profile + " " + command.getClass().getSimpleName(); }
+    }
+
+    record Schema(Path file, List<Path> modelFiles, boolean createGeometryIndexes, boolean splitGeometries,
+                  int defaultEpsg, boolean multiSrs, Set<SchemaOption> schemaOptions) {
+        public Schema {
+            modelFiles = List.copyOf(modelFiles);
+            schemaOptions = Set.copyOf(schemaOptions);
+        }
+    }
+
+    record CreateSchema(Schema schema, Optional<DbCrsPair.Models> srsModels, DbInheritance.Profile inheritance,
+                        Set<AttributeTransformation> transformations, boolean strokeArcs, DbEnumOptions enumOptions,
+                        boolean sqlNotNull) implements DatabaseCommand {
+        public CreateSchema { transformations = Set.copyOf(transformations); }
+    }
+
+    record ExtendSchema(Schema schema, boolean explicitEpsg, boolean explicitLayout) implements DatabaseCommand { }
+
+    record Delivery(List<InputFile> files, ImportSession.InputSelection selection, boolean rawScalarText,
+                    boolean importTid, boolean importBid, boolean validate, boolean round) {
+        public Delivery {
+            files = List.copyOf(files);
+            if (files.isEmpty()) throw new DbException("Expected a delivery");
+        }
+    }
+
+    record ImportData(String dataset, Delivery delivery) implements DatabaseCommand { }
+    record ImportWithSchema(CreateSchema create, ImportData data) implements DatabaseCommand { }
+    record UpdateBaskets(String dataset, Delivery delivery) implements DatabaseCommand { }
+    record ReplaceDataset(String dataset, Delivery delivery) implements DatabaseCommand { }
+    record DeleteDataset(String dataset) implements DatabaseCommand { }
+
+    enum IdPolicy { NATIVE, ROW_ID, TRANSFER }
+    record Query(List<String> datasets, List<String> baskets, List<String> topics, List<String> exportModels,
+                 IdPolicy ids, boolean validate) {
+        public Query {
+            datasets = List.copyOf(datasets);
+            baskets = List.copyOf(baskets);
+            topics = List.copyOf(topics);
+            exportModels = List.copyOf(exportModels);
+            if (conflicting(!datasets.isEmpty(), baskets, topics)) {
+                throw new IllegalArgumentException("Choose one of --dataset, --basket or --topic");
+            }
+        }
+
+        static boolean conflicting(boolean dataset, List<String> baskets, List<String> topics) {
+            return dataset && (!baskets.isEmpty() || !topics.isEmpty()) || !baskets.isEmpty() && !topics.isEmpty();
+        }
+    }
+
+    record ExportData(Query query, Path file) implements DatabaseCommand { }
+    record ValidateData(Query query) implements DatabaseCommand {
+        public ValidateData {
+            if (!query.validate()) throw new DbException("Validation cannot be disabled for --validate");
+        }
+    }
+}

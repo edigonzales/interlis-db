@@ -66,12 +66,17 @@ final class DbEventSource {
     private final RowValues decoder;
 
     DbEventSource(Database db, DbMapping mapping, TransferReceiver receiver, CancellationToken token) throws SQLException {
+        this(db, mapping, receiver, token, DatabaseCommand.IdPolicy.NATIVE);
+    }
+
+    DbEventSource(Database db, DbMapping mapping, TransferReceiver receiver, CancellationToken token,
+                  DatabaseCommand.IdPolicy ids) throws SQLException {
         token.throwIfCancellationRequested();
         this.db = db;
         this.mapping = mapping;
         this.receiver = receiver;
         this.token = token;
-        layout = ReadProjection.prepare(db, mapping, token);
+        layout = ReadProjection.prepare(db, mapping, token, ids);
         decoder = new RowValues(db, mapping, layout, token);
     }
 

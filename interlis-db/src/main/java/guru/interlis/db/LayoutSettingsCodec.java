@@ -75,7 +75,7 @@ final class LayoutSettingsCodec {
         rows.put(PREFIX + "sender", SCHEMA_SENDER);
         if (plan.sqlEnableNull()) rows.put(PREFIX + "SqlNull", "enable");
         rows.put(PREFIX + "defaultSrsAuthority", "EPSG");
-        rows.put(PREFIX + "defaultSrsCode", Integer.toString(plan.defaultEpsg()));
+        if (plan.defaultEpsg() != 0) rows.put(PREFIX + "defaultSrsCode", Integer.toString(plan.defaultEpsg()));
         rows.put(PREFIX + "maxSqlNameLength", "60");
         if (plan.enumOptions().itfCodes()) rows.put(Ili2dbLayout.ENUM_ITF_CODE, "yes");
         if (plan.enumOptions().textColumns()) rows.put(Ili2dbLayout.ENUM_TEXT_COLUMN, "addTxtCol");

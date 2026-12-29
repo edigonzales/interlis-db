@@ -2,7 +2,9 @@
 
 Ausgangsstand 28. Dezember 2026 mit [Fortschreibung bis Etappe B](../development/refactoring-plan.md) · interlis-db `353d769` · interlis-transfer `71c81e6` · [Audit und Gegenproben](../development/audit-2026-12-28.md)
 
-**Ein Austausch der Programmdatei reicht heute für keinen der sechs Datenbankbefehle.** Die beiden Programme können in vielen Fällen dieselbe Datenbank benutzen. Ein Aufrufer muss aber Argumente umschreiben und für einige Funktionen die fachliche Verantwortung übernehmen. Besonders folgenreich sind die Unterschiede bei Validierung, IDs, Rundung und der automatischen Modellwahl.
+**Stand nach Etappe E.** Der [Prozessvergleich](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DistributionInteropTest.java) prüft unveränderte Aufrufe mit beiden entpackten Distributionen. Für Assoc1 sind Schemaanlage, Import, Update, Export, Prüfung, fehlerhafte Referenzen und Werkzeugwechsel abgedeckt. Rounding24 ergänzt die Speicherprüfung. Die [Anleitung für beide Starter](compatibility.md) führt die unterstützten Optionen und Grenzen auf.
+
+Die folgenden Zahlen und Einzelbewertungen vergleichen die **native CLI** mit ili2db. Sie enthalten die separaten Kompatibilitätsprofile nicht. Ein akzeptierter Optionsname allein zählt nicht als Nachweis der Referenzwirkung.
 
 ## Was die Zahlen aussagen
 

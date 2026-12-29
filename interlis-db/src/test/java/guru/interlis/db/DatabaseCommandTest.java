@@ -1,0 +1,127 @@
+package guru.interlis.db;
+
+import guru.interlis.db.DatabaseCommand.*;
+import guru.interlis.execution.CancellationToken;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DatabaseCommandTest {
+    @TempDir Path work;
+
+    @Test void syntaxesShareTargetsAndSelectionsButKeepDefaultsAndOrder() throws Exception {
+        String[] args = {"--models", "B;A", "--dbfile", "data.gpkg", "--export", "--baskets", "second;first",
+                "--exportTid=false", "output.xtf"};
+        var compatible = Ili2dbCli.parse(Profile.ILI2GPKG, args).resolve(CancellationToken.none());
+        var nativeRequest = Main.resolve("export", "--gpkg", "data.gpkg", "--model", "B", "--model", "A",
+                "--basket", "second", "--basket", "first", "output.xtf");
+        assertEquals(nativeRequest.target(), compatible.target());
+        assertEquals(nativeRequest.models(), compatible.models());
+        var query = assertInstanceOf(ExportData.class, compatible.command()).query();
+        var original = assertInstanceOf(ExportData.class, nativeRequest.command()).query();
+        assertEquals(original.baskets(), query.baskets());
+        assertEquals(List.of(args), compatible.arguments());
+        assertEquals(IdPolicy.ROW_ID, query.ids());
+        assertTrue(query.validate());
+        assertFalse(original.validate());
+        assertEquals(IdPolicy.NATIVE, original.ids());
+        assertThrows(IllegalArgumentException.class, () -> Main.resolve("export", "--gpkg", "x", "--model", "M",
+                "--topic", "M.Data", "--basket", "b", "out"));
+        assertThrows(IllegalArgumentException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG,
+                "--export", "--dbfile", "x", "--topics", "M.Data", "--baskets", "b", "out").resolve(CancellationToken.none()));
+    }
+
+    @Test void nativeMutationsKeepTheirOwnRequirements() {
+        for (String operation : List.of("update", "replace", "import")) {
+            var command = Main.resolve(operation, "--gpkg", "file", "--model", "M", "--dataset", "d", "a", "b").command();
+            var delivery = switch (operation) {
+                case "update" -> assertInstanceOf(UpdateBaskets.class, command).delivery();
+                case "replace" -> assertInstanceOf(ReplaceDataset.class, command).delivery();
+                default -> assertInstanceOf(ImportData.class, command).delivery();
+            };
+            assertEquals(List.of("a", "b"), delivery.files().stream().map(DbTransfer.InputFile::argument).toList());
+            assertTrue(delivery.importTid() && delivery.importBid());
+            assertFalse(delivery.validate() || delivery.round());
+        }
+        assertInstanceOf(DeleteDataset.class, Main.resolve("delete", "--gpkg", "x", "--model", "M", "--dataset", "d").command());
+        var error = new StringWriter();
+        assertEquals(2, Main.run(new String[]{"update", "--gpkg", "x", "--model", "M", "input.xtf"},
+                new PrintWriter(new StringWriter()), new PrintWriter(error), null, CancellationToken.none()));
+        assertTrue(error.toString().startsWith("update and replace require --dataset\nUsage: interlis-db"));
+    }
+
+    @Test void invalidCallsKeepProfileSpecificExitCodesAndDiagnostics() {
+        record Invalid(String nativeArgs, String compatibleArgs, String nativeError, String compatibleError) { }
+        var conflicts = "Choose one of --dataset, --basket or --topic";
+        var cases = List.of(
+                new Invalid("export --model M --basket b --dataset d out", "--export --models M --baskets b --dataset d out",
+                        conflicts, "Choose one of --dataset, --baskets or --topics"),
+                new Invalid("export --model M --topic M.T --basket b out", "--export --models M --topics M.T --baskets b out",
+                        conflicts, "Choose one of --dataset, --baskets or --topics"),
+                new Invalid("export out", "--export out", "An XTF path and --model are required", "no models given"),
+                new Invalid("update --model M in", "--update --models M in", "update and replace require --dataset",
+                        "Supported update requires --dataset, --importTid and --importBid"),
+                new Invalid("schemaimport", "--schemaimport", "An .ili path and --model are required", "no models given"),
+                new Invalid("import --model M --create-tid-col in", "--import --models M --createTidCol in",
+                        "--create-tid-col is only valid with schemaimport", "--createTidCol is unsupported with --import"),
+                new Invalid("import --model M --model M in", "--import --models M;M in",
+                        "Repeated model M", "Expected distinct non-empty list entries"),
+                new Invalid("import --model M --dataset", "--import --models M --dataset",
+                        "Missing value for --dataset", "Missing value for --dataset"));
+        for (var invalid : cases) {
+            var err = new StringWriter();
+            var out = new StringWriter();
+            String[] nativeArgs = invalid.nativeArgs().replaceFirst(" ", " --gpkg x ").split(" ");
+            if (nativeArgs.length == 1) nativeArgs = new String[]{nativeArgs[0], "--gpkg", "x"};
+            assertEquals(2, Main.run(nativeArgs, new PrintWriter(out), new PrintWriter(err), null, CancellationToken.none()));
+            assertEquals("", out.toString());
+            assertEquals(invalid.nativeError(), err.toString().lines().findFirst().orElseThrow());
+            assertTrue(err.toString().contains("Usage: interlis-db"));
+            var diagnostic = new StringWriter();
+            assertEquals(1, Ili2dbCli.run(Profile.ILI2GPKG, ("--dbfile x " + invalid.compatibleArgs()).split(" "),
+                    new PrintWriter(diagnostic), CancellationToken.none()));
+            assertEquals("Error: " + invalid.compatibleError(), diagnostic.toString().strip());
+        }
+    }
+
+    @Test void passwordsAreNotRetainedInRequest() throws Exception {
+        var request = Ili2dbCli.parse(Profile.ILI2PG, "--dbpwd", "secret", "--dbusr", "tester", "--dbdatabase", "gis",
+                "--dbschema", "main", "--validate", "--dataset", "d").resolve(CancellationToken.none());
+        assertFalse(request.arguments().contains("secret"));
+        assertFalse(request.toString().contains("secret"));
+        assertEquals("jdbc:postgresql://localhost:5432/gis", request.target().options().url());
+        assertEquals(Origin.STORED, request.modelOrigin());
+    }
+
+    @Test void logCannotTruncateTheDatabaseOrOutput() throws Exception {
+        Path file = Files.writeString(work.resolve("test.gpkg"), "database");
+        Path output = Files.writeString(work.resolve("out.xtf"), "output");
+        for (var log : List.of(file, output)) {
+            var err = new StringWriter();
+            assertEquals(1, Ili2dbCli.run(Profile.ILI2GPKG, new String[]{"--export", "--models", "M",
+                    "--dbfile", file.toString(), "--log", log.toString(), output.toString()},
+                    new PrintWriter(err), CancellationToken.none()));
+            assertTrue(err.toString().contains("Log must be separate"));
+            assertEquals("database", Files.readString(file));
+            assertEquals("output", Files.readString(output));
+        }
+    }
+
+    @Test void unsupportedArgumentsNeverOpenTargets() throws Exception {
+        var file = work.resolve("new.gpkg");
+        for (String bad : List.of("--unknown", "--dbhost", "--exportTid", "--importTid", "--sqlEnableNull=maybe")) {
+            var err = new StringWriter();
+            assertEquals(1, Ili2dbCli.run(Profile.ILI2GPKG, new String[]{"--schemaimport", "--dbfile", file.toString(),
+                    bad, "Model.ili"}, new PrintWriter(err), CancellationToken.none()));
+            assertFalse(Files.exists(file));
+            assertFalse(err.toString().isBlank());
+        }
+    }
+}

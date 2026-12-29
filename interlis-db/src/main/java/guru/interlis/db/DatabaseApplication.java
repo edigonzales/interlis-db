@@ -1,0 +1,172 @@
+package guru.interlis.db;
+
+import guru.interlis.db.BackendProfile.Access;
+import guru.interlis.db.DatabaseCommand.*;
+import guru.interlis.db.ImportSession.WriteMode;
+import guru.interlis.execution.CancellationToken;
+import guru.interlis.transfer.TransferWriter;
+import guru.interlis.xtf23.Xtf23Writer;
+import guru.interlis.xtf24.Xtf24Writer;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.List;
+
+import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
+import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
+
+/** Owns transaction completion and publication for one resolved command. */
+final class DatabaseApplication {
+    private final Request request;
+    private final String password;
+    private final CancellationToken cancellation;
+
+    DatabaseApplication(Request request, String password, CancellationToken cancellation) {
+        this.request = request;
+        this.password = password;
+        this.cancellation = cancellation;
+    }
+
+    void execute() throws IOException, SQLException {
+        cancellation.throwIfCancellationRequested();
+        switch (request.command()) {
+            case CreateSchema create -> createSchema(create, null);
+            case ImportWithSchema combined -> createSchema(combined.create(), combined.data());
+            case ExtendSchema extension -> transaction(Access.EXTEND, db -> appendModels(db, extension));
+            case ExportData export -> exportData(export);
+            case ValidateData validate -> transaction(Access.EXPORT, db -> query(db, validate.query(), null));
+            case DeleteDataset delete -> transaction(Access.DELETE, db -> {
+                var mapping = DbSchemaReader.read(db, request.models(), cancellation);
+                requireDataset(mapping, true);
+                DbDatasetWrite.deleteDataset(db, mapping, delete.dataset(), cancellation);
+            });
+            case ImportData data -> write(Access.IMPORT, data.dataset(), data.delivery(), WriteMode.IMPORT);
+            case UpdateBaskets data -> write(Access.UPDATE, data.dataset(), data.delivery(), WriteMode.UPDATE);
+            case ReplaceDataset data -> write(Access.REPLACE, data.dataset(), data.delivery(), WriteMode.REPLACE);
+        }
+    }
+
+    private void transaction(Access access, BackendProvider.Work action) throws IOException, SQLException {
+        var file = request.target().options().file();
+        if (file != null && !Files.isRegularFile(file)) throw new DbException("Expected an existing GeoPackage file");
+        try (var db = request.target().open(access, password)) {
+            action.run(db);
+            cancellation.throwIfCancellationRequested();
+            db.commit();
+        }
+    }
+
+    private void checkPath(Path path) throws IOException {
+        var file = request.target().options().file();
+        if (file != null && (path.equals(file) || (Files.exists(path) && Files.exists(file) && Files.isSameFile(path, file)))) {
+            throw new DbException("The XTF and GeoPackage paths must identify different files");
+        }
+    }
+
+    private void createSchema(CreateSchema create, ImportData initial) throws IOException, SQLException {
+        var options = create.schema();
+        var roots = create.srsModels().map(DbCrsPair.Models::names).orElse(request.models());
+        var sources = SchemaSources.read(roots, options.file(), options.modelFiles(), cancellation);
+        var target = request.target();
+        var plan = SchemaPlan.plan(sources, target.profile(), options.splitGeometries(), options.defaultEpsg(),
+                options.multiSrs(), create.srsModels(), new SqlNames(), create.inheritance(), create.transformations(),
+                create.strokeArcs(), create.enumOptions(), options.schemaOptions(), create.sqlNotNull(), cancellation);
+        if (initial != null) {
+            target.profile().validate(Access.IMPORT, plan.mapping(), false);
+            for (var file : initial.delivery().files()) checkPath(file.path());
+        }
+        target.create(plan, options.createGeometryIndexes(), password, cancellation, db -> {
+            if (initial != null) importData(db, initial.dataset(), initial.delivery(), WriteMode.IMPORT);
+        });
+    }
+
+    private void appendModels(Database db, ExtendSchema extension) throws IOException, SQLException {
+        var options = extension.schema();
+        db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
+        var settings = StoredLayout.readSettings(db, request.models());
+        if (!Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
+            throw new DbException("--add-models requires the standard T_Id primary key");
+        }
+        if (!settings.sqlEnableNull() && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS)) {
+            throw DbMapping.unsupported("extending strict schemas with active mandatory checks");
+        }
+        boolean smart = settings.inheritance() != DbInheritance.Profile.NEW_CLASS;
+        if ((smart && !settings.sqlEnableNull()) || settings.defaultEpsg() == 0
+                || (extension.explicitEpsg() && options.defaultEpsg() != settings.defaultEpsg())
+                || (extension.explicitLayout() && options.splitGeometries() != settings.splitGeometries())
+                || (options.multiSrs() && !settings.multiSrs())
+                || (options.createGeometryIndexes() && !settings.createGeometryIndexes())
+                || !settings.schemaOptions().containsAll(options.schemaOptions())) {
+            throw new DbException("Schema options conflict with the existing ili2db SETTINGS");
+        }
+        var sources = SchemaSources.read(request.models(), options.file(), options.modelFiles(), cancellation);
+        var delta = SchemaDelta.plan(db, request.models(), sources, settings, cancellation);
+        delta.apply(db, cancellation);
+    }
+
+    private void write(Access access, String dataset, Delivery delivery, WriteMode mode) throws IOException, SQLException {
+        for (var file : delivery.files()) checkPath(file.path());
+        transaction(access, db -> importData(db, dataset, delivery, mode));
+    }
+
+    private void importData(Database db, String dataset, Delivery delivery, WriteMode mode) throws IOException, SQLException {
+        var mapping = DbSchemaReader.read(db, request.models(), cancellation);
+        requireDataset(mapping, dataset != null);
+        if (request.profile() != Profile.NATIVE && delivery.importTid() && !mapping.storesTransferTids()) {
+            throw new DbException("TID import requires a T_Ili_Tid column");
+        }
+        DbTransfer.importData(db, mapping, dataset, delivery, mode, cancellation);
+    }
+
+    private static void requireDataset(DbMapping mapping, boolean requested) {
+        if (!mapping.hasBasketColumn() && requested) {
+            throw new DbException("Dataset operations require a schema created with --create-basket-col");
+        }
+    }
+
+    private void exportData(ExportData export) throws IOException, SQLException {
+        checkPath(export.file());
+        Path temporary = Files.createTempFile(export.file().getParent(), ".interlis-db-", ".xtf");
+        try {
+            transaction(Access.EXPORT, db -> query(db, export.query(), temporary));
+            cancellation.throwIfCancellationRequested();
+            Files.move(temporary, export.file(), ATOMIC_MOVE, REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    private void query(Database db, Query query, Path temporary) throws IOException, SQLException {
+        var models = request.modelOrigin() == Origin.STORED ? ModelSelection.stored(db, query) : request.models();
+        var mapping = DbSchemaReader.read(db, models, query.exportModels(), cancellation);
+        if (query.ids() == IdPolicy.TRANSFER && !mapping.storesTransferTids()) {
+            throw new DbException("TID export requires a T_Ili_Tid column");
+        }
+        requireDataset(mapping, !query.datasets().isEmpty());
+        if ((!query.baskets().isEmpty() || !query.topics().isEmpty()) && !mapping.hasBasketColumn()) {
+            throw new DbException("Basket or topic export requires a schema created with --create-basket-col");
+        }
+        if (temporary == null) {
+            emit(db, mapping, models, query, event -> { });
+            return;
+        }
+        try (var output = Files.newOutputStream(temporary);
+             TransferWriter writer = switch (mapping.version()) {
+                 case ILI23 -> Xtf23Writer.forIli2db(mapping.plan(), output);
+                 case ILI24 -> new Xtf24Writer(mapping.plan(), output);
+             }) {
+            emit(db, mapping, models, query, DbTransfer.output(writer, cancellation));
+        }
+    }
+
+    private void emit(Database db, DbMapping mapping, List<String> models, Query query, TransferReceiver sink)
+            throws SQLException {
+        try (var validation = new DbValidation(mapping, query.validate(), query.validate(),
+                !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation)) {
+            validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, query.ids())
+                    .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels()));
+        }
+    }
+}

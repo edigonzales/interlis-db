@@ -201,7 +201,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
                         && DbMapping.simpleLocalReference(mapping.plan(), reference)) {
                     continue;
                 }
-                boolean directGeometry = newClass && kind == SymbolKind.CLASS && fixedGeometry(mapping, column);
+                boolean directGeometry = kind == SymbolKind.CLASS && fixedGeometry(mapping, column);
                 if (!column.simpleScalar() && !directGeometry) {
                     throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
                 }

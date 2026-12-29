@@ -15,9 +15,8 @@ distributions.main {
     contents {
         from rootProject.file('LICENSE')
         into('licenses') {
-            from rootProject.file('packaging/licenses/ANTLR-LICENSE')
+            from rootProject.file('packaging/licenses')
             from rootProject.file('testdata/reference/unicode/17.0.0/UNICODE-LICENSE.txt')
-            from rootProject.file('packaging/licenses/ANTLR-BSD-3-Clause.txt')
         }
     }
 }
@@ -27,6 +26,8 @@ dependencies {
     implementation "guru.interlis:interlis-model:$interlisVersion"
     implementation "guru.interlis:interlis-transfer:$transferVersion"
     implementation "guru.interlis:interlis-xtf:$transferVersion"
+    implementation "guru.interlis:interlis-validation:$validatorVersion"
+    implementation "guru.interlis:interlis-validation-jts:$validatorVersion"
     implementation 'com.google.code.gson:gson:2.14.0'
     implementation 'org.xerial:sqlite-jdbc:3.53.2.0'
     runtimeOnly 'org.postgresql:postgresql:42.7.14'
@@ -128,4 +129,40 @@ testing.suites {
 
 publishing.publications.mavenJava {
     artifact(tasks.named('distZip')) { classifier = 'bin' }
+}
+
+// Preserve the archive layout expected by existing java -jar jobs.
+['ili2gpkg', 'ili2pg'].each { tool ->
+    def name = "${tool}-${ili2dbReferenceVersion}"
+    def launcher = tasks.register("${tool}Launcher", Jar) {
+        dependsOn tasks.jar, configurations.runtimeClasspath
+        archiveFileName = "${name}.jar"
+        destinationDirectory = layout.buildDirectory.dir('launchers')
+        def libraries = configurations.runtimeClasspath + files(tasks.jar)
+        inputs.files(libraries).withPathSensitivity(PathSensitivity.NAME_ONLY)
+        doFirst {
+            manifest.attributes('Main-Class': "guru.interlis.db.${tool.capitalize()}",
+                    'Implementation-Title': 'interlis-db', 'Implementation-Version': project.version,
+                    'Enable-Native-Access': 'ALL-UNNAMED',
+                    'Class-Path': libraries.files.collect { "libs/${it.name}" }.sort().join(' '))
+        }
+    }
+    def distribution = tasks.register("${tool}Zip", Zip) {
+        archiveFileName = "${name}.zip"
+        from launcher
+        into('libs') {
+            from tasks.jar
+            from configurations.runtimeClasspath
+        }
+        from rootProject.file('LICENSE')
+        into('licenses') {
+            from rootProject.file('packaging/licenses')
+            from rootProject.file('testdata/reference/unicode/17.0.0/UNICODE-LICENSE.txt')
+        }
+    }
+    tasks.assemble.dependsOn(distribution)
+    tasks.named('dbInteropTest') {
+        inputs.files(distribution).withPathSensitivity(PathSensitivity.NONE)
+        systemProperty 'ili2db.replacement.dir', layout.buildDirectory.dir('distributions').get().asFile.absolutePath
+    }
 }

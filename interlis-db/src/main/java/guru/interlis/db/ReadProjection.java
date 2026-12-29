@@ -28,16 +28,20 @@ final class ReadProjection {
     private final Database db;
     private final DbMapping mapping;
     private final String prefix;
+    private final DatabaseCommand.IdPolicy ids;
     private final Map<Table, Integer> tableWidths = new IdentityHashMap<>();
     private final Map<Column, Integer> widths = new IdentityHashMap<>();
 
-    private ReadProjection(Database db, DbMapping mapping, String prefix) {
+    private ReadProjection(Database db, DbMapping mapping, String prefix, DatabaseCommand.IdPolicy ids) {
+        this.ids = ids;
         this.db = db;
         this.mapping = mapping;
         this.prefix = prefix;
     }
 
-    static ReadProjection prepare(Database db, DbMapping mapping, CancellationToken token) throws SQLException {
+    static ReadProjection prepare(Database db, DbMapping mapping, CancellationToken token,
+                                  DatabaseCommand.IdPolicy ids) throws SQLException {
+        if (ids != DatabaseCommand.IdPolicy.NATIVE) return new ReadProjection(db, mapping, null, ids);
         var reserved = new HashSet<String>();
         var tables = new ArrayList<String>();
         if (mapping.hasBasketColumn()) tables.add(db.technicalTable(BASKET));
@@ -60,19 +64,25 @@ final class ReadProjection {
         }
         int index = 0;
         while (reserved.contains("dbid" + index + ".")) index++;
-        return new ReadProjection(db, mapping, "dbid" + index + ".");
+        return new ReadProjection(db, mapping, "dbid" + index + ".", ids);
     }
 
     String basket(TopicDescriptor topic) {
-        return prefix + "b." + topic.name().declared();
+        return (prefix == null ? "" : prefix + "b.") + topic.name().declared();
     }
 
     IdOrigin origin(String id) {
+        if (ids != DatabaseCommand.IdPolicy.NATIVE) return IdOrigin.SOURCE;
         return id != null && id.startsWith(prefix) ? IdOrigin.SYNTHETIC : IdOrigin.SOURCE;
     }
 
     String tid(Table table, String alias) {
         if (table.oidDomain().isPresent()) return tidExpression(table, alias);
+        if (prefix == null) {
+            String rowId = "CAST(" + alias + "." + db.rowId() + " AS text)";
+            return ids == DatabaseCommand.IdPolicy.TRANSFER && table.hasTidColumn()
+                    ? tidExpression(table, alias) : rowId;
+        }
         String name = java.util.HexFormat.of().formatHex(table.name().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         String generated = "'" + prefix + "o." + name + ".' || CAST(" + alias + "." + db.rowId() + " AS text)";
         return table.hasTidColumn() ? "COALESCE(NULLIF(" + tidExpression(table, alias) + ", ''), " + generated + ")"

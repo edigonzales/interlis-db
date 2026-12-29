@@ -2,7 +2,7 @@
 
 [Aufträge](operations.md) · [Refactoring-Plan](../development/refactoring-plan.md) · [Vertrag des Validators](https://github.com/edigonzales/interlis-validator/blob/9408da4853b2d49f452dc21642e4d945c0833426/docs/contracts/transfer-and-validation.md)
 
-**Die erste Integration braucht keine Änderung der Validator-API.** Für die dauerhafte Integration einer ereigniserzeugenden DB-Abfrage empfehle ich einen zusätzlichen, synchronen Eingang für Datensatzereignisse. Die Entscheidung betrifft hier das lokale Projekt `interlis-validator`, Modul `guru.interlis.validation`. Der Referenzprozess von ili2db bleibt unverändert.
+**Stand nach Etappe E.** [DbValidation](../../interlis-db/src/main/java/guru/interlis/db/DbValidation.java) verwendet die Datensatzsitzung des Validators. Die XTF-Seite arbeitet mit dem vorhandenen Reader. Die Datenbank liefert die gleichen Ereignisse über den additiven Eingang `DatasetValidationSession.readEvents`. Beide Varianten verwenden denselben Transferplan wie das Mapping. JDBC, Dateien, Abbruch und Transaktionsabschluss bleiben im DB-Modul.
 
 ## Was schon geht
 
@@ -10,13 +10,14 @@
 |---|---|---|
 | Lokale Regeln | [ValidationSession.accept](https://github.com/edigonzales/interlis-validator/blob/9408da4853b2d49f452dc21642e4d945c0833426/interlis-validation/src/main/java/guru/interlis/validation/ValidationSession.java#L103-L126) und `finish()` | Der Host liefert Ereignisse und bestätigt das Quellenende. |
 | Regeln über eine oder mehrere Lieferungen | [DatasetValidationSession.readInput](https://github.com/edigonzales/interlis-validator/blob/9408da4853b2d49f452dc21642e4d945c0833426/interlis-validation/src/main/java/guru/interlis/validation/DatasetValidationSession.java#L117-L183) je Quelle und `finish(token)` für den Lauf | Die Sitzung liest je einen `TransferReader` vollständig und kann Baskets filtern. |
+| Abfrage ohne XTF-Datei | `DatasetValidationSession.readEvents` mit neutraler Ereignisquelle | Die DB-Abfrage liefert synchron einen vollständigen Transfer pro Eingang. |
 | Ein zweiter Verbraucher derselben Ereignisse | [TransferReader.observeEvents](https://github.com/edigonzales/interlis-transfer/blob/71c81e68fe74990355b7e4fca85c606ef09eb9dc/interlis-transfer/src/main/java/guru/interlis/transfer/TransferReader.java#L68-L133) | Ein synchroner Beobachter erhält jedes vom Reader akzeptierte Ereignis einschliesslich `EndTransfer`. |
 
 Die lokale Prüfung allein deckt beispielsweise keine Eindeutigkeit über zwei Dateien ab. Der Dataset-Validator hat heute intern eine Ereignisverarbeitung. Er verwaltet zusätzlich Input-ID, Eingaberolle, Namensräume, Kodierung, Auswahl und einen eigenen Speicher. Seine private Methode `accept` öffentlich zu machen würde diese Invarianten umgehen.
 
-## Erste Integration mit der bestehenden API
+## Import mit dem bestehenden Reader
 
-Seit Etappe D ruft im nativen Import allein [DbTransfer](../../interlis-db/src/main/java/guru/interlis/db/DbTransfer.java) die Methode `readNext` auf. [ImportSession.InputSession](../../interlis-db/src/main/java/guru/interlis/db/ImportSession.java) empfängt die Ereignisse einer Datei über `accept`. Erst nach dem leeren Leseergebnis bestätigt der Host mit `endOfInput()` das Quellenende. Für die geplante Validierung kann die Datensatzsitzung die Leseschleife übernehmen. [DbEventSource](../../interlis-db/src/main/java/guru/interlis/db/DbEventSource.java) liefert die ausgewählten DB-Ereignisse bereits unabhängig vom Writer. Die Validator-Anbindung bleibt offen.
+[DbTransfer](../../interlis-db/src/main/java/guru/interlis/db/DbTransfer.java) öffnet die Dateien in Argumentreihenfolge. Pro Datei erhält die Datensatzsitzung eine neue Input-ID. [ImportSession.InputSession](../../interlis-db/src/main/java/guru/interlis/db/ImportSession.java) empfängt jedes geprüfte SDK-Ereignis über den synchronen Beobachter des Readers. Dieselbe Basketwahl gilt für beide Verbraucher. Fehler aus JDBC werden bis zum Austritt aus der Leseschleife mit Ursache weitergereicht.
 
 ```mermaid
 sequenceDiagram
@@ -44,71 +45,25 @@ sequenceDiagram
     H->>H: Commit nur bei Erfolg
 ```
 
-Das folgende Bindeglied verwendet ausschliesslich vorhandene öffentliche SDK-Typen. `importer` ist der **vorgeschlagene** Empfänger im DB-Modul. Die Sitzung, Reader, Streams und Transaktion bleiben beim Aufrufer.
+Der Beobachter erhält den unveränderten Transferwert. Mit Rundung erzeugt `ValidationPlan.roundNumbers` die numerische Sicht des aktuellen Baskets für den Schreibpfad. So verwendet auch ein Import mit `--disableValidation` die Modellgenauigkeit, ausser `--disableRounding` wurde gewählt. Die native CLI speichert weiter nach ihren eigenen Regeln.
 
-```java
-final class ValidationBridge {
-    static void readPrimary(DatasetValidationSession run, InputDescriptor input,
-                            TransferReader reader,
-                            Predicate<TransferEvent.StartBasket> include,
-                            BiConsumer<TransferEvent, CancellationToken> importer,
-                            CancellationToken token) {
-        if (input.role() != InputRole.PRIMARY)
-            throw new IllegalArgumentException("Expected primary input");
-        reader.observeEvents(importer);
-        run.readInput(input, reader, include, token);
-    }
-}
-```
+## Vergleich der DB-Eingänge
 
-- Der Beobachter wird **vor** dem Filter der Datensatzsitzung aufgerufen. Der Importempfänger muss die identische, zustandsfreie Auswahl beim Basketstart selbst anwenden. Beim Auslassen bis zum passenden Basketende weiterlesen. Ein reiner Referenzinput erhält keinen schreibenden Beobachter.
-- `EndTransfer` löst keinen Commit aus. Erst nach Rückkehr von `readInput` ist das leere Ergebnis bestätigt. Danach dürfen Dateiressourcen freigegeben werden. Bei Ausnahme oder Abbruch sind die Sitzung und der Auftrag zu verwerfen. Ein SQL-Fehler im `BiConsumer` braucht eine interne Laufzeitausnahme mit erhaltener Ursache, die der Host wieder als DB-Fehler einordnet.
-- Der Schreibpfad sieht die ursprünglichen Werte **vor** der fachlichen Prüfung. Der Host muss die Speicherregeln einschliesslich Rundung selbst anwenden. Wenn die Referenz für einen Auftrag eine vollständige Fehlerliste verlangt, kann eine frühe SQL-Ablehnung zu wenig Diagnostik liefern. Dann zunächst die unveränderte, erneut lesbare Lieferung validieren und danach importieren. Die Abnahme entscheidet dies je Operation.
-- Für Export und `--validate` kann ein `DbEventReader extends TransferReader` Daten aus derselben konsistenten DB-Sicht liefern. Beim Export schreibt ein Beobachter die temporäre Datei. `--validate` hat keinen Writer. Der heutige Export ruft den Writer aktiv auf. Die Wahl zwischen einem fortsetzbaren Cursor und dem nachfolgenden API-Vorschlag fällt vor einer umfassenden Umstellung dieser Schleife.
+[ValidationStorageTest](../../interlis-db/src/dbTest/java/guru/interlis/db/ValidationStorageTest.java) liest auf derselben Verbindung denselben Bestand mit einer Bereichsverletzung zweimal. Ein Testcursor über die gesammelten Ereignisse liefert den Bericht über `readInput`. Danach treibt [DbEventSource](../../interlis-db/src/main/java/guru/interlis/db/DbEventSource.java) den Validator direkt an. Verglichen wird der ganze Bericht einschliesslich Diagnosen, Reihenfolge, Zählern und Prüfumfang.
 
-### Praktische Gegenprobe
+Der Testcursor materialisiert die Auswahl. Für einen fortsetzbaren JDBC-Cursor müssten die verschachtelten Abfragen für Objekte, Vererbung, Strukturen und Sammlungen nach jedem Ereignis wiederaufgenommen werden. Im Produkt bleibt dagegen der synchrone Aufrufstapel erhalten. Diese Entscheidung begrenzt den zusätzlichen Speicher für Ereignisse. Der Validierungsspeicher für Identitäten, Regeln und Geometrien wächst mit dem Datenumfang.
 
-Am 29. Dezember 2026 liefen ausserhalb des Produktionscodes zwei kleine FULL-Dateien je Fall mit INTERLIS 2.3 und 2.4. Das Modell enthielt `Item.code` als `MANDATORY TEXT*3` mit `UNIQUE code`. Der Test las den Transferplan aus dem frisch angelegten GeoPackage über `DbSchemaReader`, erstellte daraus einen DATASET-Prüfplan und verwendete `DatasetOptions.defaults()` und `InMemoryValidationStorage`. Der Beobachter schrieb pro Objekt dessen TID per JDBC in eine separate Tabelle ohne UNIQUE-Constraint. Die beiden Eingaben hatten unterschiedliche BIDs, TIDs und Input-IDs. Nur ein erfolgreicher Bericht durfte die Transaktion bestätigen.
+`readEvents` erhält den Input-Deskriptor, den Quellplan, die Basketwahl, den Produzenten und ein Abbruchsignal. Der Produzent liefert einen neutralen Transfer ohne XTF-Kodierung und Alias-Namensräume. Der SDK-Typ `TransferWriter` prüft die Sequenz vor dem Filter. Bei der Rückkehr müssen EndTransfer und der erfolgreiche Abschluss des Produzenten vorliegen. Ein Cursorfehler nach EndTransfer verhindert den Checkpoint. Das SDK hält keine DB-Ressourcen und kennt keine Transaktionen.
 
-| Zwei Dateien pro Auftrag | Beobachtete Ereignisse | Bereits ausgeführte Inserts | Dauerhaft zusätzliche Zeilen |
-|---|---:|---:|---:|
-| Codes A und B | 10 | 2 | 2 |
-| Codes A und A | 10 | 2 | 0 |
-| Zweite Datei mit zusätzlichem XML-Element nach Dokumentende | 9 | 2 | 0 |
-| Ausnahme des Beobachters nach dem zweiten INSERT | 8 | 2 | 0 |
-
-In beiden Sprachversionen meldete `findings()` im Duplikatfall vor dem Abschluss null Fehler, `finish(token)` danach genau einen. Nach jedem Fehler waren die zwei zuvor bestätigten Zeilen über eine neue Verbindung sichtbar. Das belegt das Zusammenspiel von Reader, Validator und JDBC-Abschluss. Die Gegenprobe ersetzte den eigentlichen Objektmapper durch einen kleinen Empfänger. Der reguläre DB-Import ist damit noch nicht an den Validator angebunden.
-
-## Empfohlene Erweiterung für einen vom Host gesteuerten Lauf
-
-Wenn die Datenbank Ereignisse erzeugt, ist der Host der natürliche Aufrufer. Er soll die nächste Zeile erst nach der synchronen Verarbeitung des vorigen Ereignisses anfordern. Für diesen Fall würde ich im Projekt `interlis-validator` einen kleinen, additiven Vertrag neben `readInput` entwerfen. So kann der DB-Export seine heutige Ausgaberichtung behalten.
-
-```text
-DatasetValidationSession.beginInput(descriptor, sourcePlan, include, token)
-    -> DatasetInput
-
-DatasetInput.start(header, namespaces, encoding, token)
-DatasetInput.accept(event, token)
-DatasetInput.endOfInput(token)
-DatasetInput.close()
-
-DatasetValidationSession.finish(token)
-    -> ValidationReport
-```
-
-- Nur ein aktiver Eingang je Sitzung. `beginInput` prüft Input-ID und dieselbe `CompiledSchema`-Instanz. `start` nimmt genau ein `StartTransfer` samt verfügbaren Namensräumen und optionaler XTF-Kodierung entgegen. Diese Angaben sind bei manchen Readern erst nach dem Header bekannt.
-- `accept` übernimmt Basketstart, Objekte, Basketende und `EndTransfer` in der Protokollreihenfolge. Ein anderer Header und Ereignisse nach `EndTransfer` sind Fehler. Der Adapter muss die neutralen Sequenzregeln gewährleisten, auch für ausgefilterte Baskets. Für direkt erzeugte Ereignisse die bestehende Sequenzprüfung des Transferkerns nutzbar machen, falls nötig über eine kleine geprüfte SDK-Erweiterung. Die private Sequenzlogik nicht in drei Projekten kopieren.
-- `endOfInput` bestätigt nach `EndTransfer` das tatsächliche Quellenende. Bei einer DB-Abfrage bedeutet das, dass alle abhängigen Cursor vollständig verarbeitet wurden. Erst dann Input abschliessen, Speicher-Checkpoint setzen und den nächsten Eingang zulassen. Vorzeitiges Close, Fehler oder Abbruch machen den Lauf unvollständig und verhindern `finish`. Nach erfolgreichem Abschluss gibt `close` nur noch Ressourcen frei.
-- `readInput` bleibt verfügbar und delegiert nach der Umstellung an dieselbe interne Zustandsmaschine. Identische Eingaben müssen über beide Varianten dieselben Diagnosen samt Quelle und Reihenfolge, Zähler, Prüfumfang und Ergebnisse liefern. Tests auch mit Filter, Referenzeingaben, falscher Revision, abgebrochenem zweitem Eingang und zu frühem Abschluss.
-- Das SDK erhält keinen JDBC-Typ und keinen Commit-Hook. Der DB-Host entscheidet über den SQL-Abschluss. Eine reaktive Laufzeit oder eine unbeschränkte Ereigniswarteschlange ist dafür unnötig.
-
-**Entscheidungspunkt.** Für einen ersten Import genügt der vorhandene Reader. Für den SQL-getriebenen Export und eine DB-Validierung zuerst denselben realen Fall als Cursor und als Ereigniseingang vergleichen. Wenn der Cursor nur mit umfangreichem manuellem Zustandsautomaten oder Zwischenmaterialisierung möglich ist, den additiven Eingang vorziehen. Eine Variante produktiv pflegen.
+Beim Export schreibt derselbe Empfänger in die temporäre XTF-Datei. `--validate` hat keinen Writer. In beiden Fällen läuft die DB-Abfrage in einer konsistenten Lesetransaktion. Eine fehlerhafte oder unvollständige Prüfung verhindert die Veröffentlichung.
 
 ## Was validiert wird
 
 Der technische Ereignisstrom und der fachliche Prüfumfang sind getrennte Entscheidungen. `InputRole.PRIMARY` liefert zu prüfende Objekte. `REFERENCE` liefert unterstützende Daten. `DatasetScope.PARTIAL_DATASET` hält Schlussfolgerungen über fehlende Daten offen. `SUPPLIED_DATASET` setzt einen entsprechend abgegrenzten vollständigen Lieferumfang voraus. `PASSED_CHECKED_SCOPE` belegt nur die tatsächlich geprüften Regeln.
 
-| Operation | Vor der Freischaltung mit der Referenz zu klären |
+Der Kompatibilitätsstarter verwendet `InMemoryValidationStorage` und die JTS-Geometrieengine. Basket- und Topicfilter markieren eine Teilauswahl. Offene Regeln, fehlende Laufzeitvoraussetzungen und Verstösse verhindern den Erfolg. Der Import prüft die Lieferung gemeinsam über alle Dateien. Die fachliche Prüfung schliesst keine fremden Bestände als Referenzinput ein.
+
+| Operation | Offene Fragen für weitere Austauschfälle |
 |---|---|
 | Import mehrerer Dateien | Eine Sitzung mit getrennten Input-IDs. Externe Ziele in Folgeeingaben und im Bestand. DB-seitige Prüfung der gemeinsam exportierbaren BIDs und TIDs bleibt erforderlich. |
 | Selektives Update oder Replace | Eingabeprüfung und Prüfung des resultierenden Bestands unterscheiden. Gelöschte Zwischenstände dürfen keine Ziele liefern. Wenn der Endbestand geprüft werden muss, diesen in derselben unbestätigten Transaktion neu lesen. Keine zweite Verbindung mit veralteter Sicht. |
