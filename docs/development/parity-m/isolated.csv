@@ -1,0 +1,13 @@
+Backend,Profil,ILI,Ref,Ref2,DB,Referenzvariation,Unterschiede,RefAusRef,DBAusRef,RefAusDB,DBAusDB
+ili2pg,Standard,test/data/Rounder/Rounding23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Rounder/Rounding23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Rounder/Rounding24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Rounder/Rounding24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/SRSVerification/ModelA.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/SRSVerification/ModelA.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Rounder/Rounding23.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Rounder/Rounding23.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Rounder/Rounding24.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Rounder/Rounding24.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/SRSVerification/ModelA.ili,OK,OK,OK,gleich,indexes|primary order,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/SRSVerification/ModelA.ili,OK,OK,OK,gleich,indexes|primary order,OK,OK,OK,OK

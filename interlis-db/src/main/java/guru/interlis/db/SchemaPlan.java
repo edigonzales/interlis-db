@@ -482,8 +482,10 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                         break;
                     }
                 }
-            } else if (mapping.tables().indexOf(parent) < mapping.tables().indexOf(child)) {
-                position = -1; // The child table does not yet have its technical columns.
+            } else if (parent.object().model().equals(child.object().model())
+                    && mapping.tables().indexOf(parent) < mapping.tables().indexOf(child)) {
+                // Imported structures already have their columns when the importing model is visited.
+                position = -1;
             }
             positions.computeIfAbsent(position, unused -> new ArrayList<>()).add(owner.ownerColumn());
         }

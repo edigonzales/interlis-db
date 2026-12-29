@@ -8,6 +8,7 @@ import guru.interlis.transfer.TransferWriter;
 import guru.interlis.xtf23.Xtf23Writer;
 import guru.interlis.xtf24.Xtf24Writer;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -212,7 +213,7 @@ final class DatabaseApplication {
             emit(db, mapping, models, query, event -> { });
             return;
         }
-        try (var output = Files.newOutputStream(temporary);
+        try (var output = new BufferedOutputStream(Files.newOutputStream(temporary));
              TransferWriter writer = switch (mapping.version()) {
                  case ILI23 -> Xtf23Writer.forIli2db(mapping.plan(), output);
                  case ILI24 -> new Xtf24Writer(mapping.plan(), output);

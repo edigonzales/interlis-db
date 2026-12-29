@@ -1,6 +1,6 @@
 # Optionsnachweis für die Starter 5.5.2
 
-Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db-5.5.2.md). Hier gelten die [kompatiblen Starter](compatibility.md) für INTERLIS 2.3 und 2.4. DuckDB hat einen eigenen Umfang.
+Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db-5.5.2.md). Hier gelten die [kompatiblen Starter](compatibility.md) für INTERLIS 2.3 und 2.4. Der [Vergleich vollständiger Aufträge](../development/parity-m/README.md) zeigt die getesteten Kombinationen und Laufzeitvoraussetzungen. DuckDB hat einen eigenen Umfang.
 
 **97 Namen sind in mindestens einem Profil verwendbar, 23 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 88 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 95 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus. Bei den beiden Sequenzgrenzen gilt die Ausnahme nur für GeoPackage.
 

@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
@@ -22,11 +23,17 @@ import static org.junit.jupiter.api.Assertions.*;
 final class SchemaReplayTest {
     private final boolean crossExport = Boolean.parseBoolean(System.getenv("ILI2DB_CROSS_EXPORT"));
     private final Path work = Path.of(System.getenv("ILI2DB_SCHEMA_REPLAY"));
-    private final PostgisTestServer server = new PostgisTestServer();
+    // A concurrent DROP SCHEMA can invalidate another worker's PostGIS geometry_columns scan.
+    private final ConcurrentLinkedQueue<PostgisTestServer> servers = new ConcurrentLinkedQueue<>();
+    private final ThreadLocal<PostgisTestServer> server = ThreadLocal.withInitial(() -> {
+        var instance = new PostgisTestServer();
+        servers.add(instance);
+        return instance;
+    });
 
     @Test void measure() throws Exception {
         var inputs = Files.readAllLines(work.resolve("jobs.tsv"));
-        try (server; var pool = Executors.newFixedThreadPool(Integer.parseInt(System.getenv("ILI2DB_WORKERS")));
+        try (var pool = Executors.newFixedThreadPool(Integer.parseInt(System.getenv("ILI2DB_WORKERS")));
              var output = Files.newBufferedWriter(work.resolve("comparison.csv"))) {
             boolean transfers = Boolean.parseBoolean(System.getenv("ILI2DB_TRANSFER"));
             if (transfers) output.write("Backend,Profil,XTF,Creator,Writer,Schema,Import,Ref,DB\n");
@@ -45,7 +52,7 @@ final class SchemaReplayTest {
                         var job = input.split("\\t");
                         if (!transfers) return compare(index, backend, name, job);
                         var directory = Files.createDirectory(work.resolve("case" + index));
-                        var db = new TestDatabase(directory, backend.equals("ili2pg") ? server.container() : null, "case" + index);
+                        var db = new TestDatabase(directory, backend.equals("ili2pg") ? server.get().container() : null, "case" + index);
                         return new TransferReplay(directory, db, work.resolve(backend), name, job[2]).measure(job);
                     });
                 }
@@ -55,12 +62,14 @@ final class SchemaReplayTest {
                 output.write(future.get());
                 output.flush();
             }
+        } finally {
+            servers.forEach(PostgisTestServer::close);
         }
     }
 
     private String compare(int index, String backend, String name, String[] job) throws Exception {
         var directory = Files.createDirectory(work.resolve("case" + index));
-        var pg = backend.equals("ili2pg") ? server.container() : null;
+        var pg = backend.equals("ili2pg") ? server.get().container() : null;
         var db = new TestDatabase(directory, pg, "case" + index);
         var results = new ArrayList<DbSchemaCatalog>();
         var exports = new ArrayList<String>();

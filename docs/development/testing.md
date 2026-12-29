@@ -23,6 +23,8 @@ Der [Schemavergleich aus Etappe G](parity-g/README.md) prüft beide installierte
 
 [Etappe L](parity-l/README.md) bindet den Optionsnachweis an den Parser und prüft Konfigurationsdateien, Proxy, Repository, Prüfregeln und Protokolle mit installierten Distributionen.
 
+[Etappe M](parity-m/README.md) prüft den Wechsel am festen Installationspfad. Der separate Lauf mit `ILI2DB_JOB_REPORT` erzeugt pro Datenbank und Mapping-Profil einen Bericht mit Werkzeugfolge, Exitcodes, Laufzeiten und Spitzenspeicher für den grossen Transfer.
+
 ## Aufbau der Datenbanktests
 
 Die Testquellen liegen unter `interlis-db/src/`.

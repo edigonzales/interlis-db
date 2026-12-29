@@ -1,6 +1,8 @@
 # Kompatible Starter für ili2gpkg, ili2pg und ili2duckdb 5.5.2
 
-**Für die unten beschriebenen XTF-Jobs kann die entpackte Distribution ausgetauscht werden.** Die drei ZIPs enthalten interlis-db und nennen die Implementierung bei `--version`. Die Namen der Archive und der ausführbaren JARs entsprechen der Referenz. Der Versionsbestandteil 5.5.2 bezeichnet das Aufrufprofil. Der [Optionsnachweis](ili2db-process.md) und die [Korpusmessung](../development/parity-f/README.md) zeigen die Grenzen.
+**Für die unten beschriebenen XTF-Jobs kann die entpackte Distribution ausgetauscht werden.** Die drei ZIPs enthalten interlis-db und nennen die Implementierung bei `--version`. Die Namen der Archive und der ausführbaren JARs entsprechen der Referenz. Der Versionsbestandteil 5.5.2 bezeichnet das Aufrufprofil. Der [Optionsnachweis](ili2db-process.md) und die [Auftragsprüfung mit Rückwechsel](../development/parity-m/README.md) zeigen die Grenzen.
+
+**Vor dem Austausch** die Java-Version im ausführenden Job prüfen. Die Referenz startet auch unter Java 17 und 21. Die Ersatzstarter benötigen Java 25. Das gesamte entpackte Verzeichnis einschliesslich `libs` austauschen und die bisherige Installation für den Rückwechsel behalten.
 
 ## Bauen und starten
 
