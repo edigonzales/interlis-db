@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Set;
 
 import static guru.interlis.db.DbTestSupport.assertCliFailure;
@@ -18,6 +19,7 @@ import static guru.interlis.db.DbTestSupport.assertSchemaWithIdentityColumns;
 import static guru.interlis.db.DbTestSupport.catalogKeys;
 import static guru.interlis.db.DbTestSupport.scalar;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class MultiFileImportStorageTest {
     private static final PostgisTestServer POSTGIS = new PostgisTestServer();
@@ -41,6 +43,71 @@ final class MultiFileImportStorageTest {
                 "The XTF and GeoPackage paths must identify different files", first.toString());
         try (var sql = db.connect()) {
             assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_dataset")));
+        }
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
+    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    void bidAndTidShareTheFinalDatasetNamespace(Backend backend, int version) throws Exception {
+        Target db = POSTGIS.target(work.resolve("ids.gpkg"), backend);
+        var f = new MultiFileImportFixtures(work, version);
+        assertSchemaWithIdentityColumns(db, f.model, f.source, "--create-import-tabs");
+        var control = f.delivery("control", f.basket("control", f.place("left", "Preserve")));
+        assertCliSuccess(db, "import", f.model, "control", control);
+        var before = MultiFileImportFixtures.snapshot(db);
+        var left = f.delivery("left", f.basket("left", f.place("shared", "First")));
+        var right = f.delivery("right", f.basket("shared", f.place("other", "Second")));
+        String collision = "BID/TID collision: shared";
+        assertCliFailure(db, "import", f.model, "batch", left, collision, right.toString());
+        assertEquals(before, MultiFileImportFixtures.snapshot(db));
+        assertCliFailure(db, "import", f.model, "batch", right, collision, left.toString());
+        assertEquals(before, MultiFileImportFixtures.snapshot(db));
+
+        assertCliSuccess(db, "import", f.model, "batch", right, "--basket", "left", left.toString());
+        assertCliSuccess(db, "export", f.model, "batch", work.resolve("filtered.xtf"));
+        var filtered = MultiFileImportFixtures.snapshot(db);
+        assertCliFailure(db, "update", f.model, "batch", right, collision);
+        assertEquals(filtered, MultiFileImportFixtures.snapshot(db));
+        var finalLeft = f.delivery("final", f.basket("left", f.place("final", "Retained")));
+        // The CLI helper appends its Path argument after all options, so finalLeft is read last.
+        assertCliSuccess(db, "update", f.model, "batch", finalLeft, left.toString(), right.toString());
+        assertCliSuccess(db, "export", f.model, "batch", work.resolve("updated.xtf"));
+        assertCliSuccess(db, "export", f.model, "control", work.resolve("control.xtf"));
+        var after = MultiFileImportFixtures.snapshot(db);
+        before.forEach((table, rows) -> assertTrue(after.get(table).containsAll(rows), table));
+        try (var sql = db.connect()) {
+            assertEquals(Set.of("left", "other", "final"), catalogKeys(sql, "SELECT t_ili_tid FROM " + db.table("place")));
+        }
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
+    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    void canonicalUuidTidCollidesWithBasketAcrossAndWithinFiles(Backend backend, int version) throws Exception {
+        Target db = POSTGIS.target(work.resolve("uuid.gpkg"), backend);
+        var f = new ProfileFixtures(work, version);
+        String model = "UuidCollision" + version;
+        var source = f.source(model, "CLASS Item = OID AS INTERLIS.UUIDOID; END Item;");
+        assertSchemaWithIdentityColumns(db, model, source);
+        String uuid = ObjectIdFixtures.REFERENCE_ID;
+        String bid = uuid.toLowerCase(Locale.ROOT);
+        String item = f.object(model, "Item", uuid, "");
+        var object = f.data(model, "object", item);
+        var basket = Files.writeString(work.resolve("basket.xtf"),
+                DbTestSupport.referenceDatasetFixture(model, version, bid, ""));
+        var combined = Files.writeString(work.resolve("combined.xtf"),
+                DbTestSupport.referenceDatasetFixture(model, version, bid, item));
+        assertCliFailure(db, "import", model, "batch", basket, "BID/TID collision", object.toString());
+        assertCliFailure(db, "import", model, "batch", object, "BID/TID collision", basket.toString());
+        assertCliFailure(db, "import", model, "batch", combined, "BID/TID collision");
+        try (var sql = db.connect()) {
+            assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_dataset")));
+        }
+        assertCliSuccess(db, "import", model, "batch", object);
+        assertCliFailure(db, "replace", model, "batch", combined, "BID/TID collision");
+        assertCliFailure(db, "update", model, "batch", basket, "BID/TID collision");
+        assertCliSuccess(db, "export", model, "batch", work.resolve("preserved.xtf"));
+        try (var sql = db.connect()) {
+            assertEquals(bid, scalar(sql, "SELECT t_ili_tid FROM " + db.table("item")));
         }
     }
 

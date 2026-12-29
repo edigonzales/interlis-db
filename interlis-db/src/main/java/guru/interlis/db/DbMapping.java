@@ -54,6 +54,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -388,6 +389,8 @@ final class DbMapping {
     private final Map<String, ObjectStorage> byDiscriminator;
     private final Map<SymbolRef, ObjectStorage> storage;
     private final Map<SymbolRef, List<Table>> referenceTables;
+    // Each physical occurrence belongs to this mapping. Avoid hashing the whole transfer slot per row.
+    private final Map<Column, ReferenceBinding> referenceBindings = new IdentityHashMap<>();
     private final Map<Table, List<Table>> hierarchies;
     private final Map<SymbolRef, Map<SymbolRef, SymbolRef>> extendedFields;
     private final Map<SymbolRef, Map<String, String>> extendedEnumLabels;
@@ -434,10 +437,13 @@ final class DbMapping {
             paths.put(alias.object().symbol(), new ObjectStorage(alias.object(), alias.discriminator(), owner.rows()));
         }
         storage = Map.copyOf(paths);
-        referenceTables = this.tables.stream().flatMap(table -> Stream.concat(table.columnBindings(),
+        var referenceColumns = this.tables.stream().flatMap(table -> Stream.concat(table.columnBindings(),
                         table.directCollections().stream().flatMap(collection -> collection.columns().stream())))
-                .filter(column -> column.kind() == Kind.REFERENCE)
-                .collect(Collectors.groupingBy(column -> column.target().orElseThrow(),
+                .filter(column -> column.kind() == Kind.REFERENCE).toList();
+        for (var column : referenceColumns) {
+            referenceBindings.put(column, new ReferenceBinding(column, version, referenceRoot(column).hasDiscriminator()));
+        }
+        referenceTables = referenceColumns.stream().collect(Collectors.groupingBy(column -> column.target().orElseThrow(),
                         Collectors.mapping(column -> table(column.targetRelation()), Collectors.collectingAndThen(
                                 Collectors.toCollection(java.util.LinkedHashSet::new), List::copyOf))));
         byDiscriminator = storage.values().stream().collect(Collectors.toUnmodifiableMap(
@@ -664,6 +670,12 @@ final class DbMapping {
     }
     List<Table> tableChain(SymbolRef type) { return storage(type).rows(); }
     Table rootTable(SymbolRef type) { return storage(type).root(); }
+
+    ReferenceBinding referenceBinding(Column column) {
+        var binding = referenceBindings.get(column);
+        if (binding == null) throw new IllegalArgumentException("Unknown numeric reference " + column.name());
+        return binding;
+    }
 
     Table referenceRoot(Column column) { return rootTable(column.targetRelation()); }
 

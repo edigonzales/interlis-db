@@ -40,14 +40,19 @@ Basket-Ersatz und stabile IDs. Der eigene DB-Test prüft den Rollback bei
 einer Referenz aus einem ausgelassenen Basket.
 `--tests '*MultiFileImportInteropTest'` prüft den Werkzeugwechsel mit mehreren
 XTF-Dateien, dateiübergreifende `EXTERNAL`-Referenzen und die Importstatistik.
-`MultiFileImportStorageTest` prüft unter anderem Rollback bei Fehlern in
-einer späteren Datei.
+`MultiFileImportStorageTest` prüft den Rollback bei Fehlern in einer späteren
+Datei sowie BID/TID-Kollisionen in beiden Reihenfolgen, mit UUID, Filter und
+wiederholter BID. `Smart1ForwardInteropTest` legt das Schema mit den
+ili2db-Standardoptionen an. Die Referenz importiert Links vor ihren Zielen,
+der native Import liest die umgekehrte Reihenfolge. Beide Exporte werden
+über die tatsächlichen Zielklassen verglichen.
 `--tests '*MultiFileMutationInteropTest.*Update*'` prüft den Werkzeugwechsel
 nach einem gefilterten Mehrdatei-Update. `MultiFileMutationStorageTest` prüft
 den Rollback bei fehlerhaftem XML in einer späteren Datei.
 `--tests '*MultiFileMutationInteropTest.*Replace*'` prüft den Werkzeugwechsel
-nach einem Mehrdatei-Ersatz. Die eigenen DB-Fälle prüfen doppelte Kennungen
-und den Erhalt des bisherigen Bestands bei Fehlern.
+nach einem Mehrdatei-Ersatz. Bei einer oder mehreren Dateien ohne jeden
+Basket leert ili2db den Datensatz. Der native Aufruf muss den Bestand samt
+IDs und Statistik erhalten. Eine leere letzte Datei nach einem Basket ist zulässig.
 `--tests '*MultiFileMutationInteropTest.*RepeatedBasket*'` prüft dieselbe
 BID über mehrere Update-Dateien. Die eigenen DB-Fälle prüfen den Rollback
 bei Referenzen auf verworfene Zwischenobjekte.

@@ -1,0 +1,99 @@
+# Aufruf, Kompatibilität und Transaktionsgrenzen
+
+[Zielarchitektur](../architecture.md) · [Optionsmatrix](../usage/ili2db-5.5.2.md) · [Validator und Streaming](validation.md) · [Umsetzung](../development/refactoring-plan.md)
+
+## Was Drop-in bedeutet
+
+Die erste Referenz sind die CLI-Distributionen ili2gpkg und ili2pg [5.5.2](https://github.com/claeis/ili2db/tree/4607cc3a1171ed8a885ed83076c197a12559b41f). Ein bestehender Job tauscht die Distribution aus. Der Name des aufgerufenen Starters, die Argumente, ihre Reihenfolge, Arbeitsverzeichnis, Umgebung, Verbindungsangaben und Eingabedateien bleiben gleich. Auch der nachfolgende Job muss mit Ergebnisdaten, Fehlersignalen und Metadaten weiterarbeiten können. Die aktuelle native CLI bleibt ein eigener Zugang.
+
+Ein ausführbares JAR braucht eine `Main-Class` und auflösbare Abhängigkeiten. Vorgesehen sind zwei dünne JAR-Starter mit eigener Manifest-Einstiegsklasse und relativen Bibliothekspfaden im jeweiligen Auslieferungsverzeichnis. Beide rufen dieselbe DB-Anwendung mit festem Aufrufprofil auf. `java -jar` muss in der entpackten Distribution auf dem Klassenpfad funktionieren. Der bestehende modulare Start bleibt separat getestet. Treibererkennung, Ressourcen, Lizenzdateien und die benötigte Java-Version gehören zum Installationstest. Das Austauschen eines Skripts durch einen Aufruf mit zusätzlichen JVM-Optionen wäre eine Abweichung. Ein als Referenzname verpacktes Kompatibilitäts-JAR muss seine tatsächliche Implementierung in den Produktinformationen erkennbar machen.
+
+Der Projektauftrag umfasst zunächst INTERLIS 2.3 und 2.4, XTF und die beiden heutigen Datenbanken. Ein Austausch der Java-Pakete `ch.ehi.ili2db`, GUI, ITF, GML und weitere Referenzprodukte benötigen eigene Abnahmekriterien. Der Zuschnitt erklärt die Reihenfolge der Arbeit. Offene Punkte bleiben im Paritätsvergleich sichtbar.
+
+## Vom Argument zum Auftrag
+
+[Main.Options](../../interlis-db/src/main/java/guru/interlis/db/Main.java#L251-L273) enthält heute Angaben für sechs verschiedene Befehle. Die native und die kompatible Syntax erhalten eigene Parser. Der DB-Kern sieht geprüfte Aufträge. Die Verbindungsdaten gehören zum Ziel, Validierungs- und Ausgabeoptionen nur zu den passenden Operationen.
+
+```text
+Invocation(profile, operation, orderedArguments, sources)
+    -> ResolvedRequest(target, modelSelection, optionsWithOrigin)
+    -> DatabaseCommand
+         CreateSchema / ExtendSchema
+         ImportData / ReplaceDataset / UpdateBaskets / DeleteDataset
+         ExportData / ValidateData
+         ImportWithSchema
+```
+
+`CreateSchema` besitzt Modellquellen und Schemaoptionen. `UpdateBaskets` besitzt einen Datensatz, eine geordnete Liste von Lieferdateien und einen Eingabefilter. `ExportData` besitzt genau eine Auswahl und das Dateiziel. `ValidateData` teilt die Abfrage mit dem Export und hat kein Dateiziel. `ImportWithSchema` ist ein zusammengesetzter, vom Host abgeschlossener Auftrag. Ob und wann der Referenzaufruf bei Fehlern Änderungen zurücklässt, wird vor seiner Freischaltung geprüft. Einen kombinierten Auftrag durch zwei unabhängig bestätigte CLI-Aufrufe zu simulieren wäre gefährlich.
+
+### Optionen und Herkunft
+
+1. **Lexikalisch lesen.** Operation und Optionen je Starter, wiederholte Vorkommen, Schalter mit `=false`, Listen, Positionsargumente und den Originalpfad für die Statistik erhalten. Eine einfache Map würde Duplikate und Reihenfolge verlieren. Ein unbekannter Schalter scheitert vor dem Öffnen eines Schreibziels.
+2. **Quellen auflösen.** Für native Aufrufe die heutigen Anforderungen beibehalten. Im Referenzprofil explizite Modellnamen, ILI-Dateien, XTF-Header, `%ILI_FROM_DB`, Modellpfade, MetaConfig und die Auswahl aus der Datenbank gemäss der jeweiligen Operation auswerten. Bei `--export --dataset demo` können die Wurzeln erst aus den gespeicherten Topics folgen. Lokale Dateien und Repository-Cache gehören zum Host.
+3. **Fachliche Optionen ableiten.** Pro Option den Wert samt Herkunft aufbewahren, beispielsweise `DEFAULT`, `META_CONFIG`, `COMMAND_LINE`, `STORED` oder `MODEL`. Ein fehlendes Argument bleibt bis zur Auflösung fehlend. Explizites `false` kann je Parserzweig eine Zuweisung oder das Auslassen einer Aktivierung bedeuten. Die Reihenfolge von `--noSmartMapping` und einzelnen Transformationen wird durch Vergleichsaufrufe festgelegt. Es gibt keine universelle Vorrangliste für alle Schalter.
+4. **Bestand binden.** Gespeicherte Namen und tatsächliche Speichertypen sind verbindlich. Eine Benutzeroption kann diese Fakten nicht überschreiben. Abweichende Wünsche pro Operation gegen die Referenz prüfen und inkompatible Kombinationen begründet ablehnen. Bei Neuanlage gilt der passende Satz von Defaults.
+5. **Vorbereiten und ausführen.** Erst wenn Ziel, Modellrevision, unterstützte Operation, benötigte Fähigkeiten und erforderliche Prüfungen geklärt sind, dürfen fachliche Änderungen beginnen. Bei schreibenden Bestandsoperationen müssen die relevanten Fakten unter den vorgesehenen Sperren noch gültig sein.
+
+| Eingabe oder Regel | Nativ heute | Ziel des Kompatibilitätsprofils |
+|---|---|---|
+| Operation und Verbindung | `schemaimport --gpkg … --model …` oder `--pg-url` | `--schemaimport --dbfile …` bzw. Host, Port, Datenbank, Schema, Benutzer und Passwort wie beim Referenzprogramm |
+| Neuanlage ohne Mappingoptionen | newClass, nullable, EPSG:2056 als Fallback | Smart1, Referenztransformationen und Pflichtspalten. Fehlenden CRS-Code gemäss Referenz behandeln. |
+| IDs | Gewöhnliche Transfer-ID bei vorhandener Spalte speichern und wiederverwenden | `--createTidCol`, `--importTid`, `--importBid` und `--exportTid` getrennt steuern. OID-Regeln separat prüfen. |
+| Datenprüfung | Speicherbarkeit, fachliche Validierung ausserhalb der CLI | Validierung standardmässig aktiv. `--disableValidation` hebt XML-, Protokoll- und Speichergrenzen nicht auf. |
+| Rundung | Geprüfte MultiCoord-Werte bleiben präziser | Wert vor Speicherung nach Referenzregel bilden. `--disableRounding` separat behandeln. Eine intern gerundete Prüfsicht des Validators ändert den gespeicherten Wert nicht. |
+
+**Beispiel für eine neue Option.** Bei `--importTid` erhält der Parser einen geordneten Eintrag. Der Resolver entscheidet über die Übernahme gewöhnlicher Kennungen. Der Schema-Reader liefert unabhängig davon, ob die Spalte vorhanden ist und welcher OID-Typ gilt. Der Import muss Ziele innerhalb der Lieferung auch bei ausgeschalteter Speicherung anhand der gelieferten ID auflösen. Die Wirkung bei fehlender Spalte, Update, explizitem `false` und konkreten OIDs wird gegen die Referenz geprüft. Dazu ist keine neue Vendor-Methode nötig.
+
+## Verträge mit interlis-transfer
+
+[Transfervertrag](https://github.com/edigonzales/interlis-transfer/blob/71c81e68fe74990355b7e4fca85c606ef09eb9dc/docs/contracts/transfer-and-validation.md) und [Modellauswahl im DB-Modul](../../interlis-db/src/main/java/guru/interlis/db/DbModelSources.java#L54-L134) bleiben die Grundlage. Der Compiler liefert das geprüfte Schema. `TransferPlanner` projiziert die ausgewählten Wurzeln inklusive benötigter Importe und Übersetzungsoriginale. DB und Validator verwenden denselben Schema-Snapshot.
+
+- `XtfHeaderProbe.inspect` unterstützt die Vorabfrage. Den geliehenen Stream schliessen und dieselbe, unveränderte Eingabe ab Byte null für den vollständigen Reader öffnen. Bei nicht erneut lesbaren Quellen braucht der Host eine begrenzte temporäre Kopie. Die Vorabfrage ersetzt keine vollständige Prüfung.
+- Die Fabriken `Xtf23Reader.forIli2db` und `Xtf24Reader.forIli2db` kapseln die heutige Lesart. Die Auswahl unveränderter Text-Slots, Headerregeln und zugelassener Sammlungsformen getrennt beschreiben. Standardleser anderer Verbraucher bleiben strikt. XTF 2.4 verwendet Originalnamen bei Übersetzungen und überträgt keine Ziel-BID wie 2.3.
+- Ein `Malformed`-Wert ist ein geliefertes Vorkommen. Fehler in ausgewählten, nicht speicherbaren Werten lösen Rollback mit Dateinummer, Modellpfad und verfügbarer Position aus. XML- und Protokollfehler bleiben auch in übersprungenen Baskets wirksam. Ob ausgefilterte Wertverletzungen zu melden sind, hängt vom geprüften Validierungsumfang ab. `--raw-scalar-text` braucht einen expliziten Vertrag für die Prüfsicht.
+- `XmlFragment.namespaceBindings`, exakte Lexeme, Herkunft, fehlende und leere Werte bleiben bis zur Bindung erhalten. Falls die Spalte eine für QName-Text relevante Bindung nicht darstellen kann, ist eine dokumentierte Ablehnung oder eine versionierte Speicherform erforderlich. Keine stillen Zusatzspalten im Referenzschema.
+
+### Modellversionen in XTF 2.3
+
+Im [Audit](../development/audit-2026-12-28.md#vergleich-mit-referenzdateien) betrafen 25 von 53 blockierten Standardimporten eine abweichende Modellversion. Ein isoliertes Abschalten des Vergleichs im Reader würde scheitern. [Xtf23Reader](https://github.com/edigonzales/interlis-transfer/blob/71c81e68fe74990355b7e4fca85c606ef09eb9dc/interlis-xtf/src/main/java/guru/interlis/xtf23/Xtf23Reader.java#L241-L272), [TransferSequence](https://github.com/edigonzales/interlis-transfer/blob/71c81e68fe74990355b7e4fca85c606ef09eb9dc/interlis-transfer/src/main/java/guru/interlis/transfer/TransferSequence.java#L129-L140) und die [Datensatzprüfung](https://github.com/edigonzales/interlis-validator/blob/9408da4853b2d49f452dc21642e4d945c0833426/interlis-validation/src/main/java/guru/interlis/validation/DatasetValidationSession.java#L185-L203) prüfen jeweils die Revision. Bei fehlender VERSION oder URI scheitert bereits die heutige Vorabfrage.
+
+Für den Kompatibilitätsfall sollte das SDK den Originalheader einschliesslich gemeldeter Version mit Quellbezug separat erhalten. Erst bei eindeutig gebundener Modellquelle und ausdrücklich zugelassener Abweichung den Transfer mit dieser Bindung lesen. Im neutralen Ereignis darf keine abweichende gelieferte Version als passende Version erscheinen. Eine mögliche additive Lösung ist eine eigene Rückmeldung des Codecs zum Originalheader und eine leere optionale Versionsangabe im gebundenen Ereignis, falls der Vertrag dafür erweitert wird. Vorabfrage, Reader, Sequenz und Validator gemeinsam testen. Ohne geklärten Vertrag bleibt der Fall offen. Weder die Quelldatei noch der Standardvertrag wird still geändert.
+
+## Ausführung und Zustand
+
+| Geltungsbereich | Eigentümer und Ende |
+|---|---|
+| Auftrag | Host mit Sitzung, Plan, Abbruchtoken und Ausgabestrategie. Genau ein erfolgreicher Abschluss oder Abbruch. |
+| Lieferung | `ImportSession` mit Datensatz-ID, ursprünglichen und endgültigen Objekten, externen Zielen, wiederholten Baskets und Statistik. Ende nach der letzten Datei. |
+| Datei | `InputSession` mit Quelle, Reader, Header, Auswahlergebnis und Statistiklauf. Erst das leere Ergebnis nach `EndTransfer` bestätigt das Ende. |
+| Basket | `BasketSession` mit Topic, Domänen, lokalen Zielschlüsseln, Reservierungen, Strukturpositionen und Zähler. Bei `EndBasket` lokale Verweise abschliessen. |
+| SQL-Zugriff | Die aufrufende Operation schliesst Cursor und Statements. Keine Ressource über die zugehörige Sitzung hinaus halten. |
+
+Die ID-Prüfung hat drei verschiedene Aufgaben. Der Codec prüft den jeweiligen FULL-Transfer, die DB ordnet Objekte den richtigen Identitätsfamilien und Zeilen zu, der Export braucht eine kollisionsfreie Menge der endgültigen BIDs und TIDs. Dabei UUID-Schreibweisen und synthetische IDs berücksichtigen. Die im Auftrag gemeinsam zu erhaltenden Kennungen vor dem Commit zusammen prüfen. Eine globale Eindeutigkeit über alle unabhängigen Datensätze würde gültige Fälle ausschliessen. Beim späteren Zusammenführen unabhängiger Datensätze erneut vor Veröffentlichung prüfen.
+
+| Operation | Abschlussbedingung |
+|---|---|
+| `import` | Ein Auftrag für alle Dateien in Argumentreihenfolge. Gesamtmenge der ausgewählten BIDs und TIDs prüfen. Externe Ziele können in späteren Dateien oder im Bestand liegen. |
+| `replace` | Bisherigen Inhalt einmal innerhalb der Transaktion entfernen. Bestehende Datensatz-ID erhalten, neue Zeilen neu schlüsseln. Eingehende Verweise auf zu entfernende Ziele prüfen. Über vollständige Leere erst nach allen Dateien entscheiden. |
+| `update` | Letzter ausgewählter Stand pro BID gewinnt. Ursprüngliche IDs über Zwischenstände hinweg behalten. Ausgelassene Baskets bleiben. Verworfene Zwischenobjekte sind keine gültigen Ziele. |
+| `delete` | Modellauswahl und eingehende Verweise auch aus fremden Datensätzen, Sammlungen und Strukturen prüfen. Kein implizites Löschen weiterer Daten. |
+| `export` | DB-Sicht konsistent lesen, Objekte in der festgelegten Reihenfolge projizieren, Transfer vollständig schreiben und geforderte Validierung abschliessen. Writer und Stream schliessen, Lesetransaktion beenden, Abbruch prüfen, Zieldatei atomar ersetzen. |
+| `--validate` | Dieselbe Auswahl und DB-Ereignisquelle wie beim Export verwenden. Ohne XTF-Zieldatei und ohne fachliche Änderung abschliessen. Prüfbericht und Abdeckung auswerten. |
+
+Bei `import`, `replace` und `update` müssen alle lokalen und externen Ziele, die Löschmenge, die endgültigen Identitäten und die [Validierung](validation.md) vor dem Commit geklärt sein. Statistik und Daten werden zusammen bestätigt. Die Vorabprüfung eines bestehenden Datenbestands muss dieselben Sperr- und Sichtbarkeitsregeln verwenden wie die anschliessende Mutation. Bei Verbindungsabbruch während `commit` ist der Ausgang potenziell unbekannt. Der Host meldet das gesondert und wiederholt keine Mutation automatisch.
+
+Ein neues GeoPackage wird im Zielverzeichnis fertiggestellt und ohne Überschreiben veröffentlicht. Ein Aufräumfehler nach der Veröffentlichung ist als solcher zu melden. Bei einem abgebrochenen Export bleibt die vorhandene Zieldatei bytegleich. Fehler aus SQL, XTF, Validierung und Abbruch werden intern unterschieden. Der jeweilige Starter setzt Exitcode, Kanal, Logs und Meldungsform um. Keine ungefilterte JDBC-Ausnahme mit Verbindungsdaten ausgeben.
+
+## Bewusste Abweichungen
+
+Die [Optionsmatrix](../usage/ili2db-5.5.2.md) bewertet Funktionen. Abgenommen wird ein Aufruf mit beobachtbaren Folgen. Für jede geplante Ausnahme sind Referenzversion, Anbieter, Eingabe, Referenzwirkung, gewünschte Wirkung, Begründung, Freigabe und Test festzuhalten. Bis zum Entscheid bleibt sie eine offene Differenz. Eine Änderung der Referenzversion öffnet die betroffenen Vergleiche erneut.
+
+**Entscheid für den nativen Ersatz (R02).** Eine Lieferung ohne jeden Basket bricht `replace` ab. Sonst könnte das Aufteilen einer leeren Lieferung den bisherigen Bestand löschen. Ein ausdrücklich gelieferter leerer Basket ist ein gültiger Ersatz. Die Schutzregel gilt für eine und mehrere Dateien auf beiden Backends. Die Gegenproben stehen in `MultiFileMutationStorageTest` und `MultiFileMutationInteropTest`.
+
+| Offene Entscheidung | Vorschlag für die Abnahme |
+|---|---|
+| Die Referenz lässt Rollenpositionen weg. | Verlustfreie native Ausgabe bewahren. Über das kompatible Profil nach Gegenprobe mit beiden Folgewerkzeugen entscheiden. |
+| ili2db 5.5.2 entfernt bei einer und mehreren leeren Ersatzdateien den bisherigen Inhalt. | Die native Schutzregel im kompatiblen Starter nur mit ausdrücklich freigegebener Abweichung übernehmen. |
+| `--dbpwd` und `--deleteData` haben heute keinen identischen nativen Aufruf. | Passwortübergabe ohne Protokollierung und Löschumfang getrennt abnehmen. `--deleteData` niemals auf `delete --dataset` umdeuten. |
+
+Die [heutige Testhilfe](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ReferenceTool.java) ergänzt unter anderem `--modeldir` und verbindet stdout und stderr. Für die neue Prozessprüfung die Referenz und den Kandidaten in isolierten, gleich aufgebauten Arbeitsverzeichnissen mit unveränderten Argumenten starten. Nur die Distribution wechseln. Für PostgreSQL dasselbe logische Ziel zwischen den Läufen frisch herstellen. Kanäle getrennt erfassen, Secrets maskieren, DB-Inhalt und Folgeaufrufe vergleichen. Der gewöhnliche Mischtest mit passenden Profiloptionen bleibt zusätzlich bestehen.

@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -67,7 +66,7 @@ final class OrderedRoleFixtures {
                 from %s l join %s m on m.t_id=l.amember join %s t on t.t_id=l.team
                 join %s b on b.t_id=l.t_basket join %s d on d.t_id=b.dataset
                 where d.datasetname='%s' and m.t_basket=b.t_id and t.t_basket=b.t_id
-                order by m.t_ili_tid,t.t_ili_tid
+                order by l.t_id
                 """.formatted(db.table("membership"), db.table("amember"), db.table("team"),
                 db.table("t_ili2db_basket"), db.table("t_ili2db_dataset"), dataset);
         try (var statement = sql.createStatement(); var result = statement.executeQuery(rows)) {
@@ -123,16 +122,16 @@ final class OrderedRoleFixtures {
         var basket = baskets.getFirst();
         assertEquals(dataset + "-basket", id(basket, version, "bid"));
         String prefix = version == 23 ? model + ".Data." : "";
-        var memberships = new HashSet<OrderedMembership>();
+        var memberships = new ArrayList<OrderedMembership>();
         for (var link : children(basket)) {
             if (!link.getLocalName().equals(prefix + "Membership")) continue;
             assertEquals("", id(link, version, "tid"));
             var member = child(link, "Member");
             var team = child(link, "Team");
-            assertTrue(memberships.add(new OrderedMembership(id(member, version, "ref"), id(team, version, "ref"),
-                    id(member, version, "order_pos"), id(team, version, "order_pos"))));
+            memberships.add(new OrderedMembership(id(member, version, "ref"), id(team, version, "ref"),
+                    id(member, version, "order_pos"), id(team, version, "order_pos")));
         }
-        assertEquals(Set.copyOf(orderedMemberships(dataset, present)), memberships);
+        assertEquals(orderedMemberships(dataset, present), memberships);
         var entry = child(basket, prefix + "Entry");
         assertPosition(entry, "Runner", version, dataset + "-runner", present ? "4" : "");
         assertPosition(entry, "Track", version, dataset + "-track", "");
@@ -163,8 +162,8 @@ final class OrderedRoleFixtures {
     }
 
     static List<OrderedMembership> orderedMemberships(String dataset, boolean present) {
-        return List.of(new OrderedMembership(dataset + "-alpha", dataset + "-blue", present ? "2" : "", ""),
-                new OrderedMembership(dataset + "-beta", dataset + "-blue", present ? "9" : "", present ? "3" : ""),
+        return List.of(new OrderedMembership(dataset + "-beta", dataset + "-blue", present ? "9" : "", present ? "3" : ""),
+                new OrderedMembership(dataset + "-alpha", dataset + "-blue", present ? "2" : "", ""),
                 new OrderedMembership(dataset + "-beta", dataset + "-red", "", present ? Long.toString(Long.MAX_VALUE) : ""));
     }
 

@@ -736,19 +736,19 @@ final class DbTransfer {
                     .append(" AND ").append(basketField(mapping, fragment)).append(" = ")
                     .append(targetBasket).append(')');
         }
-        projections.add(field).add(ids.tid(root, ref));
-        if (root.hasDiscriminator()) projections.add(ref + "." + T_TYPE);
-        if (projectsTargetBid(mapping, column)) {
+        var binding = mapping.referenceBinding(column);
+        String bid = null;
+        if (binding.projectsTargetBid()) {
             if (mapping.hasBasketColumn()) {
-                projections.add("CASE WHEN " + targetBasket + " <> " + sourceBasket + " THEN (SELECT basket."
+                bid = "CASE WHEN " + targetBasket + " <> " + sourceBasket + " THEN (SELECT basket."
                         + T_ILI_TID + " FROM " + baskets + " basket WHERE basket." + db.rowId() + " = "
-                        + targetBasket + ") END");
+                        + targetBasket + ") END";
             } else {
                 var topic = root.object().topic().flatMap(mapping.plan()::topic).orElseThrow();
-                projections.add("'" + ids.basket(topic) + "'");
+                bid = "'" + ids.basket(topic) + "'";
             }
         }
-        column.positionColumn().ifPresent(position -> projections.add(alias + "." + quote(position)));
+        binding.appendProjection(projections, alias, ref, ids.tid(root, ref), bid);
     }
 
     private static void checkExternalExportReferences(Database db, DbMapping mapping, ExportBaskets selection, CancellationToken token)
@@ -917,13 +917,7 @@ final class DbTransfer {
                     .mapToInt(field -> projectionSize(mapping, field)).sum();
         }
         if (column.kind() != DbMapping.Kind.REFERENCE) return column.physicalWidth();
-        int targetFields = mapping.referenceRoot(column).hasDiscriminator() ? 3 : 2;
-        return targetFields + (projectsTargetBid(mapping, column) ? 1 : 0)
-                + (column.positionColumn().isPresent() ? 1 : 0);
-    }
-
-    private static boolean projectsTargetBid(DbMapping mapping, Column column) {
-        return mapping.version() == LanguageVersion.ILI23 && column.external();
+        return mapping.referenceBinding(column).readWidth();
     }
 
     private static String linkOwnerColumn(Table table, EmbeddedAssociation association) {
@@ -1558,29 +1552,23 @@ final class DbTransfer {
             case REFERENCE -> {
                 String path = column.slot().name().declared().toString();
                 String context = ownerTid == null ? path : path + " of object " + ownerTid;
-                boolean hasTarget = rows.getObject(index) != null;
-                var position = column.positionColumn().isPresent()
-                        ? readPosition(rows.getObject(index + projectionSize(mapping, column) - 1), hasTarget, context)
-                        : Optional.<BigInteger>empty();
-                if (!hasTarget) yield null;
-                String tid = identifier(rows.getString(index + 1), column.external()
+                var target = mapping.referenceBinding(column).read(rows, index, context);
+                if (target == null) yield null;
+                String tid = identifier(target.tid(), column.external()
                         ? "same-dataset reference target TID" : "same-basket reference target TID", context);
                 SymbolRef declared = column.target().orElseThrow();
                 Table root = mapping.referenceRoot(column);
-                int next = index + 2;
                 if (root.hasDiscriminator()) {
-                    var actual = mapping.concreteType(root, rows.getString(next++), rows.getLong(index));
+                    var actual = mapping.concreteType(root, target.type(), target.id());
                     if (!mapping.isAssignableTo(actual.object().symbol(), declared)) {
                         throw new DbException("Unexpected reference type " + actual.discriminator() + " at " + context);
                     }
                 }
-                var bid = projectsTargetBid(mapping, column) ? storedBid(rows.getString(next))
-                        .map(value -> new BasketId(value, ids.origin(value)))
-                        : Optional.<BasketId>empty();
+                var bid = storedBid(target.bid()).map(value -> new BasketId(value, ids.origin(value)));
                 String value = storedTid(root, tid);
                 TransferIdentity.ObjectKey key = hasWireOid(mapping, root)
                         ? new ObjectOid(value) : new TransferId(value, ids.origin(value));
-                var reference = new Reference(key, bid, column.external(), position);
+                var reference = new Reference(key, bid, column.external(), target.position());
                 var catalogue = column.catalogueReference();
                 yield catalogue.<TransferValue>map(binding ->
                         new Structured(binding.structure(), Map.of(binding.field().symbol(), reference))).orElse(reference);
@@ -1683,16 +1671,6 @@ final class DbTransfer {
             return column.wrappedGeometry().orElseThrow().unwrap(value, column.slot().name().declared() + " of object " + context);
         }
         return (TransferGeometry) value;
-    }
-
-    private static Optional<BigInteger> readPosition(Object value, boolean hasTarget, String context) {
-        if (value == null) return Optional.empty();
-        if (!hasTarget) throw new DbException("Role position without a reference at " + context);
-        if (value instanceof Long || value instanceof Integer || value instanceof Short) {
-            long position = ((Number) value).longValue();
-            if (position > 0) return Optional.of(BigInteger.valueOf(position));
-        }
-        throw new DbException("Expected a positive integer role position at " + context);
     }
 
     private static BooleanValue readBoolean(Database db, ResultSet rows, int index, Column column) throws SQLException {
@@ -1800,7 +1778,6 @@ final class DbTransfer {
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
         try (var importer = new Import(db, mapping, dataset, mode == WriteMode.UPDATE, rawScalarText, multipleFiles, token)) {
             long datasetId = 0;
-            boolean sawBasket = false;
             for (int index = 0; index < files.size(); index++) {
                 token.throwIfCancellationRequested();
                 var file = files.get(index);
@@ -1823,14 +1800,11 @@ final class DbTransfer {
                         }
                     }
                     importer.startStatistics(datasetId, file.argument());
-                    sawBasket |= importer.readBaskets(reader, datasetId, selection);
+                    importer.readBaskets(reader, datasetId, selection);
                 }
             }
             token.throwIfCancellationRequested();
-            if (mode != WriteMode.IMPORT && !sawBasket && !selection.filtered() && !multipleFiles) {
-                throw new DbException("A transfer must contain at least one basket");
-            }
-            importer.finishTransfer();
+            importer.finishTransfer(mode, selection);
         }
     }
 
@@ -2011,6 +1985,7 @@ final class DbTransfer {
         private final Map<Long, List<Pending>> externalPendingByBasket = new LinkedHashMap<>();
         private final Map<Long, List<DbDatasetWrite.ExistingObject>> removedByBasket = new LinkedHashMap<>();
         private Map<DbDatasetWrite.ObjectKey, DbDatasetWrite.ExistingObject> existingObjects = Map.of();
+        private boolean sawBasket;
         private long datasetId;
         private long basketId;
         private String dataset;
@@ -2088,8 +2063,7 @@ final class DbTransfer {
             }
         }
 
-        boolean readBaskets(TransferReader reader, long datasetId, InputSelection selection) throws SQLException {
-            boolean sawBasket = false;
+        void readBaskets(TransferReader reader, long datasetId, InputSelection selection) throws SQLException {
             boolean selectedBasket = false;
             for (var next = reader.readNext(token); next.isPresent(); next = reader.readNext(token)) {
                 switch (next.orElseThrow()) {
@@ -2098,7 +2072,6 @@ final class DbTransfer {
                         selectedBasket = selection.includes(mapping.plan(), start);
                         if (selectedBasket) {
                             startBasket(datasetId, start);
-                            sawBasket = true;
                         }
                     }
                     case TransferEvent.ObjectEvent event -> {
@@ -2110,10 +2083,10 @@ final class DbTransfer {
                     case TransferEvent.EndTransfer ignored -> { }
                 }
             }
-            return sawBasket;
         }
 
         void startBasket(long datasetId, TransferEvent.StartBasket start) throws SQLException {
+            sawBasket = true;
             basketObjectCount = 0;
             storedBids.ifPresent(seen -> {
                 if (!seen.add(start.id().value())) throw new DbException("Duplicate basket ID " + start.id().value());
@@ -2357,7 +2330,7 @@ final class DbTransfer {
                     fields.addAll(writeMetadataColumns(false));
                     fields.addAll(List.of(T_SEQ, quote(collection.ownerColumn())));
                     for (var column : collection.columns()) {
-                        column.physicalNames().forEach(name -> fields.add(quote(name)));
+                        writeColumns(column).forEach(name -> fields.add(quote(name)));
                     }
                     String sql = "INSERT INTO " + db.table(collection.table()) + " (" + String.join(", ", fields)
                             + ") VALUES (" + String.join(", ", Collections.nCopies(fields.size(), "?")) + ")";
@@ -2377,7 +2350,7 @@ final class DbTransfer {
                             var source = new ReferenceColumn(collection.table(), column);
                             Long targetId = referenceId(source, rowId, context, basket,
                                     (Reference) item, false, column.external());
-                            bindReferenceId(statement, index++, targetId);
+                            index = mapping.referenceBinding(column).bind(statement, index, targetId, Optional.empty());
                         } else {
                             index = bindScalar(statement, index, column, item);
                         }
@@ -2454,10 +2427,7 @@ final class DbTransfer {
             for (var column : table.columns()) {
                 var field = column.slot().symbol();
                 if (field.equals(association.ownerRole().slot().symbol())) {
-                    statement.setLong(index++, ownerId);
-                    if (column.positionColumn().isPresent()) {
-                        bindPosition(statement, index++, target.orderPosition(), column);
-                    }
+                    index = mapping.referenceBinding(column).bind(statement, index, ownerId, target.orderPosition());
                 } else {
                     var payload = fields.get(field);
                     if (payload != null) found.add(field);
@@ -2656,15 +2626,11 @@ final class DbTransfer {
                 values.add("?");
             }
             for (var column : table.columns()) {
-                for (var name : column.physicalNames()) {
+                for (var name : writeColumns(column)) {
                     names.add(quote(name));
                     values.add(column.kind().geometry() ? db.geometryParameter()
                             : column.jsonValue().isPresent() ? db.jsonParameter() : "?");
                 }
-                column.positionColumn().ifPresent(position -> {
-                    names.add(quote(position));
-                    values.add("?");
-                });
             }
             if (update) {
                 var assignments = new StringJoiner(", ");
@@ -2818,28 +2784,19 @@ final class DbTransfer {
                 }
                 value = structure.values().get(binding.field().symbol());
             }
-            Optional<BigInteger> position = Optional.empty();
-            if (column.kind() == DbMapping.Kind.REFERENCE && value instanceof Reference reference) {
-                Long targetId = referenceId(table, column, id, context, basket, reference);
-                bindReferenceId(statement, index++, targetId);
-                position = reference.orderPosition();
-            } else {
-                index = bindValue(statement, index, table, column, value);
+            if (column.kind() != DbMapping.Kind.REFERENCE) return bindValue(statement, index, table, column, value);
+            var binding = mapping.referenceBinding(column);
+            if (value == null || value == Undefined.INSTANCE) return binding.bind(statement, index, null, Optional.empty());
+            if (!(value instanceof Reference reference)) {
+                throw new DbException("Unsupported value for " + column.slot().name().declared());
             }
-            if (column.positionColumn().isPresent()) {
-                bindPosition(statement, index++, position, column);
-            } else if (position.isPresent()) {
-                throw new DbException("Unexpected role position at " + column.slot().name().declared());
-            }
-            return index;
+            Long targetId = referenceId(table, column, id, context, basket, reference);
+            return binding.bind(statement, index, targetId, reference.orderPosition());
         }
 
-        private static void bindReferenceId(PreparedStatement statement, int index, Long targetId) throws SQLException {
-            if (targetId == null) {
-                statement.setNull(index, Types.BIGINT);
-            } else {
-                statement.setLong(index, targetId);
-            }
+        private List<String> writeColumns(Column column) {
+            return column.kind() == DbMapping.Kind.REFERENCE
+                    ? mapping.referenceBinding(column).writeColumns() : column.physicalNames();
         }
 
         private int bindExpanded(PreparedStatement statement, int index, DbExpandedStructure expanded,
@@ -2859,20 +2816,6 @@ final class DbTransfer {
                 }
             }
             return index;
-        }
-
-        private static void bindPosition(PreparedStatement statement, int index, Optional<BigInteger> position,
-                                         Column column) throws SQLException {
-            if (position.isEmpty()) {
-                statement.setNull(index, Types.BIGINT);
-                return;
-            }
-            try {
-                statement.setLong(index, position.orElseThrow().longValueExact());
-            } catch (ArithmeticException e) {
-                throw new DbException("Role position exceeds the 64-bit integer encoding of "
-                        + column.slot().name().declared(), e);
-            }
         }
 
         private Long referenceId(Table table, Column column, long id, String tid, BasketId basket,
@@ -2968,11 +2911,22 @@ final class DbTransfer {
             }
         }
 
-        void finishTransfer() throws SQLException {
+        void finishTransfer(WriteMode mode, InputSelection selection) throws SQLException {
+            if (!sawBasket) {
+                if (mode == WriteMode.REPLACE || mode == WriteMode.UPDATE && !selection.filtered()) {
+                    throw new DbException("A transfer must contain at least one basket");
+                }
+                return;
+            }
             // Only the last delivery of each basket contributes removals. Some targets were
             // cached while processing an earlier version of a basket in the same update.
             var removedObjects = removedByBasket.values().stream().flatMap(List::stream).toList();
             DbDatasetWrite.deleteRemovedObjects(db, mapping, removedObjects, token);
+            // A reader checks only one file, before UUID normalization and without retained baskets.
+            if (mapping.hasBasketColumn() && (updating || storedTids.isPresent())) {
+                var scope = updating ? DbDatasetWrite.datasetMapping(db, mapping, datasetId, token) : mapping;
+                DbDatasetWrite.checkBasketObjectIds(db, scope, datasetId, token);
+            }
             if (!removedObjects.isEmpty() && !externalObjects.isEmpty()) {
                 var removedIds = removedObjects.stream().map(DbDatasetWrite.ExistingObject::id).collect(Collectors.toSet());
                 externalObjects.values().removeIf(target -> removedIds.contains(target.id()));

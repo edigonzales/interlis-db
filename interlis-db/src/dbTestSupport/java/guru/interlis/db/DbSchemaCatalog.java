@@ -181,9 +181,14 @@ record DbSchemaCatalog(Map<String, Set<List<String>>> relations) {
     }
 
     private static Set<List<String>> rows(Connection sql, String query) throws SQLException {
+        return new HashSet<>(orderedRows(sql, query));
+    }
+
+    /** Compare paths in the order specified by the query, including duplicate paths and SQL nulls. */
+    static List<List<String>> orderedRows(Connection sql, String query) throws SQLException {
         try (var statement = sql.createStatement(); var result = statement.executeQuery(query)) {
             int count = result.getMetaData().getColumnCount();
-            var rows = new HashSet<List<String>>();
+            var rows = new ArrayList<List<String>>();
             while (result.next()) {
                 var row = new ArrayList<String>(count);
                 for (int column = 1; column <= count; column++) row.add(result.getString(column));

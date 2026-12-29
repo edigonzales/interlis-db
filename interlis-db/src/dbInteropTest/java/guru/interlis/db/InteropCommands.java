@@ -11,6 +11,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 final class InteropCommands {
     private InteropCommands() { }
 
+    /** Use ili2db defaults for mapping, nullability, CRS and transfer identities. */
+    static void defaultSchema(ReferenceTool reference, TestDatabase db, String model, Path source) throws Exception {
+        reference.run(db, source.getParent().toString(), "--schemaimport", "--models", model, source.toString());
+    }
+
     static void schema(ReferenceTool reference, TestDatabase db, Path work, String models, String profile,
                        String... mappings) throws Exception {
         var options = new ArrayList<>(List.of("--schemaimport", "--createBasketCol", "--createTidCol", "--sqlEnableNull",

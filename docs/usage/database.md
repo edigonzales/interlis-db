@@ -405,7 +405,7 @@ Mit je einem `--topic Modell.Topic` wählst du alle Baskets des angegebenen
 Topics über Datensatzgrenzen hinweg. Massgeblich ist der gespeicherte
 qualifizierte Name. Ein Basistopic wählt keine abgeleiteten Topics mit aus.
 Ein bekanntes Topic ohne Baskets ergibt einen Modellheader und einen
-leeren Datenabschnitt. Ein Datensatzimport erfordert mindestens einen Basket.
+leeren Datenabschnitt.
 Pro Export gilt eine Auswahlart. Die BIDs und TIDs im ausgegebenen Transfer
 müssen eindeutig sein. Kollisionen führen zum Abbruch.
 
@@ -551,6 +551,10 @@ Transaktion im selben Datensatz. Ohne `--dataset` wird der bereinigte Name
 der letzten Datei samt Erweiterung als Basis für den Datensatznamen verwendet.
 Die BID- und Topic-Filter gelten für alle Dateien. Die BIDs der ausgewählten
 Baskets und die TIDs ihrer Objekte müssen über die Dateien hinweg eindeutig sein.
+Eine gespeicherte Objekt-TID darf auch mit keiner BID desselben Datensatzes
+übereinstimmen. Massgeblich ist die gespeicherte Schreibweise, bei Objekt-UUIDs
+also die kanonische Kleinschreibung. Die Prüfung lässt unabhängige
+Datensätze unberührt.
 `EXTERNAL`-Referenzen können Ziele in früheren und späteren Dateien verwenden.
 Lokale Referenzen bleiben auf ihren Basket beschränkt.
 
@@ -563,8 +567,15 @@ Daten und Statistik der früheren Dateien zurück.
 
 ## Datensätze ersetzen
 
-`replace` verlangt `--dataset` und mindestens eine XTF-Datei. Bei mehreren
-Dateien wird der bestehende Datensatzinhalt einmal entfernt. Alle Dateien
+`replace` verlangt `--dataset` und mindestens eine XTF-Datei. Die gesamte
+Lieferung muss mindestens einen Basket enthalten. Eine oder mehrere Dateien
+ohne jeden Basket führen zum Rollback, einschliesslich der Importstatistik.
+Das ist eine [bewusste Schutzregel](../architecture/operations.md#bewusste-abweichungen).
+ili2db 5.5.2 löscht in beiden Fällen den bisherigen Inhalt. Ein ausdrücklich
+gelieferter Basket ohne Objekte ist gültig, ebenso eine leere letzte Datei
+nach einer Datei mit Basket.
+
+Bei mehreren Dateien wird der bestehende Datensatzinhalt einmal entfernt. Alle Dateien
 bilden eine Transaktion mit einem Statistiklauf pro Datei. Die BIDs und
 TIDs müssen über alle Dateien hinweg eindeutig sein. `replace` behält die
 interne ID des benannten Datensatzes. Die neuen
@@ -583,13 +594,16 @@ Lieferung verwenden die bestehende Suche im selben Schema.
 
 ## Baskets aktualisieren
 
-`update` verlangt `--dataset` und mindestens eine XTF-Datei. Mehrere
+`update` verlangt `--dataset` und mindestens eine XTF-Datei. Ohne Filter
+muss die gesamte Lieferung mindestens einen Basket enthalten. Mehrere
 Dateien bilden eine Transaktion. Bei einer wiederholten BID bestimmt die
 letzte ausgewählte Datei den Basketinhalt. Ein nochmals vorhandenes Objekt
 behält seine ursprüngliche SQL-ID, auch wenn es in einer Zwischenlieferung
 fehlte. Die übertragenen Objekt-TIDs müssen über die Dateien hinweg
 eindeutig sein. `EXTERNAL`-Referenzen können auf Ziele in späteren Dateien
 zeigen. Ein Verweis auf ein verworfenes Zwischenobjekt führt zum Rollback.
+Für Kollisionen zwischen BID und Objekt-TID zählt der endgültige Bestand des
+Datensatzes inklusive unveränderter Baskets aus weiteren Modellen.
 Die Importstatistik erfasst jede Datei als eigenen Lauf.
 Ohne `--create-tid-col` setzt jeder gelieferte Basket eine deklarierte
 Basket-OID und eine gespeicherte Objekt-OID für jede konkrete Klasse seines

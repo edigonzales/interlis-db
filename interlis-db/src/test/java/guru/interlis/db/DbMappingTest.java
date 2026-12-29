@@ -10,12 +10,54 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.StringJoiner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class DbMappingTest {
+    @Test
+    void orderedReferencesKeepTheOriginalSelectAndParameterOrder() {
+        for (String version : List.of("2.3", "2.4")) {
+            var source = new SourceText(new SourceId("test:/Ordered.ili"), new SourceRevision(1), """
+                    INTERLIS %s;
+                    MODEL Ordered (en) AT "https://example.org" VERSION "1" =
+                      TOPIC Data =
+                        CLASS Member = END Member;
+                        CLASS Team = END Team;
+                        ASSOCIATION Membership =
+                          Member (ORDERED) -- {0..*} Member;
+                          Team (ORDERED) -- {0..*} Team;
+                        END Membership;
+                        CLASS Folder = END Folder;
+                        CLASS Document = END Document;
+                        ASSOCIATION Filing =
+                          WrittenIn -- {0..1} Folder;
+                          Documents (ORDERED) -- {0..*} Document;
+                        END Filing;
+                      END Data;
+                    END Ordered.
+                    """.formatted(version));
+            for (boolean gpkg : List.of(false, true)) {
+                var mapping = DbMapping.planNew("Ordered", source, gpkg, false, 2056, CancellationToken.none());
+                var columns = mapping.tables().stream().flatMap(table -> table.columns().stream())
+                        .filter(column -> column.positionColumn().isPresent()).toList();
+                assertEquals(List.of("amember", "team", "writtenin"), columns.stream().map(DbMapping.Column::name).sorted().toList());
+                for (var column : columns) {
+                    var binding = mapping.referenceBinding(column);
+                    var fields = new StringJoiner(", ");
+                    binding.appendProjection(fields, "src", "dst", "dst.t_ili_tid", null);
+                    String key = column.name();
+                    String sequence = key + (gpkg ? "_T_Seq" : "_t_seq");
+                    assertEquals("src.\"" + key + "\", dst.t_ili_tid, src.\"" + sequence + "\"", fields.toString());
+                    assertEquals(3, binding.readWidth());
+                    assertEquals(List.of(key, sequence), binding.writeColumns());
+                }
+            }
+        }
+    }
+
     @Test
     void rejectsEnumerationOverridesWithItfCodes() {
         for (String version : List.of("2.3", "2.4")) {

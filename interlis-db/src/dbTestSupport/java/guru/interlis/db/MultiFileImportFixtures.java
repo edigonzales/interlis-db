@@ -3,6 +3,10 @@ package guru.interlis.db;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import static guru.interlis.db.DbTestSupport.referenceDatasetFixture;
 
@@ -24,6 +28,18 @@ final class MultiFileImportFixtures {
                 STRUCTURE LocalPointer = Destination : REFERENCE TO Place; END LocalPointer;
                 CLASS Survey = PointerValue : Pointer; LocalValue : LocalPointer; END Survey;
                 """);
+    }
+
+    /** Same database before and after rollback, so even technical IDs and timestamps must match. */
+    static Map<String, List<List<String>>> snapshot(DbTestSupport.Target db) throws SQLException {
+        var rows = new LinkedHashMap<String, List<List<String>>>();
+        try (var sql = db.connect()) {
+            for (var table : List.of("t_ili2db_dataset", "t_ili2db_basket", "t_ili2db_import", "t_ili2db_import_basket",
+                    "place", "survey", "pointer", "localpointer")) {
+                rows.put(table, DbSchemaCatalog.orderedRows(sql, "SELECT * FROM " + db.table(table) + " ORDER BY t_id"));
+            }
+        }
+        return rows;
     }
 
     String place(String tid, String label) {

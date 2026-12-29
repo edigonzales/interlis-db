@@ -41,6 +41,12 @@ final class MultiFileMutationStorageTest {
         var before = placesWithIds(db);
         assertEquals(2, before.size());
 
+        var snapshot = MultiFileImportFixtures.snapshot(db);
+        var empty = fixture.delivery("empty");
+        assertCliFailure(db, "update", fixture.model, "existing", empty, "at least one basket");
+        assertCliFailure(db, "update", fixture.model, "existing", empty, "at least one basket",
+                fixture.delivery("another").toString());
+        assertEquals(snapshot, MultiFileImportFixtures.snapshot(db));
         var first = fixture.delivery("first", fixture.basket("left", fixture.place("a", "Updated left")));
         var last = fixture.delivery("last", fixture.basket("right", fixture.place("b", "Updated right")));
         Files.writeString(last, Files.readString(last) + "<trailing/>");
@@ -68,6 +74,14 @@ final class MultiFileMutationStorageTest {
         var before = placesWithIds(db);
         assertEquals(2, before.size());
 
+        var snapshot = MultiFileImportFixtures.snapshot(db);
+        var empty = fixture.delivery("empty");
+        var last = fixture.delivery("last");
+        assertCliFailure(db, "replace", fixture.model, "existing", empty, "at least one basket");
+        assertEquals(snapshot, MultiFileImportFixtures.snapshot(db));
+        assertCliFailure(db, "replace", fixture.model, "existing", last, "at least one basket", empty.toString());
+        assertEquals(snapshot, MultiFileImportFixtures.snapshot(db));
+
         var first = fixture.delivery("first", fixture.basket("replace", fixture.place("a", "Replacement")));
         var malformed = fixture.delivery("malformed", fixture.basket("last-b", fixture.place("b", "Written")));
         Files.writeString(malformed, Files.readString(malformed) + "<trailing/>");
@@ -86,6 +100,18 @@ final class MultiFileMutationStorageTest {
             assertEquals(Set.of(initial.toString(), control.toString()),
                     catalogKeys(sql, "SELECT importfile FROM " + db.table("t_ili2db_import")));
             assertEquals("2", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_import_basket")));
+        }
+        assertEquals(snapshot, MultiFileImportFixtures.snapshot(db));
+        assertCliSuccess(db, "replace", fixture.model, "existing", last, first.toString());
+        assertCliSuccess(db, "export", fixture.model, "existing", work.resolve("retry.xtf"));
+        try (var sql = db.connect()) {
+            assertEquals("Replacement", scalar(sql, "SELECT label FROM " + db.table("place") + " WHERE t_ili_tid='a'"));
+        }
+        var emptyBasket = fixture.delivery("empty-basket", fixture.basket("explicit"));
+        assertCliSuccess(db, "replace", fixture.model, "existing", emptyBasket);
+        try (var sql = db.connect()) {
+            assertEquals("Preserve", scalar(sql, "SELECT label FROM " + db.table("place")));
+            assertEquals(Set.of("control-b", "explicit"), catalogKeys(sql, "SELECT t_ili_tid FROM " + db.table("t_ili2db_basket")));
         }
     }
 

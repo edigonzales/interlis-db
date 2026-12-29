@@ -91,6 +91,9 @@ final class MultiModelStorageTest {
 
         String contents = Files.readString(models.singleWarehouse).replace("fixture-", "mixed-");
         var update = models.warehouseUpdate("mixed");
+        var collision = Files.writeString(work.resolve("other-model.xtf"), contents
+                .replace("mixed-warehouse-basket", "mixed-workshop-entry")
+                .replace("mixed-warehouse-entry", "new-entry"));
         var wrongTopic = Files.writeString(work.resolve("wrong-topic.xtf"),
                 contents.replace("mixed-warehouse-basket", "mixed-workshop-basket"));
         var removeTarget = Files.writeString(work.resolve("remove-target.xtf"), contents.lines()
@@ -108,6 +111,7 @@ final class MultiModelStorageTest {
             models.run(db, "export", "mixed", output);
             models.assertDelivery(output, "mixed", "updated");
 
+            assertCliFailure(db, "update", models.warehouse, "mixed", collision, "BID/TID collision: mixed-workshop-entry");
             assertCliFailure(db, "update", models.warehouse, "mixed", wrongTopic, "another dataset or topic");
             assertCliFailure(db, "update", models.warehouse, "mixed", removeTarget, "referenced object");
             assertCliFailure(db, "replace", models.warehouse, "mixed", update, "outside the selected model");

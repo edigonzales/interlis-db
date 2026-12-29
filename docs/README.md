@@ -2,7 +2,12 @@
 
 - [Schemaerzeugung, Import, Export und Optionen](usage/database.md)
 - [Unterstütztes ili2db-Profil](usage/database.md#referenzprofil)
-- [Architektur](architecture.md)
+- [Optionen und Parameter im Vergleich mit ili2db 5.5.2](usage/ili2db-5.5.2.md)
+- [Audit von interlis-db und interlis-transfer vom 28. Dezember 2026](development/audit-2026-12-28.md)
+- [Architektur und Zielbild für interlis-db](architecture.md)
+- [Refactoring-Plan mit Abnahmetests](development/refactoring-plan.md)
+- [Ein weiteres Datenbanksystem anbinden](architecture/database-backends.md)
+- [Streaming und datensatzweite Validierung](architecture/validation.md)
 - [Tests](development/testing.md)
 
 ## Build und Veröffentlichung

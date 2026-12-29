@@ -124,6 +124,52 @@ final class DbDatasetWrite {
         return objects;
     }
 
+    /** An update may select just one model of a dataset that will be exported as a whole. */
+    static DbMapping datasetMapping(Database db, DbMapping selected, long dataset, CancellationToken token)
+            throws SQLException {
+        var models = new TreeSet<String>();
+        for (var ref : selected.models()) models.add(selected.plan().model(ref).orElseThrow().name().declared().last());
+        int selectedCount = models.size();
+        String sql = "SELECT DISTINCT topic FROM " + db.technicalTable(BASKET) + " WHERE dataset = ?";
+        try (var statement = db.connection().prepareStatement(sql)) {
+            statement.setLong(1, dataset);
+            try (var rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    String topic = rows.getString(1);
+                    int separator = topic.indexOf('.');
+                    if (separator <= 0) throw new DbException("Invalid stored topic " + topic);
+                    models.add(topic.substring(0, separator));
+                }
+            }
+        }
+        if (models.size() == selectedCount) return selected;
+        var complete = DbSchemaReader.read(db, List.copyOf(models), token);
+        lock(db, complete);
+        return complete;
+    }
+
+    /** Check only identities that will survive together in the exported dataset. */
+    static void checkBasketObjectIds(Database db, DbMapping mapping, long dataset, CancellationToken token)
+            throws SQLException {
+        for (var table : mapping.tables()) {
+            if (!table.carriesObjectId() || !table.hasTidColumn()) continue;
+            token.throwIfCancellationRequested();
+            String sql = """
+                    SELECT b.t_ili_tid FROM %1$s obj
+                    JOIN %2$s owner ON owner.%3$s = obj.t_basket
+                    JOIN %2$s b ON b.dataset = owner.dataset AND b.t_ili_tid = %4$s
+                    WHERE owner.dataset = ? AND b.t_ili_tid <> '' LIMIT 1
+                    """.formatted(db.table(table.name()), db.technicalTable(BASKET), db.rowId(),
+                    DbTransfer.tidExpression(table, "obj"));
+            try (var statement = db.connection().prepareStatement(sql)) {
+                statement.setLong(1, dataset);
+                try (var rows = statement.executeQuery()) {
+                    if (rows.next()) throw new DbException("BID/TID collision: " + rows.getString(1));
+                }
+            }
+        }
+    }
+
     static void checkStableObjectBasket(Database db, Table table, long dataset, long basket, String tid) throws SQLException {
         String sql = """
                 SELECT 1 FROM %1$s obj JOIN %2$s b ON b.%3$s = obj.t_basket

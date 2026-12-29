@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static guru.interlis.db.DbTestSupport.assertCliFailure;
 import static guru.interlis.db.DbTestSupport.assertCliSuccess;
 import static guru.interlis.db.DbTestSupport.assertSchemaWithIdentityColumns;
 import static guru.interlis.db.DbTestSupport.catalogKeys;
@@ -143,6 +144,27 @@ final class MultiFileMutationInteropTest {
                 assertTrue(Collections.disjoint(oldIds, newIds), () -> oldIds + " / " + newIds);
                 assertCrossedReferences(db, sql);
                 assertEquals(List.of(first + ":left:2", last + ":right:2"), changedBasketStatistics(db, sql, first, last));
+            }
+        }
+        // Native replace protects a delivery with no basket. ili2db clears the dataset in both cases.
+        var empty = fixture.delivery("empty");
+        var end = fixture.delivery("end");
+        var before = MultiFileImportFixtures.snapshot(legacy);
+        assertCliFailure(legacy, "replace", fixture.model, "existing", end, "at least one basket");
+        assertEquals(before, MultiFileImportFixtures.snapshot(legacy));
+        assertCliFailure(legacy, "replace", fixture.model, "existing", end, "at least one basket", empty.toString());
+        assertEquals(before, MultiFileImportFixtures.snapshot(legacy));
+        for (String delivery : List.of(end.toString(), empty + ";" + end)) {
+            reference.run(own, "%ILI_FROM_DB", "--replace", "--dataset", "existing", "--importBid", "--importTid",
+                    delivery);
+            try (var sql = own.connect()) {
+                assertEquals("Preserve", scalar(sql, "SELECT label FROM " + own.table("place")));
+                assertEquals("independent", scalar(sql, "SELECT t_ili_tid FROM " + own.table("t_ili2db_basket")));
+            }
+            reference.run(own, "%ILI_FROM_DB", "--replace", "--dataset", "existing", "--importBid", "--importTid",
+                    original + ";" + end);
+            try (var sql = own.connect()) {
+                assertEquals("4", scalar(sql, "SELECT count(*) FROM " + own.table("place")));
             }
         }
     }

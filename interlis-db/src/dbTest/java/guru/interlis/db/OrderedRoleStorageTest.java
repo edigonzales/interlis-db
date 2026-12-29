@@ -30,6 +30,7 @@ import static guru.interlis.db.TransferCatalogAssertions.assertAssociationCatalo
 import static guru.interlis.db.TransferCatalogAssertions.assertTypeKind;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class OrderedRoleStorageTest {
@@ -77,6 +78,7 @@ final class OrderedRoleStorageTest {
             assertStoredOrderedPositions(db, sql, "native", true);
             assertCliSuccess(db, "export", model, "native", nativeOutput);
             assertOrderedTransfer(nativeOutput, model, version, "native", true);
+            assertComparisonDetectsDrift(db, sql, model);
             assertOrderOverflowRollback(db, sql, model, fixture, version);
             String orphan = " where t_ili_tid='native-doc-loose'";
             execute(sql, "update " + db.table("document") + " set writtenin_t_seq=6" + orphan);
@@ -84,6 +86,25 @@ final class OrderedRoleStorageTest {
             execute(sql, "update " + db.table("document") + " set writtenin_t_seq=null" + orphan);
             execute(sql, "update " + db.table("entry") + " set runner_t_seq=0");
             assertExportRejected(db, model, "native", nativeOutput, "Entry.Runner");
+        }
+    }
+
+    private static void assertComparisonDetectsDrift(Target db, Connection sql, String model) throws SQLException {
+        var catalog = DbSchemaCatalog.read(sql, db.postgis(), db.schema());
+        sql.setAutoCommit(false);
+        try {
+            execute(sql, "update " + db.table("membership") + " set team_t_seq=amember_t_seq where amember_t_seq=9");
+            assertThrows(AssertionError.class, () -> assertStoredOrderedPositions(db, sql, "native", true));
+            sql.rollback();
+            execute(sql, "update " + db.table("amember") + " set t_ili_tid='wrong' where t_ili_tid='native-beta'");
+            assertThrows(AssertionError.class, () -> assertStoredOrderedPositions(db, sql, "native", true));
+            sql.rollback();
+            execute(sql, "delete from " + db.table("t_ili2db_trafo") + " where iliname='" + model + ".Data.Filing'");
+            var damaged = DbSchemaCatalog.read(sql, db.postgis(), db.schema());
+            assertThrows(AssertionError.class, () -> catalog.assertSameAs(damaged));
+        } finally {
+            sql.rollback();
+            sql.setAutoCommit(true);
         }
     }
 

@@ -48,6 +48,10 @@ final class MultiFileImportInteropTest {
         var reference = new ReferenceTool(work, referenceSchema.postgis());
         schema(reference, referenceSchema, work, fixture.model, "newClass", "--createImportTabs");
         assertSchemaWithIdentityColumns(nativeSchema, fixture.model, fixture.source, "--create-import-tabs");
+        try (var expected = referenceSchema.connect(); var actual = nativeSchema.connect()) {
+            DbSchemaCatalog.read(expected, referenceSchema.postgis(), referenceSchema.schema())
+                    .assertSameAs(DbSchemaCatalog.read(actual, nativeSchema.postgis(), nativeSchema.schema()));
+        }
         Path first = fixture.delivery("first", fixture.basket("first", fixture.place("left", "Left"),
                 fixture.externalSurvey("survey-left", "right", "second")));
         Path last = fixture.delivery("last file", fixture.basket("second", fixture.place("right", "Right"),
@@ -81,10 +85,12 @@ final class MultiFileImportInteropTest {
                     SELECT b.t_ili_tid || ':' || p.t_ili_tid || ':' || p.label
                     FROM %s p JOIN %s b ON b.t_id=p.t_basket
                     """.formatted(db.table("place"), basket)));
-            assertEquals(Set.of("first:survey-left:second:right", "second:survey-right:first:left"), catalogKeys(sql, """
-                    SELECT sb.t_ili_tid || ':' || s.t_ili_tid || ':' || pb.t_ili_tid || ':' || p.t_ili_tid
+            assertEquals(List.of(List.of("first", "survey-left", "second", "right"),
+                    List.of("second", "survey-right", "first", "left")), DbSchemaCatalog.orderedRows(sql, """
+                    SELECT sb.t_ili_tid, s.t_ili_tid, pb.t_ili_tid, p.t_ili_tid
                     FROM %s s JOIN %s r ON r.survey_pointervalue=s.t_id JOIN %s p ON p.t_id=r.destination
                     JOIN %s sb ON sb.t_id=s.t_basket JOIN %s pb ON pb.t_id=p.t_basket
+                    ORDER BY sb.t_ili_tid, s.t_ili_tid
                     """.formatted(db.table("survey"), db.table("pointer"), db.table("place"), basket, basket)));
             assertEquals(List.of(first + ":first:2", last + ":second:2"), auditRows(sql, """
                     SELECT i.importfile || ':' || b.t_ili_tid || ':' || s.objectcount
