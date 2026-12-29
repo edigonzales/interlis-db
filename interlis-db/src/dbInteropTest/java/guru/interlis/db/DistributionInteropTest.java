@@ -54,6 +54,62 @@ final class DistributionInteropTest {
     @Test void geoPackageBlockedSchemas() throws Exception { blockedSchemas(false); }
     @Test void postgisBlockedSchemas() throws Exception { blockedSchemas(true); }
 
+    @Test void geoPackageTransfer() throws Exception { transfer(false); }
+    @Test void postgisTransfer() throws Exception { transfer(true); }
+
+    private void transfer(boolean pg) throws Exception {
+        name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
+        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "transfer");
+        var tools = List.of("reference", "replacement");
+        for (var tool : tools) unpack(tool);
+        for (var file : List.of("Update.ili", "UpdateWithRef.xtf", "Assoc4.ili", "Assoc4a.xtf")) {
+            try (var input = getClass().getResourceAsStream("/ili2db-5.5.2/" + file)) {
+                Files.copy(java.util.Objects.requireNonNull(input), work.resolve(file));
+            }
+        }
+        for (var creator : tools) {
+            String writer = creator.equals("reference") ? "replacement" : "reference";
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "Update", "Update.ili");
+            run(writer, 0, "--import", "--models", "Update", "UpdateWithRef.xtf");
+            try (var sql = db.connect()) {
+                var join = "SELECT a.attra1 FROM " + db.table("classa2") + " b JOIN "
+                        + db.table("classa1") + " a ON a.t_id=b.classa1 WHERE b.attra2=";
+                assertEquals("FIRAFORE", scalar(sql, join + "'MENSIDAN'"));
+                assertEquals("MACHARDU", scalar(sql, join + "'CRECONGT'"));
+            }
+            for (var reader : tools) {
+                run(reader, 0, "--export", "--models", "Update", "out.xtf");
+                var basket = child(readDataSection(work.resolve("out.xtf"), 23), "Update.TestA");
+                var targets = new HashMap<String, String>();
+                var refs = new HashMap<String, String>();
+                for (var row : children(basket)) {
+                    if (row.getLocalName().equals("Update.TestA.ClassA1")) {
+                        targets.put(row.getAttribute("TID"), child(row, "attrA1").getTextContent());
+                    } else {
+                        refs.put(child(row, "attrA2").getTextContent(), child(row, "ClassA1").getAttribute("REF"));
+                    }
+                }
+                assertEquals("FIRAFORE", targets.get(refs.get("MENSIDAN")));
+                assertEquals("MACHARDU", targets.get(refs.get("CRECONGT")));
+            }
+            reset();
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "Assoc4", "Assoc4.ili");
+            run(writer, 0, "--import", "--models", "Assoc4", "Assoc4a.xtf");
+            try (var sql = db.connect()) {
+                assertEquals("b2_attrA2", scalar(sql, "SELECT attra2 FROM " + db.table("assocab2")
+                        + " WHERE t_type='assocab2p'"));
+            }
+            for (var reader : tools) {
+                run(reader, 0, "--export", "--models", "Assoc4", "out.xtf");
+                var data = readDataSection(work.resolve("out.xtf"), 23);
+                var payload = data.getElementsByTagNameNS("*", "Assoc4.Test.assocab2p");
+                assertEquals(1, payload.getLength());
+                assertEquals("b2_attrA2", payload.item(0).getTextContent().strip());
+            }
+            reset();
+        }
+    }
+
     private void blockedSchemas(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
         db = new TestDatabase(work, pg ? POSTGIS.container() : null, "blocked");
@@ -428,6 +484,7 @@ final class DistributionInteropTest {
                 String xml = Files.readString(output);
                 assertTrue(xml.contains(disabled ? ">2460001.00049<" : ">2460001.0<"), xml);
                 assertTrue(xml.contains(disabled ? ">2460002.0005<" : ">2460002.001<"), xml);
+                assertTrue(xml.contains(disabled ? ">2460005.00049<" : ">2460005.0<"), xml);
                 reset();
             }
         }

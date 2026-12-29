@@ -181,7 +181,7 @@ final class BasketSession {
         }
         var chain = storage.rows();
         var root = storage.root();
-        boolean hasTid = root.carriesObjectId();
+        boolean hasTid = root.carriesObjectId() || storage.object().kind() == SymbolKind.CLASS;
         var sourceTid = identity.tid().filter(value -> value.origin() == IdOrigin.SOURCE).map(TransferId::value);
         var expectedOid = hasWireOid(mapping, root)
                 ? sourceTid : Optional.<String>empty();
@@ -207,6 +207,7 @@ final class BasketSession {
             DbDatasetWrite.checkStableObjectBasket(db, root, datasetId, basketId, tid.orElseThrow());
         }
         var reserved = tid.map(reservations::remove).orElse(null);
+        if (reserved == null) reserved = tid.map(delivery::reservation).orElse(null);
         long id = previous != null ? previous.id() : reserved != null ? reserved.id() : db.nextId();
         if (reserved != null || delivery.referenceTargets.contains(object.type())) {
             var target = new StoredObject(id, object.type(), Optional.of(identity.currentBasket()));
@@ -219,6 +220,7 @@ final class BasketSession {
             // Publish the concrete type and ID before binding roles on this object, including self-references.
             objects.put(tid.orElseThrow(), target);
         }
+        if (tid.isPresent()) delivery.registerTarget(tid.orElseThrow(), id, object.type(), identity.currentBasket());
         String context = tid.orElseGet(() -> table.object().name().declared() + " T_Id " + id);
         int found = 0;
         for (var part : chain) {
@@ -245,7 +247,6 @@ final class BasketSession {
                 insertLink(association, id, context, identity.currentBasket(), value);
             }
         }
-        if (tid.isPresent()) delivery.registerTarget(tid.orElseThrow(), id, object.type(), identity.currentBasket());
     }
 
     private int writeObjectRow(Table table, String concreteName, TransferObject object, long id, String context,
@@ -263,6 +264,7 @@ final class BasketSession {
                 db.values().bindUuid(statement, index++, uuid(tid.orElseThrow(), context));
             } else {
                 statement.setString(index++, delivery.options.importTid() || table.oidDomain().isPresent()
+                        || table.storesTransferTid() && !mapping.storesTransferTids()
                         || DbMapping.concreteOidDomain(mapping.plan(), mapping.plan().object(object.type()).orElseThrow()).isPresent()
                         ? tid.orElseThrow() : null);
             }
@@ -374,41 +376,44 @@ final class BasketSession {
 
     private void insertLink(EmbeddedAssociation association, long ownerId, String ownerTid,
                             BasketId basket, TransferValue value) throws SQLException {
-        var table = mapping.table(association.object().symbol());
         String context = ownerTid + "." + association.role().name().declared();
         var role = association.role().symbol();
         var fields = switch (value) {
             case Reference reference -> Map.<SymbolRef, TransferValue>of(role, reference);
-            case Structured link when link.type().equals(association.object().symbol()) -> link.values();
+            case Structured link when mapping.isAssignableTo(link.type(), association.object().symbol()) -> link.values();
             default -> throw new DbException("Unsupported embedded association payload at " + context);
         };
         if (!(fields.get(role) instanceof Reference target)) {
             throw new DbException("Missing link endpoint at " + context);
         }
         long id = db.nextId();
-        var statement = delivery.statements.row(table, false);
-        statement.setLong(1, id);
-        int index = bindBasketAndMetadata(statement, 2, false);
-        if (table.hasDiscriminator()) statement.setString(index++, mapping.storage(table.object().symbol()).discriminator());
+        var type = value instanceof Structured payload ? payload.type() : association.object().symbol();
+        var link = new Structured(type, fields);
+        var actual = mapping.storage(type);
         var found = new HashSet<SymbolRef>();
-        for (var column : table.columns()) {
-            var field = column.slot().symbol();
-            if (field.equals(association.ownerRole().slot().symbol())) {
-                index = mapping.referenceBinding(column).bind(statement, index, ownerId, target.orderPosition());
-            } else {
-                var payload = fields.get(field);
-                if (payload != null) found.add(field);
-                if (field.equals(role) && association.ordered() && target.orderPosition().isPresent()) {
-                    payload = withOrderPosition(target, Optional.empty());
+        for (var table : actual.rows()) {
+            var statement = delivery.statements.row(table, false);
+            statement.setLong(1, id);
+            int index = bindBasketAndMetadata(statement, 2, false);
+            if (table.hasDiscriminator()) statement.setString(index++, actual.discriminator());
+            for (var column : table.columns()) {
+                var field = column.slot().symbol();
+                if (field.equals(association.ownerRole().slot().symbol())) {
+                    index = mapping.referenceBinding(column).bind(statement, index, ownerId, target.orderPosition());
+                } else {
+                    var payload = fields.get(field);
+                    if (payload != null) found.add(field);
+                    if (field.equals(role) && association.ordered() && target.orderPosition().isPresent()) {
+                        payload = withOrderPosition(target, Optional.empty());
+                    }
+                    index = bindColumn(statement, index, table, column, id, context, basket,
+                            payload == Undefined.INSTANCE ? null : payload);
                 }
-                index = bindColumn(statement, index, table, column, id, context, basket,
-                        payload == Undefined.INSTANCE ? null : payload);
             }
+            statement.executeUpdate();
+            writeSecondaryGeometries(table, link, id, context, false, found);
+            writeDirectCollections(table, link, id, context, basket, found);
         }
-        statement.executeUpdate();
-        var link = new Structured(table.object().symbol(), fields);
-        writeSecondaryGeometries(table, link, id, context, false, found);
-        writeDirectCollections(table, link, id, context, basket, found);
         var compositions = mapping.compositionsForObject(link.type());
         for (var composition : compositions) {
             var slot = mapping.compositionValue(composition, link.type()).slot().symbol();
@@ -568,7 +573,8 @@ final class BasketSession {
             case DECIMAL -> db.values().bindDecimal(statement, index, (NumberValue) value, column.slot().name().declared().toString());
             case DATE -> db.values().bindDate(statement, index, (Text) value, column.slot().name().declared().toString());
             case TIME -> db.values().bindTime(statement, index, (Text) value, column.slot().name().declared().toString());
-            case DATETIME -> db.values().bindTimestamp(statement, index, (Text) value, column.slot().name().declared().toString());
+            case DATETIME -> db.values().bindTimestamp(statement, index, (Text) value,
+                    column.slot().name().declared().toString(), delivery.options.ili2db());
             case REFERENCE_TEXT -> statement.setString(index, writeExternalTextReference(mapping,
                     column.target().orElseThrow(), (Reference) value, column.slot().name().declared().toString()));
             case POINT, POLYLINE, SURFACE, MULTIPOINT, MULTICURVE, MULTISURFACE, REFERENCE ->
@@ -717,6 +723,9 @@ final class BasketSession {
         }
         String targetTid = storedTid(root, reference.target().value());
         var patch = new Pending(source, id, tid, targetTid, reference.targetBasket(), resolveFromFinalDatabase);
+        if (external && forward != ReferenceBinding.Forward.PATCH_NULL && forward != ReferenceBinding.Forward.REJECT) {
+            return delivery.requiredExternal(patch, forward, reservations.get(targetTid));
+        }
         var target = resolveFromFinalDatabase ? null
                 : external ? delivery.externalTarget(targetTid) : objects.get(targetTid);
         if (target == null && forward != ReferenceBinding.Forward.PATCH_NULL) {
@@ -746,7 +755,8 @@ final class BasketSession {
         }
         var reserved = reservations.get(source.targetTid());
         if (reserved == null) {
-            reserved = new ReferenceReservation(previous == null ? db.nextId() : previous.id(), new ArrayList<>());
+            reserved = delivery.reservation(source.targetTid());
+            if (reserved == null) reserved = new ReferenceReservation(previous == null ? db.nextId() : previous.id(), new ArrayList<>());
             reservations.put(source.targetTid(), reserved);
         }
         reserved.references().add(source);

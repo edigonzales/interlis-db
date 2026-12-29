@@ -106,11 +106,25 @@ final class DirectGeometryCollectionStorageTest {
         var db = POSTGIS.target(work.resolve("bag.gpkg"), backend);
         var model = Files.writeString(work.resolve("points.ili"), Files.readString(fixture.source())
                 .replace("Anchor : LIST {0..1}", "Anchor : BAG {0..*}"));
-        assertCliSuccess(db, "schemaimport", fixture.model(), null, model, "--create-basket-col", "--create-tid-col");
-        assertCliSuccess(db, "import", fixture.model(), "points", fixture.input());
+        assertCliSuccess(db, "schemaimport", fixture.model(), null, model,
+                "--create-basket-col", "--create-tid-col", "--create-import-tabs");
         var second = "<Anchor><g:coord><g:c1>2600100.5</g:c1><g:c2>1200200.6</g:c2></g:coord></Anchor>";
         var invalid = Files.writeString(work.resolve("invalid.xtf"), Files.readString(fixture.input())
                 .replace("</Anchor>", "</Anchor>" + second));
+        assertCliFailure(db, "import", fixture.model(), "bad", invalid, "Expected at most one BAG element");
+        try (var sql = db.connect()) {
+            for (var table : java.util.List.of("t_ili2db_dataset", "t_ili2db_basket", "t_ili2db_import",
+                    "t_ili2db_import_basket", "site")) {
+                assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table(table)), table);
+            }
+            if (!db.postgis()) {
+                for (var field : java.util.List.of("surveyed", "marks", "trace", "routes", "footprint",
+                        "perimeter", "coverage", "districts")) {
+                    assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("site_" + field)), field);
+                }
+            }
+        }
+        assertCliSuccess(db, "import", fixture.model(), "points", fixture.input());
         assertCliFailure(db, "replace", fixture.model(), "points", invalid, "Expected at most one BAG element");
         var export = work.resolve("unchanged.xtf");
         assertCliSuccess(db, "export", fixture.model(), "points", export);

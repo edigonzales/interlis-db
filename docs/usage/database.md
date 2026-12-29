@@ -247,6 +247,13 @@ oder erst beim Commit geprüft wird. Bei sofortiger Prüfung muss das Ziel
 bereits existieren. Ein Update kann die vorhandene ID verwenden. Fehlende
 Ziele und unzulässige Typzweige führen zum Rollback.
 
+Eine externe Pflichtrolle mit genau einer numerischen Zielspalte kann
+dieselbe ID auch über Basketgrenzen hinweg reservieren. Vor dem Commit
+prüft der Import den Zieltyp, einen mitgelieferten Ziel-BID und die
+Eindeutigkeit im Bestand. Ein fehlendes oder mehrdeutiges Ziel bricht die
+gesamte Lieferung ab. Bei sofortigen Fremdschlüsseln muss das Ziel schon
+existieren. [Werkzeugwechsel und Grenzen](../development/parity-j/README.md).
+
 `schemaimport --create-meta-info` schreibt die Modellmetadaten in
 `T_ILI2DB_META_ATTRS`. Dazu gehören deklarierte Meta-Attribute,
 Kardinalitäten, Rollenarten und die SQL-Namen der Klassen eines Topics.
@@ -896,8 +903,10 @@ unabhängig von der JVM-Zeitzone.
 `INTERLIS.XMLDateTime` beziehungsweise `DATETIME` überträgt ein
 lokales Datum mit Uhrzeit. GeoPackage verwendet `DATETIME` in der
 ili2gpkg-Schreibweise mit `Z`. PostGIS verwendet einen
-`timestamp without time zone`. Das Kommando übernimmt die lokalen
-Felder einschliesslich Millisekunden.
+`timestamp without time zone`. Die native CLI übernimmt die lokalen
+Felder einschliesslich Millisekunden. Der kompatible GeoPackage-Starter
+interpretiert beim Import zonenlose Werte wie ili2gpkg in der
+JVM-Zeitzone und schreibt sie in UTC.
 `FORMAT`, `NAME` und `URI` verwenden die ili2db-Textspalten und
 Typmetadaten. Dazu gehören eingeschränkte temporale Formatdomänen.
 `CLASS`, `STRUCTURE` und `ATTRIBUTE` speichern qualifizierte Modellnamen in

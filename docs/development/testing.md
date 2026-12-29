@@ -17,6 +17,8 @@ Der [Schemavergleich aus Etappe G](parity-g/README.md) prüft beide installierte
 
 [Etappe I](parity-i/README.md) prüft zusätzlich mit `--verify-physical` die Abbildungsoptionen, den Inhalt der Katalogdifferenzen und die gegenseitigen Exporte.
 
+[Etappe J](parity-j/README.md) vergleicht mit `--transfer-matrix` für 89 XTF-Dateien beide Leser desselben Bestands, die unabhängigen Importe sowie beide Schemaerzeuger. Die Prüfung verwendet echte GeoPackages und isolierte PostGIS-Schemata.
+
 ## Aufbau der Datenbanktests
 
 Die Testquellen liegen unter `interlis-db/src/`.

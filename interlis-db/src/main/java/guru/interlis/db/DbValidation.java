@@ -16,9 +16,14 @@ final class DbValidation implements AutoCloseable {
     private final boolean round;
     private final InMemoryValidationStorage storage;
     private final DatasetValidationSession session;
+    private final boolean ili2db;
+    private final java.io.PrintWriter diagnostics;
     private int inputs;
 
-    DbValidation(DbMapping mapping, boolean validate, boolean round, boolean partial, CancellationToken token) {
+    DbValidation(DbMapping mapping, boolean validate, boolean round, boolean partial, CancellationToken token,
+                 boolean ili2db, java.io.PrintWriter diagnostics) {
+        this.ili2db = ili2db;
+        this.diagnostics = diagnostics;
         this.mapping = mapping;
         this.token = token;
         this.round = round;
@@ -56,7 +61,8 @@ final class DbValidation implements AutoCloseable {
                 if (event instanceof TransferEvent.StartBasket basket) {
                     current = selection.includes(mapping.plan(), basket) ? basket : null;
                 } else if (event instanceof TransferEvent.ObjectEvent object && current != null) {
-                    event = plan.roundNumbers(current, object, token);
+                    event = !ili2db ? plan.roundNumbers(current, object, token)
+                            : plan.roundNumbersIncludingArcSupports(current, object, token);
                 }
             }
             receiver.accept(event);
@@ -110,7 +116,7 @@ final class DbValidation implements AutoCloseable {
             throw new DbException("Validation failed (" + report.detectedViolations() + "): " + codes);
         }
         var coverage = report.coverage();
-        if (!coverage.incompleteContext().isEmpty() || !coverage.missingRuntimeContext().isEmpty()
+        if (!coverage.incompleteContext().isEmpty() || coverage.missingRuntimeContext().stream().anyMatch(rule -> !externalModelPath(rule))
                 || !coverage.unsupportedValues().isEmpty() || !coverage.notChecked().isEmpty()
                 || !coverage.unavailableFamilies().isEmpty()
                 || !session.missingRequirements().isEmpty() || !session.unavailableSources().isEmpty()
@@ -121,6 +127,22 @@ final class DbValidation implements AutoCloseable {
             throw new DbException("Incomplete validation scope: " + coverage.unavailableFamilies()
                     + " unchecked rules " + coverage.notChecked().size());
         }
+    }
+
+    // Unrestricted CLASS and ATTRIBUTE values may name a model outside the installed schema.
+    // The codec checks the path syntax. Keep unavailable semantic checks visible to the caller.
+    private boolean externalModelPath(ValidationCoverage.RuleCount rule) {
+        if (!ili2db || rule.family() != ValidationCoverage.RuleFamily.VALUE_RANGE) return false;
+        var slot = mapping.plan().object(rule.objectType()).orElseThrow().slots().stream()
+                .filter(field -> field.symbol().equals(rule.slot())).findFirst().orElse(null);
+        if (!(slot instanceof guru.interlis.transfer.AttributeSlot attribute)) return false;
+        var type = mapping.plan().type(attribute.effectiveType()).known().orElse(null);
+        if (!(type instanceof guru.interlis.model.ClassValueType name && name.restrictions().isEmpty()
+                || type instanceof guru.interlis.model.AttributePathType path && path.owner().isEmpty() && path.restrictions().isEmpty())) {
+            return false;
+        }
+        diagnostics.println("Warning: Cannot resolve unrestricted model path at " + attribute.name().declared());
+        return true;
     }
 
     @Override public void close() {

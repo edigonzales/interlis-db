@@ -16,6 +16,7 @@ parser.add_argument("sources", type=Path, help="ili2db checkout at 4607cc3 with 
 parser.add_argument("--verify-physical", action="store_true",
                     help="include the stage I option cases and check both exports and exact catalog differences")
 parser.add_argument("--cross-export", action="store_true", help="export each schema with both installations")
+parser.add_argument("--transfer-matrix", action="store_true", help="verify both creators, writers and readers on the XTF corpus")
 parser.add_argument("--schema-matrix", action="store_true", help="measure both installed ZIP pairs via Gradle and Testcontainers")
 parser.add_argument("reference", nargs="?", type=Path, help="unpacked reference jar")
 parser.add_argument("candidate", nargs="?", type=Path, help="unpacked replacement jar")
@@ -28,9 +29,12 @@ if args.verify_physical:
     args.cross_export = True
 if args.cross_export and not args.schema_matrix:
     parser.error("--cross-export requires --schema-matrix")
-if args.workers < 1 or (args.schema_matrix and (args.reference or args.candidate)) or (
-        not args.schema_matrix and not (args.reference and args.candidate)):
-    parser.error("use SOURCES REFERENCE CANDIDATE WORK or --schema-matrix SOURCES WORK with positive workers")
+if args.schema_matrix and args.transfer_matrix:
+    parser.error("select either --schema-matrix or --transfer-matrix")
+matrix = args.schema_matrix or args.transfer_matrix
+if args.workers < 1 or (matrix and (args.reference or args.candidate)) or (
+        not matrix and not (args.reference and args.candidate)):
+    parser.error("use SOURCES REFERENCE CANDIDATE WORK or (--schema-matrix | --transfer-matrix) SOURCES WORK with positive workers")
 work.mkdir(parents=True)
 profiles = {"Standard": [], "Profil": ["--noSmartMapping", "--sqlEnableNull",
                                       "--defaultSrsAuth", "EPSG", "--defaultSrsCode", "2056"]}
@@ -294,23 +298,47 @@ def verify_cross_exports():
         verify_catalogs(rows)
 
 
-if args.schema_matrix:
+def transfer_jobs(jobs, models):
+    expected = set()
+    for row in inputs("xtf"):
+        source = (root / row["ILI"]).resolve(strict=True)
+        data = (root / row["XTF"]).resolve(strict=True)
+        variants = dict(profiles)
+        if data.name in ("Datatypes23Attr.xtf", "MultiSurfaceArea24.xtf"):
+            variants.update({profile + "-off": flags for profile, flags in profiles.items()})
+        for profile, flags in variants.items():
+            for backend in ("ili2pg", "ili2gpkg"):
+                expected.add((backend, profile, row["XTF"]))
+            for creator in ("reference", "replacement"):
+                for writer in ("reference", "replacement"):
+                    jobs.write("\t".join([profile, row["XTF"], models[row["ILI"]], str(source), str(data),
+                                          creator, writer, *flags]) + "\n")
+    return expected
+
+
+if matrix:
     project = audit.parents[2]
+    models = {row["ILI"]: row["Modell"] for row in inputs("schema")}
     with (work / "jobs.tsv").open("w", encoding="utf-8") as jobs:
-        for row in inputs("schema"):
-            source = (root / row["ILI"]).resolve(strict=True)
-            for profile, flags in profiles.items():
-                jobs.write("\t".join([profile, row["ILI"], row["Modell"], str(source), *flags]) + "\n")
-        models = {row["ILI"]: row["Modell"] for row in inputs("schema")}
-        for case in option_cases():
-            ili = case["ILI"]
-            source = (root / ili).resolve(strict=True)
-            jobs.write("\t".join([case["Profil"], ili, models[ili], str(source), *case["Optionen"].split()]) + "\n")
+        if args.transfer_matrix:
+            expected = transfer_jobs(jobs, models)
+        else:
+            for ili, model in models.items():
+                source = (root / ili).resolve(strict=True)
+                for profile, flags in profiles.items():
+                    jobs.write("\t".join([profile, ili, model, str(source), *flags]) + "\n")
+            for case in option_cases():
+                ili = case["ILI"]
+                source = (root / ili).resolve(strict=True)
+                jobs.write("\t".join([case["Profil"], ili, models[ili], str(source), *case["Optionen"].split()]) + "\n")
     subprocess.run([str(project / "gradlew"), "--include-build", "../interlis-transfer",
                     "--include-build", "../interlis-validator", ":interlis-db:dbInteropTest",
                     "--tests", "*SchemaReplayTest", "--rerun"], cwd=project, check=True,
                    env=dict(os.environ, ILI2DB_SCHEMA_REPLAY=str(work), ILI2DB_WORKERS=str(args.workers),
-                            ILI2DB_CROSS_EXPORT=str(args.cross_export)))
+                            ILI2DB_CROSS_EXPORT=str(args.cross_export), ILI2DB_TRANSFER=str(args.transfer_matrix)))
+    if args.transfer_matrix:
+        import compare_xtf
+        compare_xtf.verify(work, root, expected)
     if args.cross_export:
         verify_cross_exports()
     raise SystemExit

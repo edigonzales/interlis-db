@@ -243,12 +243,12 @@ final class DbEventSource {
         for (var table : mapping.tables()) {
             if (table.object().kind() == SymbolKind.STRUCTURE) {
                 DbDatasetWrite.checkDirectCollectionOwners(db, mapping, table, "= ?", basketId, token);
-                if (table.hasDiscriminator()) checkStructureHierarchy(table, basketId);
+                if (table.hasDiscriminator() && !mapping.hasClassRows(table)) checkStructureHierarchy(table, basketId);
             }
             if (table.subtype() || table.object().topic().filter(declared -> mapping.includesTopic(topic.rowTopic(), declared)).isEmpty()) {
                 continue;
             }
-            if (table.hasDiscriminator() && table.object().kind() != SymbolKind.STRUCTURE && !mapping.isEmbeddedLink(table)) {
+            if (table.hasDiscriminator() && (table.object().kind() != SymbolKind.STRUCTURE || mapping.hasClassRows(table)) && !mapping.isEmbeddedLink(table)) {
                 emitHierarchyObjects(table, basketId, bid, topic, selection, projection);
             } else if (table.object().transferable() && !mapping.isEmbeddedLink(table)) {
                 emitObjects(table, basketId, bid, topic, selection, projection);
@@ -316,7 +316,19 @@ final class DbEventSource {
                     .append(" AND ").append(basketField(mapping, alias))
                     .append(" = ").append(basketField(mapping, owner));
             projections.add(alias + "." + db.rowId());
+            if (link.hasDiscriminator()) projections.add(alias + "." + T_TYPE);
             layout.append(link, alias, projections, from);
+            int branch = 0;
+            for (var part : mapping.hierarchy(link)) {
+                if (!part.subtype()) continue;
+                String fragment = alias + "_" + ++branch;
+                from.append(" LEFT JOIN ").append(db.table(part.name())).append(' ').append(fragment)
+                        .append(" ON ").append(fragment).append('.').append(db.rowId())
+                        .append(" = ").append(alias).append('.').append(db.rowId())
+                        .append(" AND ").append(basketField(mapping, fragment)).append(" = ").append(basketField(mapping, alias));
+                projections.add(fragment + "." + db.rowId());
+                layout.append(part, fragment, projections, from);
+            }
         }
     }
 
@@ -326,20 +338,33 @@ final class DbEventSource {
             throws SQLException {
         for (var association : links) {
             var link = mapping.table(association.object().symbol());
-            if (rows.getObject(next) != null) {
-                var fields = decoder.readFields(rows, next + 1, link, ownerTid);
-                long linkId = rows.getLong(next);
-                var linkType = link.object().symbol();
-                structures.collections.readByOwner(link, linkId, ownerTid, linkType, fields);
+            long linkId = rows.getLong(next++);
+            boolean present = !rows.wasNull();
+            String discriminator = link.hasDiscriminator() ? rows.getString(next++) : link.name();
+            var actual = present ? mapping.concreteType(link, discriminator, linkId) : null;
+            var fields = present ? decoder.readFields(rows, next, link, ownerTid, GeometrySelection.ALL, actual.object().symbol()) : null;
+            next += layout.width(link);
+            for (var part : mapping.hierarchy(link)) {
+                if (!part.subtype()) continue;
+                boolean expected = present && actual.rows().contains(part);
+                if ((rows.getObject(next++) != null) != expected) {
+                    throw new DbException("Inconsistent embedded association fragment in " + part.name() + " for T_Id " + linkId);
+                }
+                if (expected) fields.putAll(decoder.readFields(rows, next, part, ownerTid, GeometrySelection.ALL, actual.object().symbol()));
+                next += layout.width(part);
+            }
+            if (present) {
+                var linkType = actual.object().symbol();
+                for (var part : actual.rows()) structures.collections.readByOwner(part, linkId, ownerTid, linkType, fields);
                 structures.readNested(linkType, linkId, ownerTid, 1, fields);
                 var owner = (Reference) fields.remove(association.ownerRole().slot().symbol());
                 var role = association.role().symbol();
                 if (owner.orderPosition().isPresent()) {
                     fields.put(role, withOrderPosition((Reference) fields.get(role), owner.orderPosition()));
                 }
-                values.put(role, fields.size() == 1 ? fields.get(role) : new Structured(link.object().symbol(), fields));
+                values.put(role, fields.size() == 1 && !link.hasDiscriminator()
+                        ? fields.get(role) : new Structured(linkType, fields));
             }
-            next += 1 + layout.width(link);
         }
     }
 
@@ -347,7 +372,7 @@ final class DbEventSource {
                                       BasketId bid, ExportTopic topic, GeometrySelection selection,
                                       DbBaseProjection projection)
             throws SQLException {
-        boolean hasTid = root.carriesObjectId();
+        boolean hasTid = root.carriesObjectId() || mapping.hasClassRows(root);
         var fields = new StringJoiner(", ").add("obj." + db.rowId());
         if (hasTid) fields.add(layout.tid(root, "obj"));
         fields.add("obj." + T_TYPE);
@@ -375,8 +400,14 @@ final class DbEventSource {
                     token.throwIfCancellationRequested();
                     long id = rows.getLong(1);
                     int field = 2;
-                    String tid = hasTid ? identifier(rows.getString(field++), "TID", root.name()) : null;
+                    String rawTid = hasTid ? rows.getString(field++) : null;
                     var actual = mapping.concreteType(root, rows.getString(field++), id, topic.rowTopic());
+                    if (actual.object().kind() == SymbolKind.STRUCTURE) {
+                        // Structure values are emitted through their owner, even in a mixed root table.
+                        fragments.verifyFor(actual, id);
+                        continue;
+                    }
+                    String tid = hasTid ? identifier(rawTid, "TID", root.name()) : null;
                     var values = decoder.readFields(rows, field, root, tid, selection, actual.object().symbol());
                     readEmbeddedLinks(rows, field + layout.width(root), links, tid, values, structures);
                     fragments.readFor(actual, id, tid, values, selection, structures);
@@ -591,6 +622,12 @@ final class DbEventSource {
             var ownerCount = new StringJoiner(" + ").setEmptyValue("0");
             for (var composition : mapping.compositionsForChild(table.object().symbol())) {
                 ownerCount.add("CASE WHEN child." + quote(composition.ownerColumn()) + " IS NULL THEN 0 ELSE 1 END");
+            }
+            if (mapping.hasClassRows(table)) {
+                String classes = mapping.objectStorage().stream().filter(type -> type.root().equals(table)
+                                && type.object().kind() == SymbolKind.CLASS)
+                        .map(type -> SchemaSql.literal(type.discriminator())).collect(Collectors.joining(", "));
+                ownerCount.add("CASE WHEN child." + T_TYPE + " IN (" + classes + ") THEN 1 ELSE 0 END");
             }
             String wrongTopic = mapping.hasBasketColumn() && table.object().topic().isPresent()
                     ? " OR basket.topic NOT IN " + topicNames(mapping, table) : "";

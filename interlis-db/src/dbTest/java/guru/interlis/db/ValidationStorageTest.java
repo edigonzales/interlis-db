@@ -117,6 +117,50 @@ class ValidationStorageTest {
         assertEquals(before, counts());
     }
 
+    @ParameterizedTest
+    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    void mandatoryExternalRoleChecksTheDeliveredAndStoredTargets(Backend backend, int version) throws Exception {
+        db = SERVER.target(work.resolve("required.gpkg"), backend);
+        var f = new ProfileFixtures(work, version);
+        var model = "RequiredTarget";
+        var source = f.source(model, """
+                CLASS Site = END Site;
+                CLASS Item = END Item;
+                ASSOCIATION Assignment =
+                  Destination (EXTERNAL) -- {1} Site;
+                  Items -- {0..*} Item;
+                END Assignment;
+                """);
+        run(0, "--schemaimport", "--createBasketCol", "--createTidCol", "--createImportTabs", source.toString());
+        String target = version == 23 ? "<Destination REF='s' BID='sites'/>" : f.reference("Destination", "s");
+        var owners = f.data(model, "owners", f.object(model, "Item", "i1", target)
+                + f.object(model, "Item", "i2", target));
+        String end = version == 23 ? "</DATASECTION>" : "</i:datasection>";
+        String sites = (version == 23 ? "<RequiredTarget.Data BID='sites'>" : "<Data i:bid='sites'>")
+                + f.object(model, "Site", "s", "") + (version == 23 ? "</RequiredTarget.Data>" : "</Data>");
+        var together = Files.writeString(work.resolve("together.xtf"), Files.readString(owners).replace(end, sites + end));
+        var before = counts();
+        assertTrue(run(1, "--import", "--importTid", owners.toString()).contains("Cannot encode reference"));
+        assertEquals(before, counts());
+        if (version == 23) {
+            var wrong = Files.writeString(work.resolve("wrong.xtf"),
+                    Files.readString(together).replace("REF='s' BID='sites'", "REF='s' BID='other'"));
+            assertTrue(run(1, "--import", "--importTid", "--importBid", wrong.toString()).contains("Wrong target BID"));
+            assertEquals(before, counts());
+        }
+        run(0, "--import", "--importTid", "--importBid", together.toString());
+        try (var sql = db.connect()) {
+            assertEquals("2", scalar(sql, "SELECT count(*) FROM " + db.table("item") + " i JOIN "
+                    + db.table("site") + " s ON i.destination=s.t_id WHERE s.t_ili_tid='s' AND i.t_basket<>s.t_basket"));
+            DbTestSupport.execute(sql, "INSERT INTO " + db.table("site")
+                    + " (t_id, t_basket, t_ili_tid) SELECT 9999, t_basket, t_ili_tid FROM " + db.table("site"));
+        }
+        var committed = counts();
+        var another = f.data(model, "other", f.object(model, "Item", "i3", f.reference("Destination", "s")));
+        assertTrue(run(1, "--import", "--importTid", another.toString()).contains("Ambiguous stored reference target"));
+        assertEquals(committed, counts());
+    }
+
     /** A test-only materialized cursor gives an independent readInput baseline for the same SQL snapshot. */
     private void compareCursorAndEvents() throws Exception {
         var token = CancellationToken.none();

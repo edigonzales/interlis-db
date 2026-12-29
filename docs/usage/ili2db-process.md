@@ -112,7 +112,7 @@ Ein Eintrag belegt mindestens einen Fall im angegebenen Profil. Der [Korpus](../
 | `--skipPolygonBuilding` | fehlt | offen | offen | offen |
 | `--keepAreaRef` | fehlt | offen | offen | offen |
 | `--validConfig` | fehlt | offen | offen | offen |
-| `--disableValidation` | ja | Code | offen | offen |
+| `--disableValidation` | ja | Test | belegt | [Transfer][transfer] |
 | `--disableAreaValidation` | fehlt | offen | offen | offen |
 | `--forceTypeValidation` | fehlt | offen | offen | offen |
 | `--skipReferenceErrors` | fehlt | offen | offen | offen |
@@ -139,3 +139,4 @@ Ein Eintrag belegt mindestens einen Fall im angegebenen Profil. Der [Korpus](../
 [corpus]: ../development/parity-f/README.md
 
 [physical]: ../development/parity-i/README.md
+[transfer]: ../development/parity-j/README.md

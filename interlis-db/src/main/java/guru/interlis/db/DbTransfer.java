@@ -30,9 +30,10 @@ final class DbTransfer {
         var files = data.files();
         boolean rawScalarText = data.rawScalarText();
         var options = new ImportSession.Options(dataset, files.getLast().path().getFileName().toString(), mode,
-                rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid());
+                rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid(), boundModels);
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
-        try (var validation = new DbValidation(mapping, data.validate(), data.round(), data.selection().filtered(), token);
+        try (var validation = new DbValidation(mapping, data.validate(), data.round(), data.selection().filtered(), token,
+                boundModels, diagnostics);
              var delivery = new ImportSession(db, mapping, options, token)) {
             for (var file : files) {
                 token.throwIfCancellationRequested();

@@ -45,7 +45,7 @@ final class ImportSession implements AutoCloseable {
     }
 
     record Options(String dataset, String fallbackName, WriteMode mode, boolean rawScalarText,
-                   boolean multipleFiles, InputSelection selection, boolean importTid, boolean importBid) { }
+                   boolean multipleFiles, InputSelection selection, boolean importTid, boolean importBid, boolean ili2db) { }
 
     private record AuditStamp(Timestamp time, String user) { }
 
@@ -59,6 +59,8 @@ final class ImportSession implements AutoCloseable {
     private final Optional<Set<String>> storedBids;
     private final Optional<Set<String>> storedTids;
     private final Map<String, StoredObject> externalObjects = new HashMap<>();
+    private final Map<String, ReferenceReservation> externalReservations = new LinkedHashMap<>();
+    private final Map<Pending, Long> requiredExternal = new LinkedHashMap<>();
     private boolean sawBasket;
     private long datasetId;
     private String dataset;
@@ -131,10 +133,57 @@ final class ImportSession implements AutoCloseable {
 
     void registerTarget(String tid, long id, SymbolRef type, BasketId basket) {
         // A delivery-local TID of the wrong type must also shadow a stored target.
-        if (!externalTargets.isEmpty()) externalObjects.put(tid, new StoredObject(id, type, Optional.of(basket)));
+        if (!externalTargets.isEmpty()) {
+            externalReservations.remove(tid);
+            externalObjects.put(tid, new StoredObject(id, type, Optional.of(basket)));
+        }
     }
 
     StoredObject externalTarget(String tid) { return externalObjects.get(tid); }
+
+    // Unlike local references, a mandatory external role can point into a later basket or input.
+    long requiredExternal(Pending source, ReferenceBinding.Forward forward, ReferenceReservation local) throws SQLException {
+        var target = externalObjects.get(source.targetTid());
+        if (target == null) target = storedTarget(source);
+        long id;
+        if (target != null) {
+            checkReference(source, target);
+            id = target.id();
+        } else {
+            if (forward == ReferenceBinding.Forward.EXISTING_KEY) {
+                throw new DbException("Immediate foreign key requires an existing target " + source.targetTid());
+            }
+            var reservation = externalReservations.get(source.targetTid());
+            if (reservation == null) {
+                reservation = local != null ? local : new ReferenceReservation(db.nextId(), new ArrayList<>());
+                externalReservations.put(source.targetTid(), reservation);
+            }
+            id = reservation.id();
+        }
+        requiredExternal.put(source, id);
+        return id;
+    }
+
+    private StoredObject storedTarget(Pending source) throws SQLException {
+        return findReference(db, mapping, source.column(), source.targetTid(),
+                source.targetBasket().map(BasketId::value), token);
+    }
+
+    ReferenceReservation reservation(String tid) { return externalReservations.get(tid); }
+
+    private void verifyRequiredExternal() throws SQLException {
+        for (var entry : requiredExternal.entrySet()) {
+            token.throwIfCancellationRequested();
+            var source = entry.getKey();
+            var delivered = externalObjects.get(source.targetTid());
+            var stored = storedTarget(source);
+            var target = delivered != null ? delivered : stored;
+            checkReference(source, target);
+            if (target.id() != entry.getValue() || stored != null && stored.id() != target.id()) {
+                throw ReferenceLookup.ambiguousTarget(source.targetTid(), source.column().slot().name().declared().toString());
+            }
+        }
+    }
 
     private void begin() throws SQLException {
         if (existing.isPresent()) {
@@ -293,6 +342,7 @@ final class ImportSession implements AutoCloseable {
             var removedIds = removedObjects.stream().map(DbDatasetWrite.ExistingObject::id).collect(Collectors.toSet());
             externalObjects.values().removeIf(target -> removedIds.contains(target.id()));
         }
+        verifyRequiredExternal();
         for (var change : changes.values()) patchReferences(change.references(), externalObjects);
         for (var change : changes.values()) patchArrayReferences(change.arrays(), Map.of());
     }

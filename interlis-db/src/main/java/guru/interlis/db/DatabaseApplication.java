@@ -178,7 +178,8 @@ final class DatabaseApplication {
     private void emit(Database db, DbMapping mapping, List<String> models, Query query, TransferReceiver sink)
             throws SQLException {
         try (var validation = new DbValidation(mapping, query.validate(), query.validate(),
-                !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation)) {
+                !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation,
+                request.profile() != Profile.NATIVE && !(request.command() instanceof ValidateData), diagnostics)) {
             validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, query.ids())
                     .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels()));
         }

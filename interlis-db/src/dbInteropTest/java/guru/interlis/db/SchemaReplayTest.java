@@ -28,7 +28,9 @@ final class SchemaReplayTest {
         var inputs = Files.readAllLines(work.resolve("jobs.tsv"));
         try (server; var pool = Executors.newFixedThreadPool(Integer.parseInt(System.getenv("ILI2DB_WORKERS")));
              var output = Files.newBufferedWriter(work.resolve("comparison.csv"))) {
-            output.write("Backend,Profil,ILI,Ref,Ref2,DB,Referenzvariation,Unterschiede"
+            boolean transfers = Boolean.parseBoolean(System.getenv("ILI2DB_TRANSFER"));
+            if (transfers) output.write("Backend,Profil,XTF,Creator,Writer,Schema,Import,Ref,DB\n");
+            else output.write("Backend,Profil,ILI,Ref,Ref2,DB,Referenzvariation,Unterschiede"
                     + (crossExport ? ",RefAusRef,DBAusRef,RefAusDB,DBAusDB" : "") + "\n");
             var jobs = new ArrayList<Callable<String>>();
             for (var backend : List.of("ili2pg", "ili2gpkg")) {
@@ -39,7 +41,13 @@ final class SchemaReplayTest {
                 }
                 for (var input : inputs) {
                     int index = jobs.size();
-                    jobs.add(() -> compare(index, backend, name, input.split("\\t")));
+                    jobs.add(() -> {
+                        var job = input.split("\\t");
+                        if (!transfers) return compare(index, backend, name, job);
+                        var directory = Files.createDirectory(work.resolve("case" + index));
+                        var db = new TestDatabase(directory, backend.equals("ili2pg") ? server.container() : null, "case" + index);
+                        return new TransferReplay(directory, db, work.resolve(backend), name, job[2]).measure(job);
+                    });
                 }
             }
             var futures = jobs.stream().map(pool::submit).toList();
@@ -101,7 +109,7 @@ final class SchemaReplayTest {
         return String.join(",", row) + "\n";
     }
 
-    private static int launch(Path directory, Path log, List<String> command) throws Exception {
+    static int launch(Path directory, Path log, List<String> command) throws Exception {
         var process = new ProcessBuilder(command).directory(directory.toFile())
                 .redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {

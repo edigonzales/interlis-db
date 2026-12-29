@@ -59,8 +59,9 @@ final class CatalogFacts {
                 if (column.kind() != Kind.REFERENCE) continue;
                 String name = key(db, column.name());
                 if (!physical.notNull().contains(name) && !checked.contains(name)) continue;
-                // A key reservation must identify one local target branch.
-                if (column.external() || table.columns().stream().anyMatch(other ->
+                // A key reservation must identify one target branch.
+                if (column.external() && column.slot() instanceof guru.interlis.transfer.AttributeSlot
+                        || table.columns().stream().anyMatch(other ->
                         other != column && other.slot().symbol().equals(column.slot().symbol()))) {
                     writes.put(column, Forward.REJECT);
                     continue;

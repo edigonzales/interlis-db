@@ -714,6 +714,11 @@ final class DbMapping {
     SymbolRef attributeOwner(AttributeSlot attribute) {
         return new SymbolRef(plan.snapshotId(), attribute.attribute().owner().orElseThrow());
     }
+    boolean hasClassRows(Table root) {
+        return root.hasSequenceColumn() && root.hasDiscriminator() && storage.values().stream()
+                .anyMatch(type -> type.root().equals(root) && type.object().kind() == SymbolKind.CLASS);
+    }
+
     List<Table> hierarchy(Table root) { return hierarchies.getOrDefault(root, List.of()); }
 
     Map<SymbolRef, SymbolRef> extendedFields(SymbolRef type) {
@@ -762,7 +767,8 @@ final class DbMapping {
 
     ObjectStorage concreteType(Table root, String discriminator, long id, SymbolRef topic) {
         var actual = concreteType(root, discriminator, id);
-        if (!plan.topic(originalTopic(topic)).orElseThrow().objectTypes().contains(actual.object().symbol())) {
+        if (actual.object().kind() != SymbolKind.STRUCTURE
+                && !plan.topic(originalTopic(topic)).orElseThrow().objectTypes().contains(actual.object().symbol())) {
             throw new DbException("T_Type " + discriminator + " in " + root.name() + " does not belong to basket topic "
                     + plan.topic(topic).orElseThrow().name().declared() + " for T_Id " + id);
         }
