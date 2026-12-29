@@ -32,7 +32,8 @@ final class Ili2dbCli {
             "--disableValidation", "--disableRounding", "--doSchemaImport", "--deleteData", "--logtime", "--verbose",
             "--ver4-noSchemaImport", "--ver4-translation", "--trace", "--disableAreaValidation",
             "--forceTypeValidation", "--skipGeometryErrors", "--disableBoundaryRecoding", "--skipReferenceErrors");
-    private static final Set<String> VALUES = Set.of("--modelSrsCode", "--altSrsModel", "--exportCrsModels", "--domains",
+    private static final Set<String> VALUES = Set.of("--createscript", "--dropscript", "--attachmentsPath",
+            "--modelSrsCode", "--altSrsModel", "--exportCrsModels", "--domains",
             "--maxNameLength", "--nameLang", "--iliMetaAttrs", "--t_id_Name", "--dbfile", "--modeldir", "--models", "--dataset", "--topics",
             "--baskets", "--defaultSrsCode", "--defaultSrsAuth", "--log", "--metaConfig", "--exportModels",
             "--exportFetchSize", "--importBatchSize", "--preScript", "--postScript", "--xtflog", "--dbparams",
@@ -71,7 +72,8 @@ final class Ili2dbCli {
                 err.println("--validConfig FILE --disableAreaValidation --forceTypeValidation --skipGeometryErrors --skipPolygonBuildingErrors");
                 err.println("--proxy HOST --proxyPort PORT --ver4-noSchemaImport --ver4-translation");
                 if (profile != Profile.ILI2DUCKDB) err.println("--dbparams FILE --disableBoundaryRecoding --skipReferenceErrors");
-                if (profile != Profile.ILI2GPKG) err.println("--idSeqMin MIN --idSeqMax MAX");
+                if (!duck) err.println("--createscript FILE --dropscript FILE --attachmentsPath DIR");
+                err.println("--idSeqMin MIN --idSeqMax MAX");
                 err.println("--exportFetchSize N --exportModels A;B --defaultSrsAuth EPSG");
                 var flags = new java.util.TreeSet<>(SCHEMA);
                 if (duck) flags.removeAll(Set.of("--modelSrsCode", "--altSrsModel", "--disableNameOptimization", "--maxNameLength", "--nameLang",
@@ -150,6 +152,7 @@ final class Ili2dbCli {
             if (create.schema().file() != null) protectedPaths.add(create.schema().file());
             protectedPaths.addAll(create.schema().modelFiles());
         }
+        resources.outputs.scripts(protectedPaths, options);
         return protectedPaths;
     }
 
@@ -258,7 +261,7 @@ final class Ili2dbCli {
         var explicit = Set.copyOf(options.keySet());
         boolean metaExport = operation.equals("--exportMetaConfig");
         if (metaExport && profile == Profile.ILI2DUCKDB) throw new DbException(operation + " is unsupported for DuckDB");
-        if (!metaExport) JobConfig.merge(options, resources, warnings);
+        var references = metaExport ? List.<String>of() : JobConfig.merge(options, resources, warnings);
         if (profile == Profile.ILI2DUCKDB || operation.equals("--delete")) {
             // These fixed values occur in exported 5.5.2 configurations, including plain XTF jobs.
             if (!explicit.contains("--disableBoundaryRecoding")) options.remove("--disableBoundaryRecoding", "true");
@@ -290,7 +293,9 @@ final class Ili2dbCli {
             boolean valid = metaExport ? (CONNECTION.contains(name)
                     || Set.of("--dbfile", "--dbparams", "--metaConfig", "--models", "--modeldir", "--log",
                     "--logtime", "--xtflog", "--verbose", "--trace").contains(name)) : switch (name) {
-                case "--idSeqMin", "--idSeqMax" -> creating && profile != Profile.ILI2GPKG;
+                case "--createscript", "--dropscript" -> creating && profile != Profile.ILI2DUCKDB;
+                case "--attachmentsPath" -> operation.equals("--import") && profile != Profile.ILI2DUCKDB;
+                case "--idSeqMin", "--idSeqMax" -> creating;
                 case "--dbparams" -> profile != Profile.ILI2DUCKDB;
                 case "--disableBoundaryRecoding", "--skipReferenceErrors" ->
                         profile != Profile.ILI2DUCKDB && (writing || export || operation.equals("--validate"));
@@ -315,12 +320,21 @@ final class Ili2dbCli {
                 case "--baskets", "--topics" -> !schema && !delete;
                 default -> !schemaOption(name) || creating;
             };
-            if (!valid && !explicit.contains(name) && schema && Set.of("--disableValidation", "--disableRounding",
+            if (!valid && !explicit.contains(name) && writing && !creating
+                    && (schemaOption(name) || Set.of("--exportTid", "--idSeqMin", "--idSeqMax").contains(name)
+                    || isSwitch(name) && !enabled(name))) {
+                // Exported configurations include the full creation profile, even on a data-only replay.
+                options.remove(name);
+            } else if (!valid && !explicit.contains(name) && schema && Set.of("--disableValidation", "--disableRounding",
                     "--forceTypeValidation", "--disableAreaValidation", "--skipGeometryErrors", "--skipReferenceErrors", "--disableBoundaryRecoding",
                     "--exportTid", "--importTid", "--importBid").contains(name)) {
                 warnings.add("Transfer setting " + name + " is inactive during schema creation");
                 options.remove(name);
             } else if (!valid) throw new DbException(name + " is unsupported with " + operation);
+        }
+        if (!references.isEmpty() && !writing && !schema) throw new DbException("Reference data requires an import");
+        if (writing && enabled("--disableValidation") && !explicit.contains("--disableValidation")) {
+            warnings.add("Meta-configuration disables validation. Use --disableValidation=false to enable it");
         }
         if (enabled("--skipReferenceErrors")) {
             warnings.add("--skipReferenceErrors cannot waive missing or ambiguous SQL targets");
@@ -350,10 +364,22 @@ final class Ili2dbCli {
             var create = create(selection, file, resources, token);
             command = new EnsureSchema(create);
         } else if (writing) {
-            if (positional == null) throw new DbException("Expected XTF input");
+            if (positional == null && references.isEmpty()) throw new DbException("Expected XTF input");
             var files = new ArrayList<DbTransfer.InputFile>();
-            for (var arg : list(positional)) {
-                for (var input : resources.resolve(arg, DatasetIndex.Format.XTF)) files.add(new DbTransfer.InputFile(input, arg));
+            var arguments = new ArrayList<>(references);
+            arguments.addAll(list(positional));
+            for (var arg : arguments) {
+                for (var input : resources.resolve(arg, DatasetIndex.Format.XTF)) {
+                    if (input.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
+                        if (arguments.size() != 1 || !baskets.isEmpty() || !topics.isEmpty() || !files.isEmpty()) {
+                            throw new DbException("Attachments require one unfiltered ZIP input");
+                        }
+                        files.add(resources.outputs.unpack(input, path(required("--attachmentsPath")), token));
+                    } else files.add(new DbTransfer.InputFile(input, arg, null, references.contains(arg)));
+                }
+            }
+            if (files.size() > 1 && files.stream().anyMatch(f -> f.archive() != null)) {
+                throw new DbException("Expected exactly one ZIP file");
             }
             if (models.isEmpty() || models.equals(List.of("%XTF"))) selection = ModelSelection.header(files, token);
             var delivery = new Delivery(files, new ImportSession.InputSelection(Set.copyOf(baskets), Set.copyOf(topics)),
@@ -385,7 +411,7 @@ final class Ili2dbCli {
                     options.get("--domains"), options.get("--exportCrsModels"));
             command = export ? new ExportData(query, path(positional)) : new ValidateData(query);
         }
-        var execution = ExecutionOptions.resolve(options, warnings);
+        var execution = ExecutionOptions.resolve(options, warnings, resources.outputs);
         return new Request(profile, ordered, target, selection.names(), selection.origin(), command, execution);
     }
 
@@ -411,12 +437,16 @@ final class Ili2dbCli {
         }
         int epsg = options.containsKey("--defaultSrsCode")
                 ? Ili2dbLayout.parseEpsgCode(options.get("--defaultSrsCode"), "--defaultSrsCode") : 0;
+        Long min = options.containsKey("--idSeqMin") ? Long.valueOf(options.get("--idSeqMin")) : null;
+        Long max = options.containsKey("--idSeqMax") ? Long.valueOf(options.get("--idSeqMax")) : null;
+        if (profile == Profile.ILI2GPKG && (min != null || max != null)) {
+            warnings.add("GeoPackage uses a table counter. Sequence bounds have no effect");
+        }
         var schema = new Schema(sources.isEmpty() ? null : sources.getFirst(),
                 sources.isEmpty() ? List.of() : sources.subList(1, sources.size()), enabled("--createGeomIdx"),
                 profile == Profile.ILI2GPKG ? !enabled("--gpkgMultiGeomPerTable") : enabled("--oneGeomPerTable"),
-                epsg, enabled("--multiSrs"), flags, new SchemaPlan.SequenceBounds(
-                        options.containsKey("--idSeqMin") ? Long.valueOf(options.get("--idSeqMin")) : null,
-                        options.containsKey("--idSeqMax") ? Long.valueOf(options.get("--idSeqMax")) : null));
+                epsg, enabled("--multiSrs"), flags, profile == Profile.ILI2GPKG
+                        ? SchemaPlan.SequenceBounds.DEFAULT : new SchemaPlan.SequenceBounds(min, max));
         if (profile == Profile.ILI2DUCKDB && !enabled("--strokeArcs")) {
             throw new DbException("DuckDB schema creation requires --strokeArcs");
         }

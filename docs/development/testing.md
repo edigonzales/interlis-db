@@ -1090,3 +1090,22 @@ Die [Transfermatrix und Fallentscheidungen](parity-s/README.md) ergänzen den Pr
   :interlis-db:check :interlis-db:dbInteropTest --tests '*BoundaryDistributionInteropTest' --tests '*CrsDistributionInteropTest' \
   :interlis-db:dbTest --tests '*DirectGeometryCollectionStorageTest' --tests '*BaseExternalRoleStorageTest'
 ```
+
+## Etappe T
+
+`OperationsDistributionInteropTest` entpackt die beiden ZIPs je Anbieter. Die Tests vergleichen Exitstatus, leeres stdout, Erfolg und Fehler auf stderr sowie Signale der Logdateien. Für ungültige Zahlen beendet sich das Original mit NumberFormatException, interlis-db meldet den Eingabefehler mit Status 1.
+
+* Die Anlage von Places mit Geometrieindex schreibt zwei SQL-Dateien. Ein belegter Zielpfad und ein fehlerhaftes Post-Skript prüfen den Abbruch und die Wiederholung. Eine zweite Datei bzw. ein zweiter PostGIS-Server führt das SQL aus. Das Original importiert, beide Werkzeuge exportieren Bern. Eine fremde Tabelle mit dem Wert 42 bleibt beim Rückbau erhalten. Die Daten eines kombinierten Imports dürfen nicht im Erzeugungsskript stehen.
+* Simple23a enthält in der ZIP eine Beilage in einem Unterverzeichnis. Beide Starter verwenden den XTF-Namen und die erste Basket-ID. Falsche Pfade, eine fehlerhafte Lieferung und eine blockierte Ablage hinterlassen keine Fachobjekte. `JobOutputsTest` prüft zusätzlich die Kollision mit einem vorhandenen Schlüssel und die Bereinigung vor bzw. nach dem Commit.
+* ExtRef23 liest zwei Referenzlieferungen über DatasetIdx16 in einem Auftrag mit der Hauptdatei. Ein zweiter Katalog enthält dieselben IDs. Die beiden per SQL geprüften Verbindungen zwischen drei Objekten belegen die Auflösung. Bei fehlendem Ziel und fehlendem Pflichtwert bleibt die Datenbank leer. Der Folgetest verwendet den Export des jeweils anderen Programms und ergänzt die Referenzliste und Sequenzparameter. Erst die explizite Wahl von `--disableValidation=false` aktiviert wieder die Prüfung. Eine separate Wiederholung über `--validConfig ilidata:…` hebt nur die Pflicht des geprüften Attributs auf.
+* Bei GeoPackage gelten weder 99 als Minimum noch −1 als Maximum. Ungültige Ziffern oder Überlauf verhindern die Anlage. `OptionDistributionInteropTest` prüft weiterhin die effektiven PostgreSQL-Grenzen in `pg_sequences`.
+
+Der Review mit OpenCode 2.6.7 und DeepSeek Flash führte zur Unterstützung der Skripte bei kombinierter Anlage, zur Behandlung inaktiver Sequenzparameter und zum Schutz der Ergebnisse bei Fehlern nach Commit oder Dateiveröffentlichung. Live-Kommentare und SQL-Dateien verwenden für PostgreSQL dieselbe Auslegung von Rückstrichen.
+
+```sh
+./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator -PduckdbSpatial=true \
+  :interlis-db:check :interlis-db:dbInteropTest --tests '*OperationsDistributionInteropTest' --tests '*OptionDistributionInteropTest' \
+  :interlis-db:dbTest --tests '*CompatibilityStorageTest' --tests '*ValidationStorageTest' --tests '*DuckDbStorageTest'
+```
+
+Der gemeinsame Abschlusslauf für R bis T mit JDK 25 bestand aus 63 dienstfreien JVM-Tests, 18 Prozesstests und 155 ausgewählten Datenbanktests. Kein Test wurde ausgelassen. Zusätzlich bestanden die 161 Tests des XTF-Moduls und die fünf Python-Tests. Der vollständige Transfervergleich ergab 364 Zeilen aus 1 456 isolierten Versuchen. Nach den Review-Korrekturen lief die Auswahl der neun Lieferungen mit Flächen, Innenringen oder Mehrfachflächen nochmals auf dem Stand von T. Alle 160 Versuche für diese 40 Varianten bestätigten die Werte aus S. Die vollständige Freigabesuite mit der separaten Schemamatrix ist Gegenstand von U.

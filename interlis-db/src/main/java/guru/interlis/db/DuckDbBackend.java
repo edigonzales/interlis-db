@@ -71,6 +71,7 @@ final class DuckDbBackend implements BackendProvider {
             }
             token.throwIfCancellationRequested();
             Files.createLink(target, staged);
+            initial.published();
         } finally {
             Files.deleteIfExists(staged);
             Files.deleteIfExists(directory.resolve(staged.getFileName() + ".wal"));

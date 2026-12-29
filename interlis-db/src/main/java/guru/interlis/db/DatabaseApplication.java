@@ -66,8 +66,10 @@ final class DatabaseApplication {
         execution.run(db, execution.before(), cancellation);
         action.run(db);
         execution.run(db, execution.after(), cancellation);
+        execution.outputs().attachments(cancellation);
         cancellation.throwIfCancellationRequested();
         db.commit();
+        execution.outputs().committed();
     }
 
     private static Access importAccess(ImportData data) { return data.deleteData() ? Access.REPLACE : Access.IMPORT; }
@@ -87,6 +89,9 @@ final class DatabaseApplication {
                         boolean indexes = create.schema().createGeometryIndexes();
                         target.profile().validate(Access.CREATE, plan.mapping(), indexes);
                         target.provider().install(session, plan, indexes, cancellation);
+                        request.execution().outputs().schema(session, plan, indexes, cancellation);
+                    } else if (request.execution().outputs().requested()) {
+                        throw new DbException("Schema scripts require a new layout");
                     } else if (!create.schema().sequence().equals(SchemaPlan.SequenceBounds.DEFAULT)) {
                         throw new DbException("Sequence bounds require a new schema");
                     } else {
@@ -167,11 +172,18 @@ final class DatabaseApplication {
 
     private void createSchema(CreateSchema create, ImportData initial) throws IOException, SQLException {
         var plan = planSchema(create, initial);
-        request.target().create(plan, create.schema().createGeometryIndexes(), password, cancellation, db -> {
-            var execution = request.execution();
-            db.configure(execution);
-            if (initial != null) importData(db, initial.dataset(), initial.delivery(), importMode(initial));
-            execution.run(db, execution.after(), cancellation);
+        var execution = request.execution();
+        boolean indexes = create.schema().createGeometryIndexes();
+        request.target().create(plan, indexes, password, cancellation, new BackendProvider.Work() {
+            @Override public void run(Database db) throws SQLException, IOException {
+                db.configure(execution);
+                execution.outputs().schema(db, plan, indexes, cancellation);
+                if (initial != null) importData(db, initial.dataset(), initial.delivery(), importMode(initial));
+                execution.run(db, execution.after(), cancellation);
+                execution.outputs().attachments(cancellation);
+            }
+
+            @Override public void published() { execution.outputs().committed(); }
         });
     }
 

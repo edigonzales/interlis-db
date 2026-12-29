@@ -37,6 +37,7 @@ final class GeoPackageSchema {
             try {
                 // Linking publishes the completed file without overwriting a concurrent target.
                 Files.createLink(destination, temporary);
+                initial.published();
             } catch (UnsupportedOperationException failure) {
                 throw new IOException("File system does not support publishing a new GeoPackage without replacing existing files",
                         failure);
@@ -87,14 +88,17 @@ final class GeoPackageSchema {
     }
 
     private static void bootstrap(Statement statement, boolean singleGeometry, CancellationToken token) throws IOException, SQLException {
+        for (String sql : bootstrapSql(singleGeometry).split(";\\R")) {
+            token.throwIfCancellationRequested();
+            if (!sql.isBlank()) statement.execute(sql);
+        }
+    }
+
+    static String bootstrapSql(boolean singleGeometry) throws IOException {
         try (var resource = GeoPackageSchema.class.getResourceAsStream("bootstrap-gpkg.sql")) {
             if (resource == null) throw new IOException("Missing GeoPackage bootstrap resource");
-            String script = new String(resource.readAllBytes(), StandardCharsets.UTF_8)
+            return new String(resource.readAllBytes(), StandardCharsets.UTF_8)
                     .replace("/* geometry uniqueness */", singleGeometry ? "CONSTRAINT uk_gc_table_name UNIQUE (table_name)," : "");
-            for (String sql : script.split(";\\R")) {
-                token.throwIfCancellationRequested();
-                if (!sql.isBlank()) statement.execute(sql);
-            }
         }
     }
 

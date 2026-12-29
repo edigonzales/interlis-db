@@ -42,20 +42,26 @@ final class PostgisSchema {
 
     private static void comments(Database db, SchemaPlan plan, CancellationToken token) throws SQLException {
         try (var statement = db.connection().createStatement()) {
-            for (var table : plan.addedTables()) {
-                token.throwIfCancellationRequested();
-                var name = db.table(table.name());
-                String doc = plan.documentation(table.object().symbol());
-                if (doc != null) statement.execute("COMMENT ON TABLE " + name + " IS " + statement.enquoteLiteral(doc));
-                for (var column : table.columns()) {
-                    var text = plan.documentation(column.slot().symbol());
-                    if (text != null && column.physicalNames().contains(column.name())) {
-                        statement.execute("COMMENT ON COLUMN " + name + "." + quote(column.name())
-                                + " IS " + statement.enquoteLiteral(text));
-                    }
+            statement.execute("SET LOCAL standard_conforming_strings = on");
+            for (String command : commentSql(db, plan, token)) statement.execute(command);
+        }
+    }
+
+    static java.util.List<String> commentSql(Database db, SchemaPlan plan, CancellationToken token) {
+        var commands = new java.util.ArrayList<String>();
+        for (var table : plan.addedTables()) {
+            token.throwIfCancellationRequested();
+            var name = db.table(table.name());
+            String doc = plan.documentation(table.object().symbol());
+            if (doc != null) commands.add("COMMENT ON TABLE " + name + " IS " + SchemaSql.literal(doc));
+            for (var column : table.columns()) {
+                var text = plan.documentation(column.slot().symbol());
+                if (text != null && column.physicalNames().contains(column.name())) {
+                    commands.add("COMMENT ON COLUMN " + name + "." + quote(column.name()) + " IS " + SchemaSql.literal(text));
                 }
             }
         }
+        return commands;
     }
 
     private static SchemaDialect postgresDialect(Database db, SchemaPlan plan, CancellationToken token) throws SQLException {

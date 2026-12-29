@@ -21,7 +21,9 @@ import java.util.Set;
 final class DbTransfer {
     private DbTransfer() { }
 
-    record InputFile(Path path, String argument) { }
+    record InputFile(Path path, String argument, AttachmentArchive archive, boolean reference) {
+        InputFile(Path path, String argument) { this(path, argument, null, false); }
+    }
 
     static void importData(Database db, DbMapping mapping, String dataset, DatabaseCommand.Delivery data,
                            WriteMode mode, boolean boundModels, java.io.PrintWriter diagnostics, ValidationPolicy policy, CancellationToken token)
@@ -32,6 +34,9 @@ final class DbTransfer {
         var options = new ImportSession.Options(dataset, files.getLast().path().getFileName().toString(), mode,
                 rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid(), boundModels);
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
+        var references = data.validate() && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
+                && files.stream().anyMatch(InputFile::reference)
+                ? ReferenceData23.index(mapping, files, data.selection(), token) : null;
         try (var validation = new DbValidation(mapping, data.validate(), data.round(), data.selection().filtered(), token,
                 boundModels, false, diagnostics, policy);
              var delivery = new ImportSession(db, mapping, options, token)) {
@@ -44,7 +49,7 @@ final class DbTransfer {
                                  : Xtf23Reader.forIli2db(mapping.plan(), input, rawSlots);
                          case ILI24 -> Xtf24Reader.forIli2db(mapping.plan(), input, rawSlots);
                      }) {
-                    validation.read(reader, delivery.input(file.argument()), data.selection());
+                    validation.read(reader, delivery.input(file.argument(), file.archive()), data.selection(), references);
                     if (boundModels && reader instanceof Xtf23Reader xtf) {
                         reportModelVersions(xtf, mapping, diagnostics);
                     }

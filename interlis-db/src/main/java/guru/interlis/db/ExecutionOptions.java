@@ -11,12 +11,16 @@ import java.util.List;
 import java.util.Map;
 
 /** Resolved local scripts and JDBC hints. Script contents never appear in request diagnostics. */
-record ExecutionOptions(List<String> before, List<String> after, int fetchSize, int batchSize, ValidationPolicy validation) {
-    static final ExecutionOptions DEFAULT = new ExecutionOptions(List.of(), List.of(), 0, 1, ValidationPolicy.DEFAULT);
+record ExecutionOptions(List<String> before, List<String> after, int fetchSize, int batchSize, ValidationPolicy validation, JobOutputs outputs) {
+    static final ExecutionOptions DEFAULT = new ExecutionOptions(List.of(), List.of(), 0, 1, ValidationPolicy.DEFAULT, new JobOutputs());
 
     static ExecutionOptions resolve(Map<String, String> options, List<String> warnings) throws IOException {
+        return resolve(options, warnings, new JobOutputs());
+    }
+
+    static ExecutionOptions resolve(Map<String, String> options, List<String> warnings, JobOutputs outputs) throws IOException {
         return new ExecutionOptions(script(options.get("--preScript")), script(options.get("--postScript")),
-                positive(options, "--exportFetchSize", 0), positive(options, "--importBatchSize", 1), ValidationPolicy.resolve(options, warnings));
+                positive(options, "--exportFetchSize", 0), positive(options, "--importBatchSize", 1), ValidationPolicy.resolve(options, warnings), outputs);
     }
 
     private static int positive(Map<String, String> options, String name, int fallback) {

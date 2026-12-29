@@ -67,6 +67,7 @@ final class PostgisBackend implements BackendProvider {
             initial.run(db);
             token.throwIfCancellationRequested();
             db.commit();
+            initial.published();
         }
     }
 

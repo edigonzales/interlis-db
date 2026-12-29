@@ -115,15 +115,15 @@ final class GeoPackageRtree {
         }
     }
 
-    private static String indexName(String table, String column) {
+    static String indexName(String table, String column) {
         return "rtree_" + table + "_" + column;
     }
 
-    private static String createIndex(String name) {
+    static String createIndex(String name) {
         return "CREATE VIRTUAL TABLE " + quote(name) + " USING rtree(id,minx,maxx,miny,maxy)";
     }
 
-    private static Map<String, String> triggers(String table, String column, String rowIdColumn) {
+    static Map<String, String> triggers(String table, String column, String rowIdColumn) {
         String name = indexName(table, column);
         String key = name.toLowerCase(Locale.ROOT);
         String field = "NEW." + quote(column);

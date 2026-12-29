@@ -128,7 +128,7 @@ final class BasketSession {
             statement.setString(2, topic.name().declared().toString());
             statement.setString(3, delivery.options.importBid() || IdentityMapping.hasStableBasketOid(topic)
                     ? start.id().value() : null);
-            statement.setString(4, Long.toString(basketId));
+            statement.setString(4, delivery.attachmentKey(basketId));
             statement.setLong(5, datasetId);
             statement.setString(6, domains);
             statement.executeUpdate();

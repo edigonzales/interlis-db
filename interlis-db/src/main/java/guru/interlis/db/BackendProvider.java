@@ -17,6 +17,9 @@ interface BackendProvider {
     @FunctionalInterface
     interface Work {
         void run(Database db) throws IOException, SQLException;
+
+        /** Invoked immediately after the database becomes durable at its destination, before cleanup. */
+        default void published() { }
     }
 
     void create(ConnectionOptions options, SchemaPlan plan, boolean indexes, String password, CancellationToken token, Work initial)

@@ -24,6 +24,10 @@ import static guru.interlis.db.LayoutSettingsCodec.UUID_DEFAULT;
 /** DDL expressions for the shared schema writer. Container registration stays with the backend. */
 abstract class SchemaDialect {
     private final String schema;
+    private final java.util.List<String> created = new java.util.ArrayList<>();
+
+    List<String> createdTables() { return List.copyOf(created); }
+
     final LayoutSettingsCodec.Format format;
     final DbEnumOptions enumOptions;
 
@@ -87,6 +91,7 @@ abstract class SchemaDialect {
     }
 
     String create(String table, String columns) {
+        created.add(table);
         return "CREATE TABLE " + table(table) + " (" + columns + ")";
     }
 

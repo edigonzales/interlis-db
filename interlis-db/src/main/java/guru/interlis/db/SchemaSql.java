@@ -62,7 +62,7 @@ final class SchemaSql {
         if (plan.names().naming().nls()) writeLabels(connection, plan, dialect, newSchema, token);
     }
 
-    private static List<String> ddl(SchemaPlan plan, SchemaDialect dialect, boolean newSchema, boolean createGeometryIndexes) {
+    static List<String> ddl(SchemaPlan plan, SchemaDialect dialect, boolean newSchema, boolean createGeometryIndexes) {
         var commands = new ArrayList<String>();
         String rowId = plan.names().rowId();
         boolean createForeignKeys = dialect.foreignKeys() != SchemaDialect.ForeignKeys.METADATA_ONLY

@@ -219,9 +219,15 @@ final class ImportSession implements AutoCloseable {
         return name.append('-').append(id).toString();
     }
 
-    InputSession input(String argument) {
+    InputSession input(String argument) { return input(argument, null); }
+
+    String attachmentKey(long basketId) {
+        return activeInput.archive == null ? Long.toString(basketId) : activeInput.archive.key(basketId);
+    }
+
+    InputSession input(String argument, AttachmentArchive archive) {
         if (activeInput != null) throw new IllegalStateException("Previous input has not reached EOF");
-        activeInput = new InputSession(argument);
+        activeInput = new InputSession(argument, archive);
         return activeInput;
     }
 
@@ -233,7 +239,10 @@ final class ImportSession implements AutoCloseable {
         private boolean started;
         private boolean ended;
 
-        private InputSession(String argument) {
+        private final AttachmentArchive archive;
+
+        private InputSession(String argument, AttachmentArchive archive) {
+            this.archive = archive;
             this.argument = argument;
         }
 

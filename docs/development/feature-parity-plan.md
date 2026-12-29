@@ -2,7 +2,7 @@
 
 **Ausgangsmessung vom 29. Dezember 2026 · interlis-db `9168f4c` · Referenz 5.5.2**
 
-**O bis Q sind umgesetzt.** Die [Mischtests](testing.md#etappe-o) prüfen die elf vorher gescheiterten Fälle je Datenbank und den Rückwechsel auf ili2db. Der [Optionsnachweis](../usage/ili2db-process.md) umfasst jetzt 102 von 120 Namen, davon 93 von 112 für GeoPackage und 100 von 118 für PostGIS. Als Nächstes folgt R für CRS und Domänen. Die [geprüften Aufträge](parity-m/README.md) setzen Java 25 voraus. Eine pauschale Ablösung von ili2gpkg und ili2pg wäre verfrüht.
+**O bis T sind umgesetzt.** Die [Mischtests](testing.md#etappe-o) und die [CRS-Gegenproben](testing.md#etappe-r) prüfen den Werkzeugwechsel. Die [Transferreihe S](parity-s/README.md) zeigt bei 297 von 306 Varianten mit erfolgreichem Referenzimport gleichwertige Ergebnisse. Neun Varianten sind bewusst ausgeschlossen. Der [Optionsnachweis](../usage/ili2db-process.md) umfasst nach den [Betriebsaufträgen in T](testing.md#etappe-t) 111 von 120 Namen, davon 104 von 112 für GeoPackage und 109 von 118 für PostGIS. Das ist noch keine allgemeine Austauschfreigabe. U prüft vollständige Einsatzprofile. Java 25 bleibt Voraussetzung.
 
 Der Massstab ist ein vollständiger Auftrag. Wir tauschen das entpackte Verzeichnis am selben Pfad aus. Argumente, Konfiguration, Arbeitsverzeichnis, Laufzeit und Datenbank bleiben gleich. Das Original muss danach ohne Migration wieder übernehmen können. GeoPackage und PostGIS haben für INTERLIS 2.3 und 2.4 gleichen Vorrang. DuckDB behält seine bisherigen Tests und folgt bei der Erweiterung zuletzt.
 

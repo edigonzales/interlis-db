@@ -12,6 +12,7 @@ import java.util.*;
 
 /** One invocation's model search path and DatasetIdx16 catalogue. Downloaded files live until job completion. */
 final class JobResources implements AutoCloseable {
+    final JobOutputs outputs = new JobOutputs();
     private final List<URI> roots = new ArrayList<>();
     private final Map<URI, RepositoryIndex> indexes = new HashMap<>();
     private final Map<URI, Path> copies = new LinkedHashMap<>();
@@ -19,7 +20,7 @@ final class JobResources implements AutoCloseable {
     private final CancellationToken token;
     private final RepositoryProxyConfiguration proxy;
     private HostRepositories.Access access;
-    private DatasetIndex datasets;
+    private final Map<URI, DatasetIndex> datasets = new HashMap<>();
 
     JobResources(List<String> dirs, Path input, Map<String, String> options, CancellationToken token) {
         this.token = token;
@@ -34,7 +35,7 @@ final class JobResources implements AutoCloseable {
 
     void directories(List<String> dirs, Path input) {
         roots.clear();
-        datasets = null;
+        datasets.clear();
         if (dirs.isEmpty()) {
             if (input != null) roots.add(input.getParent().toUri());
             roots.add(Path.of(".").toAbsolutePath().normalize().toUri());
@@ -128,26 +129,40 @@ final class JobResources implements AutoCloseable {
             inputs.add(file);
             return List.of(file);
         }
-        if (datasets == null) {
-            var dirs = new ArrayList<Path>();
-            var remote = new LinkedHashMap<URI, Path>();
-            for (URI root : roots) {
-                var uri = root.resolve("ilidata.xml");
+        // Search lazily. A later repository may repeat an ID or be unreachable. Neither
+        // should invalidate a unique, usable representation in an earlier repository.
+        for (var root : roots) {
+            var uri = root.resolve("ilidata.xml");
+            var index = datasets.get(uri);
+            if (index == null) {
                 if ("file".equals(root.getScheme())) {
-                    if (Files.isRegularFile(Path.of(uri))) dirs.add(Path.of(root));
-                } else if ("https".equals(root.getScheme())) remote.put(uri, local(uri));
-                else throw new DbException("Remote ilidata requires HTTPS");
+                    if (!Files.isRegularFile(Path.of(uri))) continue;
+                    index = new DatasetIndex(List.of(Path.of(root)), Map.of(), token);
+                } else if ("https".equals(root.getScheme())) {
+                    index = new DatasetIndex(List.of(), Map.of(uri, local(uri)), token);
+                } else throw new DbException("Remote ilidata requires HTTPS");
+                datasets.put(uri, index);
+                inputs.addAll(index.sources());
             }
-            datasets = new DatasetIndex(dirs, remote, token);
-            inputs.addAll(datasets.sources());
+            List<DatasetIndex.Resource> matches;
+            try {
+                matches = index.resources(value.substring(8), format);
+            } catch (IllegalArgumentException e) {
+                // DatasetIndex currently exposes no typed miss. A malformed or ambiguous
+                // entry in the first matching catalogue must fail the whole job.
+                if (("Unknown dataset " + value).equals(e.getMessage())) continue;
+                throw e;
+            }
+            var files = new ArrayList<Path>();
+            for (var resource : matches) files.add(local(resource.uri()));
+            return List.copyOf(files);
         }
-        var files = new ArrayList<Path>();
-        for (var resource : datasets.resources(value.substring(8), format)) files.add(local(resource.uri()));
-        return List.copyOf(files);
+        throw new DbException("Unknown dataset " + value);
     }
 
     @Override public void close() throws IOException {
-        if (access != null) access.close();
+        try { outputs.close(); }
+        finally { if (access != null) access.close(); }
         for (Path path : copies.values()) {
             Files.deleteIfExists(path);
             Files.deleteIfExists(path.getParent());

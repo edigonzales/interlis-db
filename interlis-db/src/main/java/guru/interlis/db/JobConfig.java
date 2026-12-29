@@ -40,8 +40,9 @@ final class JobConfig {
         return value.substring(1, value.length() - 1);
     }
 
-    static void merge(Map<String, String> cli, JobResources resources, List<String> warnings) throws IOException {
-        if (!cli.containsKey("--metaConfig")) return;
+    static List<String> merge(Map<String, String> cli, JobResources resources, List<String> warnings) throws IOException {
+        if (!cli.containsKey("--metaConfig")) return List.of();
+        List<String> references = null;
         // ili2db visits baseConfig in breadth-first order. The first definition wins.
         var defaults = new LinkedHashMap<String, String>();
         var queue = new ArrayDeque<String>();
@@ -55,6 +56,10 @@ final class JobConfig {
                 if (entry.section().equals("CONFIGURATION")) {
                     if (entry.key().equals("baseConfig")) {
                         queue.addAll(Ili2dbCli.list(entry.value()));
+                        continue;
+                    }
+                    if (entry.key().equals("ch.interlis.referenceData")) {
+                        if (references == null) references = entry.value().equals("NULL") ? List.of() : Ili2dbCli.list(entry.value());
                         continue;
                     }
                     if (!entry.key().equals("org.interlis2.validator.config")) throw new DbException("Unsupported configuration key " + entry.key());
@@ -78,5 +83,6 @@ final class JobConfig {
         defaults.putAll(cli);
         cli.clear();
         cli.putAll(defaults);
+        return references == null ? List.of() : references;
     }
 }

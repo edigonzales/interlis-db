@@ -72,7 +72,8 @@ final class DbValidation implements AutoCloseable {
         }
     }
 
-    void read(TransferReader reader, ImportSession.InputSession receiver, ImportSession.InputSelection selection)
+    void read(TransferReader reader, ImportSession.InputSession receiver, ImportSession.InputSelection selection,
+              ReferenceData23 references)
             throws SQLException {
         var observer = new Observer();
         if (session == null) {
@@ -88,7 +89,10 @@ final class DbValidation implements AutoCloseable {
                 }
             });
             try {
-                session.readInput(input(), reader, basket -> selection.includes(mapping.plan(), basket), token);
+                // The observer sees the original wire values. Only the validation view binds
+                // stable 2.3 UUIDs from separately supplied reference datasets.
+                var view = references == null ? reader : references.bind(reader);
+                session.readInput(input(), view, basket -> selection.includes(mapping.plan(), basket), token);
             } catch (WriteFailure failure) {
                 throw (SQLException) failure.getCause();
             }

@@ -2,7 +2,7 @@
 
 Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db-5.5.2.md). Hier gelten die [kompatiblen Starter](compatibility.md) für INTERLIS 2.3 und 2.4. Der [Vergleich vollständiger Aufträge](../development/parity-m/README.md) zeigt die getesteten Kombinationen und Laufzeitvoraussetzungen. Für DuckDB gelten das [separate Inventar mit 112 Namen](ili2duckdb-5.5.2.md) und die [Freigabe für ausgewählte Jobs](../development/parity-n/README.md).
 
-**108 Namen sind in mindestens einem Profil verwendbar, 12 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 99 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 106 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus. Bei den beiden Sequenzgrenzen gilt die Ausnahme nur für GeoPackage.
+**111 Namen sind in mindestens einem Profil verwendbar, 9 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 104 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 109 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus.
 
 * Die Spalten G und P stehen für ili2gpkg und ili2pg. Ein Link bezeichnet den Prozessvergleich mit mindestens einem geprüften Aufruf. „Aus“ ist eine bewusste Ausnahme mit Fehlerstatus 1, „–“ gehört nicht zum Parser des jeweiligen Originals. Der ausführliche [Versuchsbericht](../development/parity-l/README.md) nennt die geprüften Kombinationen und Gegenbeispiele.
 * Die Vorgabe beschreibt die Referenz ohne den Schalter. Die letzte Spalte nennt die Wirkung im geprüften Profil bzw. die Referenzwirkung und den Grund der Ausnahme. Für alle ausgeschlossenen Schreibweisen gilt, dass interlis-db die Arbeit vor dem Öffnen der Datenbank abbricht.
@@ -17,7 +17,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--delete[=B]` | [Austausch][mutation] | [Austausch][mutation] | keine Aktion | Löscht einen Datensatz. Filter werden zum Schutz vor vollständiger Löschung abgewiesen. |
 | `--export[=B]` | [Austausch][proc] | [Austausch][proc] | keine Aktion | Schreibt eine XTF-Datei. Bei Fehler bleibt die vorherige Ausgabe erhalten. |
 | `--validate[=B]` | [Austausch][proc] | [Austausch][proc] | keine Aktion | Prüft die DB-Auswahl ohne Ausgabe einer Datendatei. |
-| `--exportMetaConfig[=B]` | [L][ops] | [L][ops] | keine Aktion | Schreibt die aus SETTINGS abgeleitete INI über --metaConfig. |
+| `--exportMetaConfig[=B]` | [L][ops], [T][Ttests] | [L][ops], [T][Ttests] | keine Aktion | Schreibt die aus SETTINGS abgeleitete INI über --metaConfig. |
 | `--export3` | Aus | Aus | aus | Liest das alte 3.x-Layout mit anderer Modellablage. Es fehlt ein Leser für die alte Struktur. Bestehende 3.x-Jobs bleiben beim Original. |
 | `--doSchemaImport[=B]` | [Austausch][mutation] | [Austausch][mutation] | aus | Erzeugt, bindet oder ergänzt das Schema und importiert in derselben Transaktion. |
 | `--ver4-noSchemaImport[=B]` | [L][ops] | [L][ops] | aus | Schaltet die implizite Anlage beim Import in Argumentreihenfolge aus. Veraltet. |
@@ -47,7 +47,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--ver3-translation[=B]` | Aus | Aus | aus | Erzeugt getrennte Tabellen für Übersetzungen nach älteren Regeln. Die gemeinsame Originalabbildung kann dieses Layout nicht lesen. |
 | `--ver4-translation[=B]` | [L][ops] | [L][ops] | Originalabbildung | Veraltete Wahl der gemeinsamen Abbildung von TRANSLATION OF. Bei der Anlage mit Hinweis akzeptiert. |
 | `--ILIGML20[=B]` | Aus | Aus | aus | Wählt ILIGML 2.0. Das Transferprofil enthält keinen GML-Codec. Kein Ersatzformat wird ausgegeben. |
-| `--attachmentsPath VERZEICHNIS` | Aus | Aus | kein eigener Pfad | Legt den Ablageort für Anhänge fest. Die Übernahme verknüpfter Dateien ist nicht implementiert. Keine unvollständige Kopie. |
+| `--attachmentsPath VERZEICHNIS` | [T][Ttests] | [T][Ttests] | kein eigener Pfad | Lokaler ZIP-Import mit genau einem XTF. Anhänge unter XTF-Name und erster Basket-ID ablegen. Kollisionen führen zum Abbruch. |
 | `--proxy HOST` | [L][ops] | [L][ops] | JVM-Einstellung | Wählt den HTTP-Proxy pro Auftrag für explizite Repository-URLs. |
 | `--proxyPort PORT` | [L][ops] | [L][ops] | HTTP-Standard 80 | Setzt den Port zum Proxy. Erfordert --proxy. |
 | `--createBasketCol[=B]` | [Austausch][proc] | [Austausch][proc] | aus | Erzeugt T_Basket und ermöglicht Datensatzselektion. |
@@ -59,8 +59,8 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--createStdCols[=B]` | [L][ops] | [L][ops] | aus | Ergänzt Benutzer und Zeitstempel. |
 | `--createImportTabs[=B]` | [Austausch][proc] | [Austausch][proc] | aus | Führt Import- und Basketstatistik. Erfordert Basketspalten. |
 | `--t_id_Name NAME` | [Schema][physical] | [Schema][physical] | T_Id | Wählt die physische Primärschlüsselspalte. |
-| `--idSeqMin LONG` | Aus | [L][ops] | keine Vorgabe | Untere Grenze der PostgreSQL-Sequenz bei Neuanlage. GeoPackage hat einen Tabellenzähler und lehnt den Schalter ab. |
-| `--idSeqMax LONG` | Aus | [L][ops] | keine Vorgabe | Obere Grenze der PostgreSQL-Sequenz bei Neuanlage. Keine Begrenzung des GeoPackage-Zählers durch diesen Schalter. |
+| `--idSeqMin LONG` | [T][Ttests] | [L][ops] | keine Vorgabe | Untere Grenze der PostgreSQL-Sequenz. GeoPackage prüft die Zahl und verwendet den normalen Tabellenzähler. |
+| `--idSeqMax LONG` | [T][Ttests] | [L][ops] | keine Vorgabe | Obere Grenze der PostgreSQL-Sequenz. GeoPackage prüft die Zahl und verwendet den normalen Tabellenzähler. |
 | `--noSmartMapping[=B]` | [L][ops] | [L][ops] | aus | Setzt Vererbung auf newClass und entfernt die automatischen Transformationen. |
 | `--smart1Inheritance[=B]` | [Schema][physical] | [Schema][physical] | ein | Wählt Smart1 für die Vererbung. |
 | `--smart2Inheritance[=B]` | [Schema][physical] | [Schema][physical] | aus | Wählt Smart2 für die Vererbung. |
@@ -110,7 +110,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--disableBoundaryRecoding[=B]` | [S][Stests] | [S][Stests] | aus | Wie im XTF-Vergleich bleiben die Stützpunkte unverändert. Exakte Kontakte berücksichtigt nur die Topologieprüfung. |
 | `--skipPolygonBuilding[=B]` | Aus | Aus | aus | Unterdrückt den Polygonaufbau aus ITF-Linientabellen. Diese Eingabe ist im XTF-Profil ausgeschlossen. |
 | `--keepAreaRef[=B]` | Aus | Aus | aus | Erhält die ITF-Flächenreferenz. Die zusätzliche ITF-Abbildung fehlt. |
-| `--validConfig DATEI` | [L][ops] | [L][ops] | keine Datei | Liest lokale oder über ilidata aufgelöste Prüfregeln. Unbekannte Einstellungen führen zum Fehler. |
+| `--validConfig DATEI` | [L][ops], [T][Ttests] | [L][ops], [T][Ttests] | keine Datei | Liest lokale oder über ilidata aufgelöste Prüfregeln. Unbekannte Einstellungen führen zum Fehler. |
 | `--disableValidation[=B]` | [Transfer][transfer] | [Transfer][transfer] | aus | Überspringt die fachliche Prüfung. Transfer-, Speicher- und Integritätsprüfungen bleiben aktiv. |
 | `--disableAreaValidation[=B]` | [L][ops] | [L][ops] | aus | Nimmt die Meldung über überlappende AREA-Flächen aus der Fehlerwertung. |
 | `--forceTypeValidation[=B]` | [L][ops] | [L][ops] | aus | Beschränkt die Lockerung in Prüfprofilen auf Multiplizitäten. |
@@ -118,11 +118,11 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--skipGeometryErrors[=B]` | [L][ops] | [L][ops] | aus | Nimmt ausgewählte geometrische Prüfbefunde aus der Wertung. Keine Abschaltung der Speicherprüfung. |
 | `--skipPolygonBuildingErrors[=B]` | [L][ops] | [L][ops] | aus | Veralteter Alias für skipGeometryErrors im XTF-Profil. |
 | `--plugins VERZEICHNIS` | Aus | Aus | kein eigener Pfad | Lädt zusätzliche Funktionen aus einem Verzeichnis. Der Starter besitzt keinen kompatiblen Plugin-Lader. Unbekannte Funktionen werden nicht ausgeführt. |
-| `--metaConfig DATEI` | [L][ops] | [L][ops] | keine Datei | Liest INI-Vorgaben samt Basisprofilen. Beim Konfigurationsexport bezeichnet der Parameter das Ziel. |
+| `--metaConfig DATEI` | [L][ops], [T][Ttests] | [L][ops], [T][Ttests] | keine Datei | Liest INI-Vorgaben samt Basisprofilen. Beim Konfigurationsexport bezeichnet der Parameter das Ziel. |
 | `--preScript DATEI` | [Austausch][proc] | [Austausch][proc] | kein Skript | Führt zugelassene DML vor der Änderung innerhalb der Transaktion aus. |
 | `--postScript DATEI` | [Austausch][proc] | [Austausch][proc] | kein Skript | Führt zugelassene DML nach der Änderung vor dem Commit aus. |
-| `--createscript DATEI` | Aus | Aus | keine Datei | Erzeugt zusätzlich zur Anlage ein SQL-Skript mit DDL und Metadaten. Ein vollständiger, wiederholbarer SQL-Export beider Anbieter fehlt. Die Anlage wird bei diesem Schalter abgebrochen. |
-| `--dropscript DATEI` | Aus | Aus | keine Datei | Erzeugt ein SQL-Skript für den Rückbau einschliesslich Katalogeinträgen. Ohne vollständigen Rückbauplan wird kein unvollständiges Skript erzeugt. |
+| `--createscript DATEI` | [T][Ttests] | [T][Ttests] | keine Datei | Zusätzlich zur Neuanlage SQL für eine leere Datenbank erzeugen. Zieldatei muss neu sein. |
+| `--dropscript DATEI` | [T][Ttests] | [T][Ttests] | keine Datei | Entfernt nur Tabellen, Sequenz und Katalogeinträge des Schemaplans. Zieldatei muss neu sein. |
 | `--log DATEI` | [Austausch][proc] | [Austausch][proc] | keine Datei | Protokolliert Ausführung und Abschluss als UTF-8-Text. |
 | `--logtime` | [Austausch][proc] | [Austausch][proc] | aus | Ergänzt UTC-Zeitstempel im Textlog. |
 | `--xtflog DATEI` | [L][ops] | [L][ops] | keine Datei | Schreibt IliVErrors in XTF 2.3. Der Test liest Typ und Abschlussmeldung für Erfolg und Fehler. |
@@ -140,3 +140,4 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 [names]: ../development/testing.md#etappe-q
 [Rtests]: ../development/testing.md#etappe-r
 [Stests]: ../development/testing.md#etappe-s
+[Ttests]: ../development/testing.md#etappe-t

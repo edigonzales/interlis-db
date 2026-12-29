@@ -20,6 +20,7 @@ abstract class DistributionJob {
     TestDatabase db;
     private String name;
     int sequence;
+    List<String> search = List.of(".", "%ILI_FROM_DB");
 
     void setup(boolean pg, String scope, String... files) throws Exception {
         db = new TestDatabase(work, pg ? server.container() : null, scope, scope);
@@ -37,12 +38,24 @@ abstract class DistributionJob {
         var dist = original ? "reference" : "replacement";
         var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-XX:TieredStopAtLevel=1", "--enable-native-access=ALL-UNNAMED", "-Duser.home=" + work,
-                "-jar", dist + "/" + name + ".jar", "--modeldir", ".;%ILI_FROM_DB"));
+                "-jar", dist + "/" + name + ".jar", "--modeldir", String.join(";", search)));
         command.addAll(db.referenceOptions());
         command.addAll(List.of(args));
         var log = work.resolve(++sequence + ".log");
-        int code = SchemaReplayTest.launch(work, log, command);
+        var stdout = work.resolve(sequence + ".stdout");
+        var process = new ProcessBuilder(command).directory(work.toFile())
+                .redirectError(log.toFile()).redirectOutput(stdout.toFile()).start();
+        try {
+            assertTrue(process.waitFor(90, java.util.concurrent.TimeUnit.SECONDS), log.toString());
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
+        }
+        int code = process.exitValue();
+        assertTrue(Files.readString(stdout).isBlank(), () -> "Unexpected stdout from " + dist + " " + List.of(args));
         var text = logText(log, db.password);
+        // 5.5.2 leaves an invalid sequence argument to Long.parseLong in the launcher.
+        if (!(original && expected == 1 && List.of(args).contains("--idSeqMin")
+                && text.contains("NumberFormatException"))) assertFalse(text.contains("Exception in thread"), text);
         assertEquals(expected, code, () -> dist + " " + List.of(args) + " " + text);
         return text;
     }
