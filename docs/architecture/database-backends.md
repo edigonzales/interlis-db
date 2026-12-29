@@ -77,12 +77,12 @@ Der [DuckDB-Adapter](../../interlis-db/src/main/java/guru/interlis/db/DuckDbBack
 | Bereich | Getesteter Vertrag und Grenzen |
 |---|---|
 | Bindung | `--dbfile`, `--dbschema survey`, Schemaerzeugung mit `--strokeArcs`. SQL-Namen sind unabhängig von der Grossschreibung, JDBC-Katalogmuster benötigen die gespeicherte Schreibweise. |
-| Spalten | BIGINT-Schlüssel aus der gemeinsamen Sequenz, VARCHAR, INTEGER, GEOMETRY. XY-Punkte über WKB, EPSG und Dimension aus COLUMN_PROP. Keine Zusage für Z, Linien, Flächen, SQL-Arrays oder räumliche Indizes. |
-| Anlage | Neue Datei im privaten Unterordner, Publikation durch Hardlink erst nach Commit und Schliessen. Vorhandene Datei, Erweiterung und Dateisysteme ohne Hardlinks bleiben ausgeschlossen. |
+| Spalten | BIGINT-Schlüssel aus der gemeinsamen Sequenz, VARCHAR, INTEGER, GEOMETRY. Punkte, lineare Linien, Polygone und ihre Mehrfachgeometrien über WKB in XY. EPSG, Typ und Dimension aus COLUMN_PROP. R-Tree über `--createGeomIdx`. Z und SQL-Arrays bleiben ausgeschlossen. |
+| Anlage | Neue Datei im privaten Unterordner, Publikation durch Hardlink erst nach Commit und Schliessen. In bestehenden Dateien nutzt die Installation eines weiteren Schemas die laufende Transaktion. Ein belegtes Zielschema ohne ili2db-Layout wird abgewiesen. Keine Modellerweiterung per `--add-models`. |
 | Lesen | Read-only-Verbindung, Export und Validierung. Bei widersprüchlichen Geometriedaten bleibt die bestehende Ausgabedatei erhalten. |
 | Schreiben | Import, Update, Replace und Delete mit Basket und TID im Speichertest. Ein später Fehler lässt Nutzdaten, Metadaten und Importstatistik unverändert. Sequenzlücken sind zulässig. |
 | Konkurrenz | Eine Schreibsitzung je kanonischem Dateipfad im Prozess. Weitere Schreibaufträge scheitern, solange diese offen ist. Prozessübergreifend gilt die DuckDB-Dateisperre. Keine Zusage für Hardlink-Aliase oder fremde JDBC-Verbindungen im selben Prozess. |
-| Referenz | [Prozesstest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DuckDbDistributionInteropTest.java) mit eigener und originaler Anlage, beiden Importeuren und beiden Exporteuren für Places 2.3. [Speichertest](../../interlis-db/src/dbTest/java/guru/interlis/db/DuckDbStorageTest.java) für Transaktionen und Mutationen. Kein Übertrag dieser Aussage auf alle Modelle oder die vollständige Optionsliste. |
+| Referenz | [Prozesstest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DuckDbDistributionInteropTest.java) mit eigener und originaler Anlage, beiden Importeuren und beiden Exporteuren für [die Modelle aus Etappe N](../development/parity-n/README.md). [Speichertest](../../interlis-db/src/dbTest/java/guru/interlis/db/DuckDbStorageTest.java) für Transaktionen und Mutationen. Kein Übertrag dieser Aussage auf alle Modelle oder die vollständige Optionsliste. |
 
 ## Anleitung für einen neuen Adapter
 

@@ -61,14 +61,19 @@ final class Ili2dbCli {
                 err.println("Usage: " + tool + " --schemaimport | --import | --update | --replace | --delete | --export | --validate");
                 err.println(profile == Profile.ILI2PG ? "--dbhost HOST --dbport PORT --dbdatabase DB --dbschema SCHEMA --dbusr USER --dbpwd PASSWORD" : "--dbfile FILE");
                 err.println("--models A;B --modeldir DIR --dataset NAME --baskets BIDS --topics TOPICS --log FILE");
-                err.println("--doSchemaImport --deleteData --createTidCol --createBasketCol --createImportTabs --sqlEnableNull --defaultSrsCode CODE");
-                err.println("--exportMetaConfig --metaConfig FILE --preScript FILE --postScript FILE --logtime --verbose --trace --xtflog FILE");
+                boolean duck = profile == Profile.ILI2DUCKDB;
+                if (duck) err.println("--dbschema SCHEMA (default main), schema creation requires --strokeArcs");
+                else err.println("--deleteData --exportMetaConfig --importBatchSize N");
+                err.println("--doSchemaImport --createTidCol --createBasketCol --createImportTabs --sqlEnableNull --defaultSrsCode CODE");
+                err.println("--metaConfig FILE --preScript FILE --postScript FILE --logtime --verbose --trace --xtflog FILE");
                 err.println("--validConfig FILE --disableAreaValidation --forceTypeValidation --skipGeometryErrors --skipPolygonBuildingErrors");
                 err.println("--proxy HOST --proxyPort PORT --ver4-noSchemaImport --ver4-translation");
                 if (profile != Profile.ILI2DUCKDB) err.println("--dbparams FILE");
-                if (profile == Profile.ILI2PG) err.println("--idSeqMin MIN --idSeqMax MAX");
-                err.println("--importBatchSize N --exportFetchSize N --exportModels A;B --defaultSrsAuth EPSG");
-                err.println(String.join(" ", new java.util.TreeSet<>(SCHEMA)));
+                if (profile != Profile.ILI2GPKG) err.println("--idSeqMin MIN --idSeqMax MAX");
+                err.println("--exportFetchSize N --exportModels A;B --defaultSrsAuth EPSG");
+                var flags = new java.util.TreeSet<>(SCHEMA);
+                if (duck) flags.removeAll(Set.of("--nameByTopic", "--t_id_Name", "--gpkgMultiGeomPerTable", "--oneGeomPerTable"));
+                err.println(String.join(" ", flags));
                 err.println(String.join(" ", Ili2dbSchemaOptions.FLAGS.keySet()));
                 err.println(String.join(" ", Ili2dbSchemaOptions.MAPPING.keySet()));
                 err.println("--importTid --importBid --exportTid --disableValidation --disableRounding --help --version");
@@ -249,6 +254,7 @@ final class Ili2dbCli {
         boolean explicitDirs = options.containsKey("--modeldir");
         var explicit = Set.copyOf(options.keySet());
         boolean metaExport = operation.equals("--exportMetaConfig");
+        if (metaExport && profile == Profile.ILI2DUCKDB) throw new DbException(operation + " is unsupported for DuckDB");
         if (!metaExport) JobConfig.merge(options, resources, warnings);
         if (!explicitDirs && options.containsKey("--modeldir")) {
             if (list(options.get("--modeldir")).stream().anyMatch(d -> d.contains("://"))) {
@@ -273,10 +279,10 @@ final class Ili2dbCli {
         boolean creating = schema || enabled("--doSchemaImport");
         boolean export = operation.equals("--export");
         for (String name : List.copyOf(options.keySet())) {
-            boolean valid = metaExport ? profile != Profile.ILI2DUCKDB && (CONNECTION.contains(name)
+            boolean valid = metaExport ? (CONNECTION.contains(name)
                     || Set.of("--dbfile", "--dbparams", "--metaConfig", "--models", "--modeldir", "--log",
                     "--logtime", "--xtflog", "--verbose", "--trace").contains(name)) : switch (name) {
-                case "--idSeqMin", "--idSeqMax" -> creating && profile == Profile.ILI2PG;
+                case "--idSeqMin", "--idSeqMax" -> creating && profile != Profile.ILI2GPKG;
                 case "--dbparams" -> profile != Profile.ILI2DUCKDB;
                 case "--validConfig", "--disableAreaValidation", "--forceTypeValidation", "--skipGeometryErrors" ->
                         (writing || export || operation.equals("--validate")) && !enabled("--disableValidation");
@@ -327,7 +333,7 @@ final class Ili2dbCli {
             Path file = positional == null ? null : path(positional);
             if (models.isEmpty()) selection = ModelSelection.ili(file, token);
             var create = create(selection, file, resources, token);
-            command = enabled("--deleteData") ? new EnsureSchema(create) : create;
+            command = enabled("--deleteData") || profile == Profile.ILI2DUCKDB ? new EnsureSchema(create) : create;
         } else if (writing) {
             if (positional == null) throw new DbException("Expected XTF input");
             var files = new ArrayList<DbTransfer.InputFile>();

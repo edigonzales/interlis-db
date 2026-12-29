@@ -534,7 +534,11 @@ final class DistributionInteropTest {
     }
 
     private void assertOutput(boolean preserved) throws Exception {
-        var basket = child(readDataSection(work.resolve("out.xtf"), 23), "Assoc1.Test");
+        assertAssoc1Output(work.resolve("out.xtf"), preserved);
+    }
+
+    static void assertAssoc1Output(Path output, boolean preserved) throws Exception {
+        var basket = child(readDataSection(output, 23), "Assoc1.Test");
         assertEquals("Assoc1.Test", basket.getAttribute("BID"));
         var a = child(basket, "Assoc1.Test.ClassA1").getAttribute("TID");
         var sub = child(basket, "Assoc1.Test.ClassA1b").getAttribute("TID");

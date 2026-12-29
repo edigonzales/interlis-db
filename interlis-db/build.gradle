@@ -80,7 +80,7 @@ def downloadIli2dbReferences = tasks.register('downloadIli2dbReferences') {
 
 tasks.named('processTestResources') {
     from(rootProject.file('docs/usage')) {
-        include 'ili2db-5.5.2.md', 'ili2db-process.md'
+        include 'ili2db-5.5.2.md', 'ili2db-process.md', 'ili2duckdb-5.5.2.md'
     }
 }
 

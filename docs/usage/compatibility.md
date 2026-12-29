@@ -97,6 +97,12 @@ Bei Replace und beim Leeren vor dem Import muss mindestens ein ausgewählter Bas
 
 ## DuckDB
 
+Die [Freigabe für DuckDB](../development/parity-n/README.md) umfasst die geprüften XY-Aufträge für Punkte, Linien, Flächen und ihre Mehrfachgeometrien. Die [Optionsliste](ili2duckdb-5.5.2.md) trennt Prozessnachweise, reine Parserabdeckung und Ausnahmen.
+
+Für die Schemaanlage ist `--strokeArcs` erforderlich. Bögen werden linearisiert. `--createGeomIdx` legt R-Tree-Indizes an. `--createFkIdx` erzeugt zusätzliche Indizes. **Auch mit `--createFk` entstehen wie beim Original keine physischen Fremdschlüssel.** Für XYZ kann die Referenz beim Import die Höhe verlieren. Der Ersatz lehnt diese Geometrien ab.
+
+Ohne `--dbschema` gilt `main`. In einer bestehenden Datei kann ein weiteres Schema angelegt werden. Bei einem vorhandenen ili2db-Layout bindet der Starter den gespeicherten Bestand. Wiederholtes `--schemaimport` führt keine Migration aus. Die Sequenzgrenzen `--idSeqMin` und `--idSeqMax` gelten nur für eine Neuanlage. Bei einer konkurrierenden Schreibsitzung den Auftrag nach Freigabe der Datei erneut starten.
+
 Das ZIP `ili2duckdb-5.5.2.zip` enthält den Starter mit demselben Namen und der Endung `.jar`. Das [XY-Profil](../architecture/database-backends.md#duckdb-als-eingeschränktes-drittes-profil) benötigt die vorinstallierte DuckDB-Erweiterung spatial für Version 1.5.2. Beispiel für eine neue Datei mit den [Testdaten](../../interlis-db/src/dbTestSupport/resources/Places.ili) und [XTF](../../interlis-db/src/dbTestSupport/resources/Places.xtf) im Arbeitsverzeichnis.
 
 ```sh

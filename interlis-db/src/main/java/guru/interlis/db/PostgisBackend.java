@@ -19,7 +19,7 @@ final class PostgisBackend implements BackendProvider {
     static final BackendProfile PROFILE = new BackendProfile("postgis",
             new IdentifierRules(true, false, 63, Ili2dbLayout.PG_RELATIONS, "", "PostgreSQL limit"),
             BackendProfile.ArrayStorage.TYPED, true, EnumSet.allOf(Access.class), BackendProfile.FULL_GEOMETRY, 3, true);
-    static final LayoutSettingsCodec.Format FORMAT = new LayoutSettingsCodec.Format("ili2pg", false, true, PROFILE.names());
+    static final LayoutSettingsCodec.Format FORMAT = new LayoutSettingsCodec.Format("ili2pg", false, LayoutSettingsCodec.UUID_DEFAULT, PROFILE.names());
 
     @Override public BackendProfile profile() { return PROFILE; }
 

@@ -89,18 +89,87 @@ final class DuckDbStorageTest {
         assertFalse(snapshot().contains("selected"));
     }
 
-    @Test void rejectsBadGeometryAndPreservesDestination() throws Exception {
-        Path model = copy("Places.ili");
-        run(1, "--schemaimport", "--strokeArcs", "--createGeomIdx", "--defaultSrsCode", "2056", model.toString());
-        assertFalse(Files.exists(work.resolve("places.duckdb")));
-        run(0, "--schemaimport", "--strokeArcs", "--defaultSrsCode", "2056", model.toString());
-        try (var db = BackendTestFactory.duckdb(work).open(IMPORT, null);
+    @Test void refusesForeignTablesInTargetSchema() throws Exception {
+        var model = copy("Places.ili");
+        try (var db = BackendTestFactory.duckdb(work).open(CREATE, null);
              var sql = db.connection().createStatement()) {
-            sql.executeUpdate("UPDATE survey.T_ILI2DB_COLUMN_PROP SET setting='4326' WHERE tag='ch.ehi.ili2db.srid'");
+            sql.execute("CREATE SCHEMA survey");
+            sql.execute("CREATE TABLE survey.notes AS SELECT 42 AS n");
+            sql.execute("CREATE VIEW survey.t_ili2db_settings AS SELECT n FROM survey.notes");
             db.commit();
         }
+        assertTrue(run(1, "--schemaimport", "--strokeArcs", "--defaultSrsCode", "2056", model.toString())
+                .contains("empty DuckDB schema"));
+        try (var db = BackendTestFactory.duckdb(work).open(EXPORT, null)) {
+            assertEquals("42", DbTestSupport.scalar(db.connection(), "SELECT n FROM survey.notes"));
+            assertEquals("1", DbTestSupport.scalar(db.connection(),
+                    "SELECT count(*) FROM duckdb_tables() WHERE schema_name='survey'"));
+        }
+    }
+
+    @Test void existingEmptySchemaSurvivesRollbackAndRejectsChangedModel() throws Exception {
+        var model = copy("Places.ili");
+        var input = copy("Places.xtf");
+        var valid = Files.readString(input);
+        Files.writeString(input, valid.replace(">3<", ">33<"));
+        Files.writeString(model, Files.readString(model).replace("Location : Position;", "Location : Position; UNIQUE Label;"));
+        var target = BackendTestFactory.duckdb(work);
+        try (var db = target.open(CREATE, null); var sql = db.connection().createStatement()) {
+            sql.execute("CREATE SCHEMA survey");
+            db.commit();
+        }
+        assertTrue(run(1, "--import", "--doSchemaImport", "--strokeArcs", "--defaultSrsCode", "2056",
+                "--createGeomIdx", "--createUnique", "--createBasketCol", "--createFkIdx", input.toString())
+                .contains("Validation failed"));
+        try (var db = target.open(EXPORT, null)) {
+            assertEquals("1", DbTestSupport.scalar(db.connection(), "SELECT count(*) FROM duckdb_schemas() WHERE schema_name='survey'"));
+            assertEquals("0", DbTestSupport.scalar(db.connection(), "SELECT count(*) FROM duckdb_tables() WHERE schema_name='survey'"));
+            assertEquals("0", DbTestSupport.scalar(db.connection(), "SELECT count(*) FROM duckdb_sequences() WHERE schema_name='survey'"));
+            assertEquals("0", DbTestSupport.scalar(db.connection(), "SELECT count(*) FROM duckdb_indexes() WHERE schema_name='survey'"));
+        }
+        run(0, "--schemaimport", "--strokeArcs", "--defaultSrsCode", "2056", model.toString());
+        Files.writeString(input, valid);
+        Files.writeString(model, Files.readString(model).replace("TEXT*32", "TEXT*40"));
+        assertTrue(run(1, "--import", "--doSchemaImport", "--strokeArcs", "--defaultSrsCode", "2056", input.toString())
+                .contains("Stored MODEL source differs"));
+        try (var db = target.open(EXPORT, null)) {
+            assertEquals("0", DbTestSupport.scalar(db.connection(), "SELECT count(*) FROM survey.site"));
+        }
+        assertTrue(run(1, "--schemaimport", "--strokeArcs", "--defaultSrsCode", "2056", model.toString())
+                .contains("Stored MODEL source differs"));
+    }
+
+    @Test void sequenceExhaustionRollsBackDataAndHistory() throws Exception {
+        var model = copy("Places.ili");
+        var input = copy("Places.xtf");
+        run(0, "--schemaimport", "--strokeArcs", "--defaultSrsCode", "2056", "--createTidCol", "--createBasketCol",
+                "--createImportTabs", "--idSeqMin", "101", "--idSeqMax", "104", model.toString());
+        var before = snapshot();
+        run(1, "--import", "--dataset", "selected", "--importTid", "--importBid", input.toString());
+        assertEquals(before, snapshot());
+        run(1, "--schemaimport", "--strokeArcs", "--idSeqMax", "999", model.toString());
+        assertEquals(before, snapshot());
+    }
+
+    @Test void rejectsBadGeometryAndPreservesDestination() throws Exception {
+        Path model = copy("Places.ili");
+        run(1, "--schemaimport", "--createGeomIdx", "--defaultSrsCode", "2056", model.toString());
+        assertFalse(Files.exists(work.resolve("places.duckdb")));
+        run(0, "--schemaimport", "--strokeArcs", "--createGeomIdx", "--defaultSrsCode", "2056", model.toString());
+        run(0, "--import", copy("Places.xtf").toString());
         Path destination = Files.writeString(work.resolve("export.xtf"), "keep");
-        assertTrue(run(1, "--export", destination.toString()).contains("2056"));
-        assertEquals("keep", Files.readString(destination));
+        for (String change : List.of(
+                "UPDATE survey.T_ILI2DB_COLUMN_PROP SET setting='4326' WHERE tag='ch.ehi.ili2db.srid'",
+                "UPDATE survey.T_ILI2DB_COLUMN_PROP SET setting='2056' WHERE tag='ch.ehi.ili2db.srid'; "
+                        + "INSERT INTO survey.T_ILI2DB_COLUMN_PROP SELECT * FROM survey.T_ILI2DB_COLUMN_PROP "
+                        + "WHERE tag='ch.ehi.ili2db.coordDimension'")) {
+            try (var db = BackendTestFactory.duckdb(work).open(IMPORT, null);
+                 var sql = db.connection().createStatement()) {
+                sql.execute(change);
+                db.commit();
+            }
+            assertTrue(run(1, "--export", destination.toString()).contains("2056"));
+            assertEquals("keep", Files.readString(destination));
+        }
     }
 }

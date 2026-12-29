@@ -21,7 +21,7 @@ import static guru.interlis.db.Ili2dbLayout.T_ID;
 final class LayoutSettingsCodec {
     static final String UUID_DEFAULT = "uuid_generate_v4()";
 
-    record Format(String sender, boolean splitByDefault, boolean uuidDefault, IdentifierRules names) { }
+    record Format(String sender, boolean splitByDefault, String uuidDefault, IdentifierRules names) { }
 
     private LayoutSettingsCodec() { }
 
@@ -106,7 +106,7 @@ final class LayoutSettingsCodec {
             rows.put(Ili2dbLayout.GEOMETRY_LAYOUT, plan.splitGeometries()
                     ? Ili2dbLayout.SINGLE_GEOMETRY : Ili2dbLayout.MULTIPLE_GEOMETRIES);
         }
-        if (format.uuidDefault()) rows.put(PREFIX + "uuidDefaultValue", UUID_DEFAULT);
+        if (format.uuidDefault() != null) rows.put(PREFIX + "uuidDefaultValue", format.uuidDefault());
         if (plan.createGeometryIndexes()) rows.put(Ili2dbLayout.CREATE_GEOMETRY_INDEX, "True");
         return Collections.unmodifiableMap(rows);
     }

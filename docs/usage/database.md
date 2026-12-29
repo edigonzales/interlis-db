@@ -704,7 +704,8 @@ Bei PostGIS pflegt PostgreSQL die vorhandenen GiST-Indizes.
 
 Die produktiven Ziele bleiben GeoPackage und PostgreSQL/PostGIS.
 Das [DuckDB-Profil](../architecture/database-backends.md#duckdb-als-eingeschränktes-drittes-profil)
-ist über den [Starter ili2duckdb](compatibility.md) für die geprüften Skalar- und XY-Fälle verfügbar.
+ist über den [Starter ili2duckdb](compatibility.md#duckdb) für die geprüften Skalar- und XY-Fälle verfügbar.
+Die [Freigabe](../development/parity-n/README.md) umfasst einfache und mehrteilige XY-Geometrien mit `--strokeArcs`.
 
 Für das Profil mit gespeicherten Basket- und Transferkennungen verwende
 bei `interlis-db` die Optionen `--create-basket-col --create-tid-col`.

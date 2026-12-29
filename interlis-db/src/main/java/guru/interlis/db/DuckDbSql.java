@@ -33,17 +33,22 @@ final class DuckDbSql extends SqlDialect {
         @Override DbMapping.Column bindColumn(String table, DbMapping.Column column, boolean referenceEpsgHeader)
                 throws SQLException {
             // GEOMETRY itself carries neither a dimensionality constraint nor an SRID.
-            String sql = "SELECT count(DISTINCT tag) FROM " + properties
+            String sql = "SELECT count(*), count(DISTINCT tag), count(*) FILTER (WHERE tag=? AND setting=?) FROM " + properties
                     + " WHERE lower(tablename)=lower(?) AND lower(columnname)=lower(?) AND subtype IS NULL"
-                    + " AND (tag IN (?, ?) OR (tag=? AND setting='2'))";
+                    + " AND tag IN (?, ?, ?)";
             try (var query = connection.prepareStatement(sql)) {
-                query.setString(1, table);
-                query.setString(2, column.name());
-                query.setString(3, Ili2dbLayout.PREFIX + Ili2dbLayout.SRID_PROPERTY);
-                query.setString(4, Ili2dbLayout.PREFIX + Ili2dbLayout.GEOMETRY_TYPE_PROPERTY);
-                query.setString(5, Ili2dbLayout.PREFIX + "coordDimension");
+                String dimension = Ili2dbLayout.PREFIX + "coordDimension";
+                query.setString(1, dimension);
+                query.setString(2, Integer.toString(column.dimensions()));
+                query.setString(3, table);
+                query.setString(4, column.name());
+                query.setString(5, Ili2dbLayout.PREFIX + Ili2dbLayout.SRID_PROPERTY);
+                query.setString(6, Ili2dbLayout.PREFIX + Ili2dbLayout.GEOMETRY_TYPE_PROPERTY);
+                query.setString(7, dimension);
                 try (var rows = query.executeQuery()) {
-                    if (!rows.next() || rows.getInt(1) != 3) throw unsupportedGeometry(table, column);
+                    if (!rows.next() || rows.getInt(1) != 3 || rows.getInt(2) != 3 || rows.getInt(3) != 1) {
+                        throw unsupportedGeometry(table, column);
+                    }
                 }
             }
             return column;

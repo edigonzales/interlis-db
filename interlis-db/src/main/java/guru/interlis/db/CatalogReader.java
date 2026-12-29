@@ -11,7 +11,7 @@ import java.util.Set;
 
 /** Vendor catalog facts, independent of the mapping of INTERLIS declarations. */
 interface CatalogReader {
-    // File adapters require an existing layout. A server can install it in the open transaction.
+    // Return false only if the provider can install the layout in the open transaction.
     default boolean hasLayout(Database db) throws SQLException { return true; }
     Set<String> immediateForeignKeys(Database db, String table) throws SQLException;
     Map<String, Set<String>> mandatoryCheckColumns(Database db, List<Table> tables) throws SQLException;

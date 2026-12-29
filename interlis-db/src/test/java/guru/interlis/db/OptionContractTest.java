@@ -70,6 +70,48 @@ final class OptionContractTest {
         assertTrue(reference.isEmpty(), reference::toString);
     }
 
+    @Test void duckDbInventoryCoversCommonAndVendorOptions() throws Exception {
+        var reference = new LinkedHashMap<String, String>();
+        for (var row : inventory("ili2db-5.5.2.md")) {
+            if (row[2].matches("A[0-9]+")) assertNull(reference.put(row[1], row[2]));
+        }
+        reference.put("`--dbfile DATEI`", "D92");
+        reference.put("`--dbschema SCHEMA`", "D96");
+        assertEquals(112, reference.size());
+        var help = new StringWriter();
+        var profile = Profile.ILI2DUCKDB;
+        assertEquals(0, Ili2dbCli.run(profile, new String[]{"--help"}, new PrintWriter(help), CancellationToken.none()));
+        var advertised = new HashSet<>(Arrays.asList(help.toString().split("\\s+")));
+        advertised.removeIf(token -> !token.startsWith("--"));
+        for (var row : inventory("ili2duckdb-5.5.2.md")) {
+            String form = row[1];
+            String key = form.split("[ \\[`]")[1];
+            assertEquals(reference.remove(form), row[2], form);
+            assertEquals(Set.of("--export3", "--attachmentsPath", "--skipPolygonBuildingErrors",
+                    "--createTypeConstraint").contains(key) ? "nein" : "ja", row[3], form);
+            assertTrue(Set.of("Aus", "Parser", "Prozess").contains(row[4]), form);
+            boolean excluded = row[4].equals("Aus");
+            assertEquals(!excluded, advertised.remove(key), form);
+            if (Set.of("--help", "--version").contains(key)) continue;
+            var args = new ArrayList<String>();
+            if (!Set.of("--schemaimport", "--import", "--update", "--replace", "--delete", "--export",
+                    "--validate", "--exportMetaConfig").contains(key)) {
+                args.add(key.equals("--importBatchSize") ? "--import" : "--schemaimport");
+            }
+            args.add(key);
+            if (form.contains(" ")) args.add("10");
+            if (excluded) {
+                var error = assertThrows(DbException.class, () -> Ili2dbCli.parse(profile, args.toArray(String[]::new))
+                        .resolve(CancellationToken.none()), form);
+                assertTrue(error.getMessage().contains(key), error::getMessage);
+            } else {
+                assertDoesNotThrow(() -> Ili2dbCli.parse(profile, args.toArray(String[]::new)), form);
+            }
+        }
+        assertTrue(reference.isEmpty(), reference::toString);
+        assertTrue(advertised.isEmpty(), advertised::toString);
+    }
+
     @Test void parametersAndLogsCannotOverrideOrDiscloseCredentials() throws Exception {
         var file = Files.writeString(work.resolve("jdbc.properties"), "user=alice\npassword=redacted-secret\nconnectTimeout=4\n");
         var args = new ArrayList<>(List.of("--validate", "--models", "Places", "--dbdatabase", "gis", "--dbschema", "test",

@@ -36,7 +36,8 @@ abstract class SchemaDialect {
     DbEnumOptions enumOptions() { return enumOptions; }
     String table(String name) { return Database.qualified(schema, format.names().stored(name)); }
 
-    abstract boolean inlineKeys();
+    enum ForeignKeys { INLINE, ALTER_TABLE, METADATA_ONLY }
+    abstract ForeignKeys foreignKeys();
     abstract boolean mandatoryChecks();
     abstract String primary();
     abstract String idType();
@@ -57,6 +58,29 @@ abstract class SchemaDialect {
     abstract void addAllocator(List<String> commands);
     abstract void addMetadata(List<String> ddl);
     abstract void addSpatialIndexes(List<String> commands, SchemaPlan plan);
+
+    String modelKeyColumns() { return "modelName, iliversion"; }
+
+    void addUniqueKey(String table, List<String> key, List<String> columns, List<String> indexes) {
+        columns.add("UNIQUE (" + key.stream().map(Database::quote).collect(Collectors.joining(", ")) + ")");
+    }
+
+    final String uniqueIndex(String name, String table, String columns) {
+        return "CREATE UNIQUE INDEX " + quote(Ili2dbLayout.foldedName(name)) + " ON " + table(table)
+                + " (" + columns + ")";
+    }
+
+    final void addSequence(List<String> commands, SchemaPlan.SequenceBounds sequence) {
+        commands.add("CREATE SEQUENCE " + table(SEQUENCE)
+                + (sequence.minimum() == null ? "" : " MINVALUE " + sequence.minimum())
+                + (sequence.maximum() == null ? "" : " MAXVALUE " + sequence.maximum()));
+    }
+
+    final void addMetadataIndexes(List<String> ddl, String modelKey) {
+        ddl.add(uniqueIndex(DATASET_KEY, DATASET, "datasetName"));
+        ddl.add(uniqueIndex(modelKey, MODEL, modelKeyColumns()));
+        ddl.add(uniqueIndex(ATTRNAME_KEY, ATTRNAME, "ColOwner, SqlName"));
+    }
 
     String foreignKey(SchemaPlan.ForeignKey key) {
         return "FOREIGN KEY (" + quote(format.names().stored(key.column())) + ") " + references(key.target());
@@ -119,7 +143,7 @@ abstract class SchemaDialect {
     static final class GeoPackage extends SchemaDialect {
         GeoPackage(DbEnumOptions options) { super("main", GeoPackageBackend.FORMAT, options); }
 
-        @Override boolean inlineKeys() { return true; }
+        @Override ForeignKeys foreignKeys() { return ForeignKeys.INLINE; }
         @Override boolean mandatoryChecks() { return false; }
         @Override String primary() { return " NOT NULL PRIMARY KEY"; }
         @Override String idType() { return "INTEGER"; }
@@ -165,7 +189,7 @@ abstract class SchemaDialect {
             this.sequence = sequence;
         }
 
-        @Override boolean inlineKeys() { return false; }
+        @Override ForeignKeys foreignKeys() { return ForeignKeys.ALTER_TABLE; }
         @Override boolean mandatoryChecks() { return true; }
         @Override String primary() { return " PRIMARY KEY"; }
         @Override String idType() { return "bigint"; }
@@ -211,21 +235,8 @@ abstract class SchemaDialect {
             return " DEFAULT pg_catalog.nextval(E'" + name + "'::pg_catalog.regclass)";
         }
 
-        String uniqueIndex(String name, String table, String columns) {
-            return "CREATE UNIQUE INDEX " + quote(Ili2dbLayout.foldedName(name)) + " ON " + table(table)
-                    + " (" + columns + ")";
-        }
-
-        @Override void addAllocator(List<String> commands) {
-            commands.add("CREATE SEQUENCE " + table(SEQUENCE)
-                    + (sequence.minimum() == null ? "" : " MINVALUE " + sequence.minimum())
-                    + (sequence.maximum() == null ? "" : " MAXVALUE " + sequence.maximum()));
-        }
-        @Override void addMetadata(List<String> ddl) {
-            ddl.add(uniqueIndex(DATASET_KEY, DATASET, "datasetName"));
-            ddl.add(uniqueIndex(MODEL_KEY, MODEL, "modelName, iliversion"));
-            ddl.add(uniqueIndex(ATTRNAME_KEY, ATTRNAME, "ColOwner, SqlName"));
-        }
+        @Override void addAllocator(List<String> commands) { addSequence(commands, sequence); }
+        @Override void addMetadata(List<String> ddl) { addMetadataIndexes(ddl, MODEL_KEY); }
         @Override void addSpatialIndexes(List<String> commands, SchemaPlan plan) {
             for (String table : plan.addedStorageTables()) {
                 for (var geometry : plan.geometryColumns().getOrDefault(table, List.of())) {

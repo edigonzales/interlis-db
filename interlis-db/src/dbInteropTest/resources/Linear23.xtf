@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TRANSFER xmlns="http://www.interlis.ch/INTERLIS2.3">
+  <HEADERSECTION SENDER="interlis-db" VERSION="2.3">
+    <MODELS><MODEL NAME="Linear23" VERSION="1" URI="https://example.org"/></MODELS>
+  </HEADERSECTION>
+  <DATASECTION>
+    <Linear23.Data BID="b">
+      <Linear23.Data.Track TID="track">
+        <Trace><POLYLINE>
+          <COORD><C1>2600001.250</C1><C2>1200001.125</C2></COORD>
+          <COORD><C1>2600010.500</C1><C2>1200010.625</C2></COORD>
+        </POLYLINE></Trace>
+      </Linear23.Data.Track>
+      <Linear23.Data.Plot TID="plot">
+        <Outline><SURFACE><BOUNDARY><POLYLINE>
+          <COORD><C1>2600100.000</C1><C2>1200100.000</C2></COORD>
+          <COORD><C1>2600200.000</C1><C2>1200100.000</C2></COORD>
+          <COORD><C1>2600200.000</C1><C2>1200200.000</C2></COORD>
+          <COORD><C1>2600100.000</C1><C2>1200100.000</C2></COORD>
+        </POLYLINE></BOUNDARY></SURFACE></Outline>
+      </Linear23.Data.Plot>
+    </Linear23.Data>
+  </DATASECTION>
+</TRANSFER>

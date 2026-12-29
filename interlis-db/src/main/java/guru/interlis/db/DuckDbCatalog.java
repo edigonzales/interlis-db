@@ -1,5 +1,6 @@
 package guru.interlis.db;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.List;
@@ -8,6 +9,37 @@ import java.util.Set;
 
 /** DuckDB exposes immediate foreign keys in its table function, including composite keys. */
 final class DuckDbCatalog implements CatalogReader {
+    // Resolve once for JDBC metadata patterns, which unlike DuckDB identifiers are case sensitive.
+    static String storedSchema(Connection connection, String requested) throws SQLException {
+        try (var query = connection.prepareStatement("""
+                SELECT schema_name FROM duckdb_schemas()
+                WHERE database_name=current_database() AND lower(schema_name)=lower(?)
+                """)) {
+            query.setString(1, requested);
+            try (var rows = query.executeQuery()) {
+                return rows.next() ? rows.getString(1) : requested;
+            }
+        }
+    }
+
+    @Override public boolean hasLayout(Database db) throws SQLException {
+        var missing = new HashSet<>(Ili2dbLayout.METADATA_TABLES);
+        try (var query = db.connection().prepareStatement("""
+                SELECT upper(table_name), table_type FROM information_schema.tables
+                WHERE table_catalog=current_database() AND table_schema=?
+                """)) {
+            query.setString(1, db.schema());
+            try (var rows = query.executeQuery()) {
+                if (!rows.next()) return false;
+                do {
+                    if ("BASE TABLE".equals(rows.getString(2))) missing.remove(rows.getString(1));
+                } while (rows.next());
+            }
+        }
+        if (!missing.isEmpty()) throw new DbException("Expected an empty DuckDB schema or a complete ili2db layout");
+        return true;
+    }
+
     // SQL identifiers are case insensitive, JDBC catalog patterns are case sensitive.
     @Override public String metadataTable(Database db, String table) throws SQLException {
         try (var query = db.connection().prepareStatement("""
@@ -55,7 +87,7 @@ final class DuckDbCatalog implements CatalogReader {
             case DATETIME -> type.equals("timestamp");
             case DECIMAL -> type.startsWith("decimal(") || type.equals("decimal");
             case BIGINT -> type.equals("bigint");
-            case POINT -> type.equals("geometry");
+            case POINT, POLYLINE, SURFACE, MULTIPOINT, MULTICURVE, MULTISURFACE -> type.equals("geometry");
             default -> false;
         };
     }

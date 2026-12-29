@@ -77,7 +77,7 @@ final class DatabaseApplication {
         var target = request.target();
         var file = target.options().file();
         if (initial != null) for (var input : initial.delivery().files()) checkPath(input.path());
-        if (request.profile() != Profile.ILI2DUCKDB && (file == null || Files.isRegularFile(file))) {
+        if (file == null || Files.isRegularFile(file)) {
             try (var db = target.open(initial == null ? Access.IMPORT : importAccess(initial), password)) {
                 complete(db, session -> {
                     if (!session.catalog().hasLayout(session)) {
@@ -87,8 +87,15 @@ final class DatabaseApplication {
                         target.provider().install(session, plan, indexes, cancellation);
                     } else if (!create.schema().sequence().equals(SchemaPlan.SequenceBounds.DEFAULT)) {
                         throw new DbException("Sequence bounds require a new schema");
-                    } else if (initial == null) {
-                        DbSchemaReader.read(session, request.models(), cancellation);
+                    } else {
+                        if (request.profile() == Profile.ILI2DUCKDB && create.schema().file() != null) {
+                            var sources = SchemaSources.read(request.models(), create.schema().file(),
+                                    create.schema().modelFiles(), cancellation);
+                            if (!StoredLayout.newModelFiles(session, sources.modelFiles(), cancellation).isEmpty()) {
+                                throw new DbException("Cannot add models to an existing DuckDB layout");
+                            }
+                        }
+                        if (initial == null) DbSchemaReader.read(session, request.models(), cancellation);
                     }
                     if (initial != null) importData(session, initial.dataset(), initial.delivery(), importMode(initial));
                 });

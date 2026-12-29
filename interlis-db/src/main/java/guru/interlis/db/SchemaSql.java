@@ -64,7 +64,8 @@ final class SchemaSql {
     private static List<String> ddl(SchemaPlan plan, SchemaDialect dialect, boolean newSchema, boolean createGeometryIndexes) {
         var commands = new ArrayList<String>();
         String rowId = plan.names().rowId();
-        boolean createForeignKeys = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.FOREIGN_KEY);
+        boolean createForeignKeys = dialect.foreignKeys() != SchemaDialect.ForeignKeys.METADATA_ONLY
+                && plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.FOREIGN_KEY);
         boolean createForeignKeyIndexes = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.FOREIGN_KEY_INDEX);
         boolean createDatasetColumn = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.DATASET_COLUMN);
         boolean createBasketColumn = plan.mapping().hasBasketColumn();
@@ -73,12 +74,13 @@ final class SchemaSql {
         var auditColumns = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.STANDARD_COLUMNS)
                 ? dialect.auditColumns() : List.<String>of();
         var keys = createForeignKeys || createForeignKeyIndexes ? plan.foreignKeys(newSchema) : List.<SchemaPlan.ForeignKey>of();
-        Map<String, List<SchemaPlan.ForeignKey>> inlineKeys = createForeignKeys && dialect.inlineKeys()
+        Map<String, List<SchemaPlan.ForeignKey>> inlineKeys = createForeignKeys && dialect.foreignKeys() == SchemaDialect.ForeignKeys.INLINE
                 ? keys.stream().collect(Collectors.groupingBy(SchemaPlan.ForeignKey::table)) : Map.of();
         if (newSchema) dialect.addAllocator(commands);
         for (var lookup : plan.enumLookups()) {
             if (lookup.create()) commands.add(enumTable(lookup, dialect, rowId));
         }
+        var uniqueIndexes = new ArrayList<String>();
         for (var table : plan.addedTables()) {
             var columns = new ArrayList<String>();
             var owners = plan.ownerPositions(table);
@@ -115,7 +117,7 @@ final class SchemaSql {
                 for (String owner : plan.linkOwnerColumns(table)) columns.add("UNIQUE (" + quote(owner) + ")");
             }
             for (var key : plan.uniqueKeys().getOrDefault(table.name(), List.of())) {
-                columns.add("UNIQUE (" + key.stream().map(Database::quote).collect(Collectors.joining(", ")) + ")");
+                dialect.addUniqueKey(table.name(), key, columns, uniqueIndexes);
             }
             addColumnChecks(columns, plan.columnChecks().get(table.name()), dialect.mandatoryChecks());
             commands.add(dialect.create(table.name(), String.join(", ", columns), inlineKeys.getOrDefault(table.name(), List.of())));
@@ -147,6 +149,7 @@ final class SchemaSql {
                         inlineKeys.getOrDefault(collection.table(), List.of())));
             }
         }
+        commands.addAll(uniqueIndexes);
         if (createGeometryIndexes) dialect.addSpatialIndexes(commands, plan);
         if (newSchema) commands.addAll(metadataDdl(dialect, rowId, inlineKeys.getOrDefault(BASKET, List.of())));
         if (newSchema && plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.IMPORT_TABS)) {
@@ -165,7 +168,7 @@ final class SchemaSql {
             commands.add(dialect.create(META_ATTRS, "ilielement " + dialect.text(255) + " NOT NULL, attr_name "
                     + dialect.text(1024) + " NOT NULL, attr_value " + dialect.text(8000) + " NOT NULL"));
         }
-        if (createForeignKeys && !dialect.inlineKeys()) {
+        if (createForeignKeys && dialect.foreignKeys() == SchemaDialect.ForeignKeys.ALTER_TABLE) {
             for (var key : keys) commands.add("ALTER TABLE " + dialect.table(key.table()) + " ADD " + dialect.foreignKey(key));
         }
         if (createForeignKeyIndexes) {
@@ -211,7 +214,7 @@ final class SchemaSql {
                 d.create(MODEL, "filename " + d.text(250) + " NOT NULL, iliversion " + d.text(3)
                         + " NOT NULL, modelName TEXT NOT NULL, content TEXT NOT NULL, importDate " + d.timestamp()
                         + " NOT NULL" + d.uniqueConstraint(MODEL_KEY, "modelName, iliversion")
-                        + ", PRIMARY KEY (modelName, iliversion)"),
+                        + ", PRIMARY KEY (" + d.modelKeyColumns() + ")"),
                 d.create(CLASSNAME, "IliName " + t1024 + d.primary() + ", SqlName " + t1024 + " NOT NULL"),
                 d.create(ATTRNAME, "IliName " + t1024 + " NOT NULL, SqlName " + t1024 + " NOT NULL, ColOwner " + t1024
                         + " NOT NULL, Target " + t1024 + d.uniqueConstraint(ATTRNAME_KEY, "ColOwner, SqlName")

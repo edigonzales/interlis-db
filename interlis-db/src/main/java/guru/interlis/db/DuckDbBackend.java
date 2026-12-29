@@ -21,8 +21,8 @@ final class DuckDbBackend implements BackendProvider {
     static final BackendProfile PROFILE = new BackendProfile("duckdb",
             new IdentifierRules(false, true, Integer.MAX_VALUE, Set.of(), "", "identifier limit"),
             BackendProfile.ArrayStorage.NONE, false, EnumSet.complementOf(EnumSet.of(Access.EXTEND)),
-            Set.of("POINT"), 2, false);
-    static final LayoutSettingsCodec.Format FORMAT = new LayoutSettingsCodec.Format("ili2duckdb", false, false, PROFILE.names());
+            Set.of("POINT", "LINESTRING", "POLYGON", "MULTIPOINT", "MULTILINESTRING", "MULTIPOLYGON"), 2, true);
+    static final LayoutSettingsCodec.Format FORMAT = new LayoutSettingsCodec.Format("ili2duckdb", false, "uuid()", PROFILE.names());
     private static final Set<Path> WRITERS = ConcurrentHashMap.newKeySet();
 
     @Override public BackendProfile profile() { return PROFILE; }
@@ -46,8 +46,9 @@ final class DuckDbBackend implements BackendProvider {
                 sql.execute("LOAD spatial");
             }
             connection.setAutoCommit(false);
-            return new Database(this, connection, options.schema(), access, new DuckDbSql(), new JdbcValues.TypedValues(),
-                    new DuckDbCatalog(), new DuckDbSql.Geometry(connection, options.schema()), () -> { if (write) WRITERS.remove(file); });
+            String schema = DuckDbCatalog.storedSchema(connection, options.schema());
+            return new Database(this, connection, schema, access, new DuckDbSql(), new JdbcValues.TypedValues(),
+                    new DuckDbCatalog(), new DuckDbSql.Geometry(connection, schema), () -> { if (write) WRITERS.remove(file); });
         } catch (SQLException | RuntimeException | Error failure) {
             if (connection != null) BackendProvider.closeAfterFailure(connection, failure);
             if (write) WRITERS.remove(file);
@@ -63,12 +64,7 @@ final class DuckDbBackend implements BackendProvider {
         Path staged = directory.resolve(target.getFileName());
         try {
             try (var db = open(new ConnectionOptions(staged, null, options.schema(), null), Access.CREATE, password)) {
-                if (!db.schema().equalsIgnoreCase("main")) {
-                    try (var sql = db.connection().createStatement()) {
-                        sql.execute("CREATE SCHEMA " + Database.quote(db.schema()));
-                    }
-                }
-                SchemaSql.apply(db.connection(), plan, new DuckDbSchema(db.schema(), plan.enumOptions()), true, indexes, token);
+                install(db, plan, indexes, token);
                 initial.run(db);
                 token.throwIfCancellationRequested();
                 db.commit();
@@ -80,6 +76,13 @@ final class DuckDbBackend implements BackendProvider {
             Files.deleteIfExists(directory.resolve(staged.getFileName() + ".wal"));
             Files.deleteIfExists(directory);
         }
+    }
+
+    @Override public void install(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException {
+        try (var sql = db.connection().createStatement()) {
+            sql.execute("CREATE SCHEMA IF NOT EXISTS " + Database.quote(db.schema()));
+        }
+        SchemaSql.apply(db.connection(), plan, new DuckDbSchema(db.schema(), plan), true, indexes, token);
     }
 
     @Override public void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) {

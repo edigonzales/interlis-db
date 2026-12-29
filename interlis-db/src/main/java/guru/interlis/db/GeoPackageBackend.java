@@ -25,7 +25,7 @@ final class GeoPackageBackend implements BackendProvider {
     static final BackendProfile PROFILE = new BackendProfile("gpkg",
             new IdentifierRules(false, true, Integer.MAX_VALUE, Ili2dbLayout.GPKG_TABLES, "sqlite_", "identifier limit"),
             BackendProfile.ArrayStorage.JSON_TEXT, false, EnumSet.allOf(Access.class), BackendProfile.FULL_GEOMETRY, 3, true);
-    static final LayoutSettingsCodec.Format FORMAT = new LayoutSettingsCodec.Format("ili2gpkg", true, false, PROFILE.names());
+    static final LayoutSettingsCodec.Format FORMAT = new LayoutSettingsCodec.Format("ili2gpkg", true, null, PROFILE.names());
 
     @Override public BackendProfile profile() { return PROFILE; }
 

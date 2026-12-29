@@ -40,7 +40,7 @@ Die Testquellen liegen unter `interlis-db/src/`.
 WKB-Punkt und prüft die Ablehnung von Kurven, DDL und Mutationen. Es wird
 keine räumliche Erweiterung geladen.
 
-Die reale DuckDB-Suite verlangt eine vorinstallierte lokale spatial-Erweiterung passend zu DuckDB 1.5.2. Mit `-PduckdbSpatial=true` werden die Tests und der zusätzliche Download von ili2duckdb 5.5.2 aktiviert. Ohne diesen Schalter bleiben die drei Tests mit räumlicher Erweiterung aus. Die übrigen beiden Distributionen und der JVM-Check bleiben unabhängig davon.
+Die reale DuckDB-Suite verlangt eine vorinstallierte lokale spatial-Erweiterung passend zu DuckDB 1.5.2. Mit `-PduckdbSpatial=true` werden die Tests und der zusätzliche Download von ili2duckdb 5.5.2 aktiviert. Ohne diesen Schalter bleiben die räumlichen DuckDB-Tests aus. Die [DuckDB-Qualifikation](parity-n/README.md) beschreibt Katalogvergleich, Werkzeugwechsel und Negativfälle. Die übrigen beiden Distributionen und der JVM-Check bleiben unabhängig davon.
 
 ```sh
 ./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator \
