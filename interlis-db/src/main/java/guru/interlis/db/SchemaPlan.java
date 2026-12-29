@@ -87,7 +87,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
                 Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
     }
 
-    static SchemaPlan plan(SchemaSources sources, boolean gpkg, boolean splitGeometries,
+    static SchemaPlan plan(SchemaSources sources, BackendProfile backend, boolean splitGeometries,
                            int defaultEpsg, boolean multiSrs, Optional<DbCrsPair.Models> srsModels, SqlNames names,
                            DbInheritance.Profile inheritance, Set<AttributeTransformation> transformations, boolean strokeArcs,
                            DbEnumOptions enumOptions, Set<SchemaOption> schemaOptions, boolean sqlNotNull, CancellationToken token) {
@@ -97,7 +97,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
             throw DbMapping.unsupported("active mandatory checks outside newClass inheritance");
         }
         var compiled = sources.compiled();
-        var mapping = DbMapping.planNew(compiled.plan(), gpkg, splitGeometries, defaultEpsg, multiSrs,
+        var mapping = DbMapping.planNew(compiled.plan(), backend, splitGeometries, defaultEpsg, multiSrs,
                 srsModels, names, inheritance, transformations, strokeArcs, enumOptions, schemaOptions, sqlNotNull, token);
         var addedTables = mapping.tables().stream()
                 .filter(table -> !names.hasClass(table.object().name().declared().toString())).toList();
@@ -108,7 +108,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
                 && !names.hasClass(association.object().name().declared().toString())).toList();
         var addedCompositionColumns = mapping.compositionColumns().stream()
                 .filter(column -> names.storedReference(column.composition().slot().name().declared().toString(),
-                        mapping.table(column.childRoot()).name(), mapping.table(column.composition().parent()).name(), gpkg) == null)
+                        mapping.table(column.childRoot()).name(), mapping.table(column.composition().parent()).name(), backend) == null)
                 .toList();
         var enumLookups = DbEnumLookup.plan(mapping, names, enumOptions, compiled.syntax(), token);
         var enumTables = enumOptions.lookup() == DbEnumOptions.Lookup.WITH_ID && !enumOptions.itfCodes()
@@ -144,14 +144,14 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
                 }
                 properties.add(new ColumnProperty(collection.table(), null, collection.ownerColumn(),
                         Ili2dbLayout.PREFIX + "foreignKey", table.name()));
-                columnChecks.put(collection.table(), columnChecks(collection.columns(), gpkg, schemaOptions, List.of()));
+                columnChecks.put(collection.table(), columnChecks(collection.columns(), backend, schemaOptions, List.of()));
             }
             var rules = constraints.get(table.object().symbol().symbol());
             if (rules != null) uniqueKeys.put(table.name(), uniqueKeys(mapping, table, rules));
             var mandatory = mandatoryChecks
                     ? mandatoryReferenceChecks(mapping, table, required.getOrDefault(table.name(), Set.of()), names)
                     : List.<ReferenceCheck>of();
-            columnChecks.put(table.name(), columnChecks(table.columns(), gpkg, schemaOptions, mandatory));
+            columnChecks.put(table.name(), columnChecks(table.columns(), backend, schemaOptions, mandatory));
         }
         for (var composition : addedCompositionColumns) {
             token.throwIfCancellationRequested();
@@ -258,14 +258,14 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
         return List.copyOf(checks);
     }
 
-    private static ColumnChecks columnChecks(List<DbMapping.Column> columns, boolean gpkg, Set<SchemaOption> options,
+    private static ColumnChecks columnChecks(List<DbMapping.Column> columns, BackendProfile backend, Set<SchemaOption> options,
                                              List<ReferenceCheck> mandatoryReferences) {
         return new ColumnChecks(
                 options.contains(SchemaOption.NUMERIC_CHECKS) && !options.contains(SchemaOption.SCALAR_TEXT)
                         ? columns.stream().flatMap(SchemaPlan::numericChecks).toList() : List.of(),
-                !gpkg && options.contains(SchemaOption.TEXT_CHECKS)
+                backend.extendedChecks() && options.contains(SchemaOption.TEXT_CHECKS)
                         ? columns.stream().flatMap(column -> textChecks(column, options)).toList() : List.of(),
-                !gpkg && options.contains(SchemaOption.DATE_TIME_CHECKS)
+                backend.extendedChecks() && options.contains(SchemaOption.DATE_TIME_CHECKS)
                         ? columns.stream().flatMap(column -> temporalChecks(column, options)).toList() : List.of(),
                 mandatoryReferences);
     }

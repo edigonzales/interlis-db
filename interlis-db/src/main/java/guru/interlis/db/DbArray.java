@@ -51,7 +51,7 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
     private static final int MAX_DECIMAL_LENGTH = 4_096;
 
     static DbArray describe(TransferPlan plan, DbInheritance layout, ObjectDescriptor owner, AttributeSlot outer,
-                            boolean gpkg, Set<Ili2dbLayout.SchemaOption> options) {
+                            BackendProfile backend, Set<Ili2dbLayout.SchemaOption> options) {
         String path = outer.name().declared().toString();
         var type = DbStructureShape.type(plan, outer);
         Optional<CollectionKind> collection = Optional.empty();
@@ -100,7 +100,7 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
         var kind = DbMapping.scalarKind(type);
         if (kind != Kind.TEXT && kind != Kind.BOOLEAN && kind != Kind.INTEGER && kind != Kind.DECIMAL
                 && kind != Kind.ENUMERATION && kind != Kind.UUID && !temporal(kind)
-                && !(gpkg && (kind == Kind.BIGINT || geoPackageText(kind)))) {
+                && !(backend.arrays() == BackendProfile.ArrayStorage.JSON_TEXT && (kind == Kind.BIGINT || jsonScalarText(kind)))) {
             throw DbMapping.unsupported("coalesced array element at " + path);
         }
         return new DbArray(collection, wrapper, kind, type, Optional.empty(), Optional.empty());
@@ -126,7 +126,7 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
 
     int textLength() { return ((TextType) type).maxLength().orElse(0); }
 
-    private static boolean geoPackageText(Kind kind) {
+    private static boolean jsonScalarText(Kind kind) {
         return kind == Kind.FORMATTED || kind == Kind.OID_TEXT || kind == Kind.CLASS_NAME
                 || kind == Kind.ATTRIBUTE_PATH || kind == Kind.BINARY;
     }
@@ -139,23 +139,6 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
 
     private static boolean temporal(Kind kind) {
         return kind == Kind.DATE || kind == Kind.TIME || kind == Kind.DATETIME;
-    }
-
-    String pgElementType() {
-        return switch (kind) {
-            case TEXT -> textLength() == 0 ? "text" : "varchar";
-            case ENUMERATION -> enumeration.isPresent() ? "int8" : "varchar";
-            case BOOLEAN -> "bool";
-            case INTEGER -> "int4";
-            case DECIMAL -> "numeric";
-            case DATE -> "date";
-            case TIME -> "time";
-            case DATETIME -> "timestamp";
-            case UUID -> "uuid";
-            case REFERENCE -> "int8";
-            case REFERENCE_TEXT -> "varchar";
-            default -> throw new IllegalStateException("Unsupported PostgreSQL array element " + kind);
-        };
     }
 
     TransferValue assemble(List<?> values, String context) {
@@ -213,8 +196,8 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
     private TransferValue readElement(Object value, String context) {
         return switch (value) {
             case String text when kind == Kind.TEXT -> new Text(text);
-            case String text when geoPackageText(kind) -> DbScalarText.read(kind, text, context);
-            case String text when temporal() -> new Text(Database.temporalArrayElement(kind, text, context));
+            case String text when jsonScalarText(kind) -> DbScalarText.read(kind, text, context);
+            case String text when temporal() -> new Text(JdbcValues.temporalArrayElement(kind, text, context));
             case String text when kind == Kind.UUID -> new Oid(DbTransfer.uuid(text, context).toString());
             case UUID uuid when kind == Kind.UUID -> new Oid(uuid.toString());
             case String text when kind == Kind.ENUMERATION && enumeration.isEmpty() -> DbTransfer.readEnumeration(text, context);
@@ -231,7 +214,7 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
     private Object writeElement(TransferValue value, String context) {
         return switch (value) {
             case Text text when kind == Kind.TEXT -> text.value();
-            case Text text when temporal() -> Database.temporalArrayElement(kind, text.value(), context);
+            case Text text when temporal() -> JdbcValues.temporalArrayElement(kind, text.value(), context);
             case Oid oid when kind == Kind.UUID -> DbTransfer.uuid(oid.lexeme(), context).toString();
             case Enumeration enumValue when kind == Kind.ENUMERATION -> enumeration.<Object>map(binding -> binding.number(enumValue, context))
                     .orElseGet(() -> String.join(".", enumValue.path()));
@@ -239,7 +222,7 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
             case NumberValue number when kind == Kind.INTEGER -> DbTransfer.integerValue(number, context);
             case NumberValue number when kind == Kind.DECIMAL -> number.exactValue();
             case NumberValue number when kind == Kind.BIGINT -> DbTransfer.bigIntValue(number, context);
-            case TransferValue scalar when geoPackageText(kind) -> DbScalarText.write(scalar);
+            case TransferValue scalar when jsonScalarText(kind) -> DbScalarText.write(scalar);
             case Reference reference when kind == Kind.REFERENCE || kind == Kind.REFERENCE_TEXT -> reference;
             default -> throw unexpectedElement(context);
         };

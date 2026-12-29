@@ -64,7 +64,8 @@ final class GeoPackageSchema {
                     transaction.execute("CREATE UNIQUE INDEX uk_gc_table_name ON gpkg_geometry_columns (table_name)");
                 }
                 checkSrs(connection, plan, token);
-                SchemaSql.createGeoPackageTables(connection, plan, createGeometryIndexes, token);
+                SchemaSql.apply(connection, plan, new SchemaDialect.GeoPackage(plan.enumOptions()), true,
+                        createGeometryIndexes, token);
                 registerContents(connection, plan, true, createGeometryIndexes, token);
                 token.throwIfCancellationRequested();
                 transaction.execute("COMMIT");
@@ -82,7 +83,8 @@ final class GeoPackageSchema {
     static void addModels(Database db, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token)
             throws SQLException {
         checkSrs(db.connection(), plan, token);
-        SchemaSql.addTables(db, plan, createGeometryIndexes, token);
+        SchemaSql.apply(db.connection(), plan, new SchemaDialect.GeoPackage(plan.enumOptions()), false,
+                createGeometryIndexes, token);
         registerContents(db.connection(), plan, false, createGeometryIndexes, token);
     }
 

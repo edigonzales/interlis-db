@@ -49,7 +49,7 @@ final class SchemaDelta {
     static SchemaDelta plan(Database db, List<String> models, SchemaSources sources,
                             LayoutSettingsCodec.Settings settings, CancellationToken token) throws SQLException {
         var names = StoredLayout.namesForExtension(db, models, settings.inheritance());
-        var candidate = SchemaPlan.plan(sources, db.gpkg(), settings.splitGeometries(), settings.defaultEpsg(),
+        var candidate = SchemaPlan.plan(sources, db.profile(), settings.splitGeometries(), settings.defaultEpsg(),
                 settings.multiSrs(), Optional.empty(), names, settings.inheritance(), settings.transformations(),
                 settings.strokeArcs(), settings.enumOptions(), settings.schemaOptions(), !settings.sqlEnableNull(), token);
         var files = StoredLayout.newModelFiles(db, candidate.modelFiles(), token);
@@ -80,8 +80,7 @@ final class SchemaDelta {
     }
 
     void apply(Database db, CancellationToken token) throws SQLException {
-        if (db.gpkg()) GeoPackageSchema.addModels(db, additions, createGeometryIndexes, token);
-        else SchemaSql.addTables(db, additions, createGeometryIndexes, token);
+        db.extend(additions, createGeometryIndexes, token);
 
         var transfer = additions.mapping().plan();
         var models = transfer.rootModels().stream().map(ref -> transfer.model(ref).orElseThrow().name().declared().last())
@@ -162,7 +161,7 @@ final class SchemaDelta {
             String path = composition.composition().slot().name().declared().toString();
             String child = mapping.table(composition.childRoot()).name();
             String parent = mapping.table(composition.composition().parent()).name();
-            String column = names.storedReference(path, child, parent, db.gpkg());
+            String column = names.storedReference(path, child, parent, db.profile());
             if (column == null) {
                 throw extensionChange(child, path, "a structure owner column for " + parent);
             }

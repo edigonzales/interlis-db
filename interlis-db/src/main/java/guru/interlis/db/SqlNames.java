@@ -51,9 +51,9 @@ final class SqlNames {
 
     boolean hasTable(String name) { return tables.contains(Ili2dbLayout.foldedName(name)); }
 
-    String storedReference(String path, String owner, String target, boolean gpkg) {
+    String storedReference(String path, String owner, String target, BackendProfile backend) {
         return storedReferences.get(new ReferenceMapping(path,
-                gpkg ? Ili2dbLayout.foldedName(owner) : owner, gpkg ? Ili2dbLayout.foldedName(target) : target));
+                backend.names().key(owner), backend.names().key(target)));
     }
 
     String mappedTable(String declared, String model, String topic, String className) {

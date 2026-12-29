@@ -76,10 +76,10 @@ final class Ili2dbLayout {
     static final List<String> METADATA_TABLES = List.of(BASKET, DATASET, INHERITANCE, SETTINGS, TRAFO, MODEL,
             CLASSNAME, ATTRNAME, COLUMN_PROP, TABLE_PROP);
     static final Set<String> TECHNICAL_COLUMNS = Set.of(T_ID, T_BASKET, T_ILI_TID);
-    private static final Set<String> GPKG_TABLES = Set.of(KEY_OBJECT.toLowerCase(Locale.ROOT), "gpkg_contents",
+    static final Set<String> GPKG_TABLES = Set.of(KEY_OBJECT.toLowerCase(Locale.ROOT), "gpkg_contents",
             "gpkg_spatial_ref_sys", "gpkg_geometry_columns", "gpkg_extensions", "gpkg_data_columns",
             "gpkg_data_column_constraints");
-    private static final Set<String> PG_RELATIONS = Set.of(SEQUENCE, DATASET_KEY.toLowerCase(Locale.ROOT),
+    static final Set<String> PG_RELATIONS = Set.of(SEQUENCE, DATASET_KEY.toLowerCase(Locale.ROOT),
             MODEL_KEY.toLowerCase(Locale.ROOT), ATTRNAME_KEY.toLowerCase(Locale.ROOT));
 
     private Ili2dbLayout() { }
@@ -176,19 +176,19 @@ final class Ili2dbLayout {
         throw new DbException("Expected a positive EPSG code in " + context + ": " + code);
     }
 
-    static String tableName(String name, boolean gpkg) {
-        return gpkg ? name : foldedName(name);
-    }
-
     static String foldedName(String name) {
         return name.toLowerCase(Locale.ROOT);
     }
 
+    // Enum lookup names must remain portable between the two reference layouts.
+    static boolean reservedLookup(String name) {
+        return reservedTable(name) || GPKG_TABLES.contains(name) || name.startsWith("sqlite_") || PG_RELATIONS.contains(name);
+    }
+
     /** The input name has already been normalized by the name allocator. */
-    static boolean reservedTable(String name, boolean gpkg) {
+    static boolean reservedTable(String name) {
         return name.equalsIgnoreCase(ENUM) || name.equalsIgnoreCase(META_ATTRS)
                 || name.equalsIgnoreCase(IMPORT_RUN) || name.equalsIgnoreCase(IMPORT_BASKET)
-                || METADATA_TABLES.stream().anyMatch(name::equalsIgnoreCase)
-                || (gpkg ? GPKG_TABLES.contains(name) || name.startsWith("sqlite_") : PG_RELATIONS.contains(name));
+                || METADATA_TABLES.stream().anyMatch(name::equalsIgnoreCase);
     }
 }

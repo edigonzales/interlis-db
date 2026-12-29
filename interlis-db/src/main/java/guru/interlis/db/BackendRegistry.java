@@ -1,0 +1,52 @@
+package guru.interlis.db;
+
+import guru.interlis.db.BackendProfile.Access;
+import guru.interlis.execution.CancellationToken;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Only complete adapters can be selected by the CLI. Secrets are supplied at open time. */
+final class BackendRegistry {
+    static final BackendRegistry STANDARD = new BackendRegistry(new GeoPackageBackend(), new PostgisBackend());
+
+    private final Map<String, BackendProvider> providers;
+
+    BackendRegistry(BackendProvider... entries) {
+        var registered = new HashMap<String, BackendProvider>();
+        for (var provider : entries) {
+            String id = provider.profile().id();
+            if (registered.putIfAbsent(id, provider) != null) throw new IllegalArgumentException("Duplicate backend " + id);
+        }
+        providers = Map.copyOf(registered);
+    }
+
+    Target bind(String id, ConnectionOptions options) {
+        var provider = providers.get(id);
+        if (provider == null) throw new DbException("Unknown database backend: " + id);
+        return new Target(provider, options);
+    }
+
+    record ConnectionOptions(Path file, String url, String schema, String user) {
+        @Override public String toString() { return "ConnectionOptions[redacted]"; }
+    }
+
+    record Target(BackendProvider provider, ConnectionOptions options) {
+        BackendProfile profile() { return provider.profile(); }
+
+        Database open(Access access, String password) throws SQLException {
+            profile().require(access);
+            return provider.open(options, access, password);
+        }
+
+        void create(SchemaPlan plan, boolean indexes, String password, CancellationToken token)
+                throws SQLException, IOException {
+            profile().validate(Access.CREATE, plan.mapping(), indexes);
+            token.throwIfCancellationRequested();
+            provider.create(options, plan, indexes, password, token);
+        }
+    }
+}

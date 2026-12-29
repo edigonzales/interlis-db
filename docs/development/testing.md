@@ -11,6 +11,18 @@ Die Testquellen liegen unter `interlis-db/src/`.
 | `dbInteropTest` | `:interlis-db:dbInteropTest` | Katalogvergleich und Austausch mit ili2gpkg und ili2pg als separaten Java-Prozessen |
 | `dbTestSupport` | Gemeinsame Testquellen | JDBC-, CLI- und XTF-Helfer sowie gemeinsam verwendete `.ili`- und `.xtf`-Fixtures |
 
+`DuckDbProfileTest` verwendet den DuckDB-JDBC-Treiber ausschliesslich im
+JVM-Testlauf. Der Test öffnet eine private In-Memory-Datenbank, liest einen
+WKB-Punkt und prüft die Ablehnung von Kurven, DDL und Mutationen. Es wird
+keine räumliche Erweiterung geladen.
+
+`BackendTestFactory` liefert die isolierten Ziele beider DB-Suiten.
+`BackendContractTest` prüft mit demselben Modell und denselben Assertions
+die Geometrieparameter, Schlüsselvergabe, den Rollback beim Schliessen und
+den nächsten Schreibzugriff auf GeoPackage und PostGIS. Beide Exportsitzungen
+müssen echte Schreibversuche ablehnen. Bei einem fehlenden GeoPackage dürfen
+Export, Import und Erweiterung keine leere Datei anlegen.
+
 Beide DB-Suiten rufen die eigene CLI über `Main.run` im JUnit-Prozess auf.
 Die Mischläufe prüfen beispielsweise den Import mit ili2db und den Export
 mit `interlis-db` in derselben Datenbank. DB-Tests legen GeoPackage-Dateien in
@@ -26,6 +38,7 @@ und für einen Wechsel der ili2db-Referenzversion vorgesehen.
 
 ```sh
 ./gradlew :interlis-db:check
+./gradlew :interlis-db:dbTest --tests '*BackendContractTest'
 ./gradlew :interlis-db:dbTest --tests '*BaseMappingStorageTest.storesBaseMappingsAndRejectsDamagedAttribute'
 ./gradlew :interlis-db:dbInteropTest --tests '*BaseMappingInteropTest.geoPackage*'
 ```

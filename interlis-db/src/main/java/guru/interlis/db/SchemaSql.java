@@ -1,10 +1,7 @@
 package guru.interlis.db;
 
-import guru.interlis.transfer.AttributeSlot;
 import guru.interlis.execution.CancellationToken;
-import guru.interlis.model.NumericType;
-import guru.interlis.model.TextType;
-import guru.interlis.model.TypeDescriptor;
+import guru.interlis.transfer.AttributeSlot;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -19,121 +16,41 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static guru.interlis.db.Database.quote;
-import static guru.interlis.db.LayoutSettingsCodec.UUID_DEFAULT;
 import static guru.interlis.db.Ili2dbLayout.ATTRNAME;
 import static guru.interlis.db.Ili2dbLayout.ATTRNAME_KEY;
 import static guru.interlis.db.Ili2dbLayout.BASKET;
 import static guru.interlis.db.Ili2dbLayout.BASKET_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.CLASSNAME;
 import static guru.interlis.db.Ili2dbLayout.COLUMN_PROP;
-import static guru.interlis.db.Ili2dbLayout.CREATE_DATE_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.DATASET;
 import static guru.interlis.db.Ili2dbLayout.DATASET_KEY;
 import static guru.interlis.db.Ili2dbLayout.DATASET_NAME_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.EMBEDDED;
 import static guru.interlis.db.Ili2dbLayout.ID_COLUMN;
-import static guru.interlis.db.Ili2dbLayout.INHERITANCE;
-import static guru.interlis.db.Ili2dbLayout.INHERITANCE_TAG;
 import static guru.interlis.db.Ili2dbLayout.IMPORT_BASKET;
 import static guru.interlis.db.Ili2dbLayout.IMPORT_RUN;
-import static guru.interlis.db.Ili2dbLayout.KEY_OBJECT;
-import static guru.interlis.db.Ili2dbLayout.LAST_CHANGE_COLUMN;
+import static guru.interlis.db.Ili2dbLayout.INHERITANCE;
+import static guru.interlis.db.Ili2dbLayout.INHERITANCE_TAG;
 import static guru.interlis.db.Ili2dbLayout.META_ATTRS;
 import static guru.interlis.db.Ili2dbLayout.MODEL;
 import static guru.interlis.db.Ili2dbLayout.MODEL_KEY;
 import static guru.interlis.db.Ili2dbLayout.PREFIX;
-import static guru.interlis.db.Ili2dbLayout.SEQUENCE;
 import static guru.interlis.db.Ili2dbLayout.SEQ_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.SETTINGS;
 import static guru.interlis.db.Ili2dbLayout.TABLE_PROP;
 import static guru.interlis.db.Ili2dbLayout.TID_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.TRAFO;
 import static guru.interlis.db.Ili2dbLayout.TYPE_COLUMN;
-import static guru.interlis.db.Ili2dbLayout.USER_COLUMN;
 
 /** DDL and parameterized ili2db metadata for the 5.5.2 profile. */
 final class SchemaSql {
 
     private SchemaSql() { }
 
-    static void createPostgres(Database db, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token) throws SQLException {
-        String schema = db.schema();
-        checkPostgresSchemaName(db.connection(), schema);
-        var dialect = postgresDialect(db, plan, token);
-        try (var statement = db.connection().createStatement()) {
-            statement.execute("CREATE SCHEMA " + quote(schema));
-        } catch (SQLException failure) {
-            if ("42P06".equals(failure.getSQLState()) || "23505".equals(failure.getSQLState())) {
-                throw new DbException("PostgreSQL schema already exists: " + schema, failure);
-            }
-            throw failure;
-        }
-        apply(db.connection(), plan, dialect, true, createGeometryIndexes, token);
-    }
-
-    private static Dialect postgresDialect(Database db, SchemaPlan plan, CancellationToken token) throws SQLException {
-        for (int epsg : plan.geometryEpsgCodes()) {
-            token.throwIfCancellationRequested();
-            checkPostgresSrs(db, epsg);
-        }
-        if (plan.addedTables().stream().anyMatch(DbMapping.Table::uuidIdentity)) requireUuidDefault(db.connection());
-        return new Dialect(false, db.schema(), db.postgisObject("geometry"), plan.enumOptions());
-    }
-
-    private static void checkPostgresSchemaName(Connection connection, String schema) throws SQLException {
-        // ili2pg addresses the target schema using an unquoted identifier.
-        if (schema.length() > 63 || !schema.matches("[a-z_][a-z0-9_$]*")) {
-            throw new DbException("Expected a lowercase unquoted PostgreSQL schema name of at most 63 characters");
-        }
-        try (var statement = connection.prepareStatement(
-                "SELECT word FROM pg_catalog.pg_get_keywords() WHERE word = ? AND catcode IN ('R', 'T')")) {
-            statement.setString(1, schema);
-            try (var rows = statement.executeQuery()) {
-                if (rows.next()) throw new DbException("PostgreSQL schema name is a reserved word: " + schema);
-            }
-        }
-    }
-
-    private static void requireUuidDefault(Connection connection) throws SQLException {
-        try (var statement = connection.prepareStatement("SELECT pg_catalog.to_regprocedure(?)")) {
-            statement.setString(1, UUID_DEFAULT);
-            try (var rows = statement.executeQuery()) {
-                if (!rows.next() || rows.getString(1) == null) {
-                    throw new DbException("UUID identity columns require uuid_generate_v4() from the PostgreSQL uuid-ossp extension");
-                }
-            }
-        }
-    }
-
-    private static void checkPostgresSrs(Database db, int epsg) throws SQLException {
-        String sql = "SELECT srid FROM " + db.postgisObject("spatial_ref_sys")
-                + " WHERE srid = ? AND auth_name = 'EPSG' AND auth_srid = ?";
-        try (var statement = db.connection().prepareStatement(sql)) {
-            statement.setInt(1, epsg);
-            statement.setInt(2, epsg);
-            try (var rows = statement.executeQuery()) {
-                if (!rows.next()) throw new DbException("PostGIS is missing the EPSG:" + epsg + " SRS");
-            }
-        }
-    }
-
-    static void createGeoPackageTables(Connection connection, SchemaPlan plan, boolean createGeometryIndexes,
-                                       CancellationToken token)
-            throws SQLException {
-        var dialect = new Dialect(true, "main", "", plan.enumOptions());
-        apply(connection, plan, dialect, true, createGeometryIndexes, token);
-    }
-
-    static void addTables(Database db, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token)
-            throws SQLException {
-        var dialect = db.gpkg() ? new Dialect(true, "main", "", plan.enumOptions()) : postgresDialect(db, plan, token);
-        apply(db.connection(), plan, dialect, false, createGeometryIndexes, token);
-    }
-
-    private static void apply(Connection connection, SchemaPlan plan, Dialect dialect, boolean newSchema,
+    static void apply(Connection connection, SchemaPlan plan, SchemaDialect dialect, boolean newSchema,
                               boolean createGeometryIndexes, CancellationToken token) throws SQLException {
         try (var statement = connection.createStatement()) {
-            for (String sql : ddl(plan, dialect, newSchema, createGeometryIndexes && !dialect.gpkg())) {
+            for (String sql : ddl(plan, dialect, newSchema, createGeometryIndexes)) {
                 token.throwIfCancellationRequested();
                 statement.execute(sql);
             }
@@ -144,7 +61,7 @@ final class SchemaSql {
         writeMetaInformation(connection, plan, dialect, newSchema, token);
     }
 
-    private static List<String> ddl(SchemaPlan plan, Dialect dialect, boolean newSchema, boolean createGeometryIndexes) {
+    private static List<String> ddl(SchemaPlan plan, SchemaDialect dialect, boolean newSchema, boolean createGeometryIndexes) {
         var commands = new ArrayList<String>();
         boolean createForeignKeys = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.FOREIGN_KEY);
         boolean createForeignKeyIndexes = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.FOREIGN_KEY_INDEX);
@@ -155,9 +72,9 @@ final class SchemaSql {
         var auditColumns = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.STANDARD_COLUMNS)
                 ? dialect.auditColumns() : List.<String>of();
         var keys = createForeignKeys || createForeignKeyIndexes ? plan.foreignKeys(newSchema) : List.<SchemaPlan.ForeignKey>of();
-        Map<String, List<SchemaPlan.ForeignKey>> inlineKeys = createForeignKeys && dialect.gpkg()
+        Map<String, List<SchemaPlan.ForeignKey>> inlineKeys = createForeignKeys && dialect.inlineKeys()
                 ? keys.stream().collect(Collectors.groupingBy(SchemaPlan.ForeignKey::table)) : Map.of();
-        if (newSchema && !dialect.gpkg()) commands.add("CREATE SEQUENCE " + dialect.table(SEQUENCE));
+        if (newSchema) dialect.addAllocator(commands);
         for (var lookup : plan.enumLookups()) {
             if (lookup.create()) commands.add(enumTable(lookup, dialect));
         }
@@ -199,7 +116,7 @@ final class SchemaSql {
             for (var key : plan.uniqueKeys().getOrDefault(table.name(), List.of())) {
                 columns.add("UNIQUE (" + key.stream().map(Database::quote).collect(Collectors.joining(", ")) + ")");
             }
-            addColumnChecks(columns, plan.columnChecks().get(table.name()), dialect.gpkg());
+            addColumnChecks(columns, plan.columnChecks().get(table.name()), dialect.mandatoryChecks());
             commands.add(dialect.create(table.name(), String.join(", ", columns), inlineKeys.getOrDefault(table.name(), List.of())));
             for (var geometry : table.secondaryGeometries()) {
                 var column = geometry.column();
@@ -224,19 +141,12 @@ final class SchemaSql {
                             plan.requiredColumns().getOrDefault(collection.table(), Set.of()), plan.schemaOptions());
                 }
                 collectionColumns.addAll(auditColumns);
-                addColumnChecks(collectionColumns, plan.columnChecks().get(collection.table()), dialect.gpkg());
+                addColumnChecks(collectionColumns, plan.columnChecks().get(collection.table()), dialect.mandatoryChecks());
                 commands.add(dialect.create(collection.table(), String.join(", ", collectionColumns),
                         inlineKeys.getOrDefault(collection.table(), List.of())));
             }
         }
-        if (createGeometryIndexes) {
-            for (String table : plan.addedStorageTables()) {
-                for (var geometry : plan.geometryColumns().getOrDefault(table, List.of())) {
-                    commands.add("CREATE INDEX ON " + dialect.table(table)
-                            + " USING gist (" + quote(geometry.column().name()) + ")");
-                }
-            }
-        }
+        if (createGeometryIndexes) dialect.addSpatialIndexes(commands, plan);
         if (newSchema) commands.addAll(metadataDdl(dialect, inlineKeys.getOrDefault(BASKET, List.of())));
         if (newSchema && plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.IMPORT_TABS)) {
             commands.add(dialect.create(IMPORT_RUN, dialect.primaryId() + ", dataset " + dialect.idType()
@@ -254,7 +164,7 @@ final class SchemaSql {
             commands.add(dialect.create(META_ATTRS, "ilielement " + dialect.text(255) + " NOT NULL, attr_name "
                     + dialect.text(1024) + " NOT NULL, attr_value " + dialect.text(8000) + " NOT NULL"));
         }
-        if (createForeignKeys && !dialect.gpkg()) {
+        if (createForeignKeys && !dialect.inlineKeys()) {
             for (var key : keys) commands.add("ALTER TABLE " + dialect.table(key.table()) + " ADD " + dialect.foreignKey(key));
         }
         if (createForeignKeyIndexes) {
@@ -278,7 +188,7 @@ final class SchemaSql {
         return List.copyOf(commands);
     }
 
-    private static List<String> metadataDdl(Dialect d, List<SchemaPlan.ForeignKey> basketKeys) {
+    private static List<String> metadataDdl(SchemaDialect d, List<SchemaPlan.ForeignKey> basketKeys) {
         String t200 = d.text(200);
         String t255 = d.text(255);
         String t1024 = d.text(1024);
@@ -306,18 +216,11 @@ final class SchemaSql {
                 d.create(TABLE_PROP, "tablename " + t255 + " NOT NULL, tag " + t1024 + " NOT NULL, setting "
                         + t8000 + " NOT NULL")
         ));
-        if (d.gpkg()) {
-            ddl.add(d.create(KEY_OBJECT, "T_Key " + d.text(30) + d.primary() + ", T_LastUniqueId INTEGER NOT NULL"
-                    + ", T_LastChange DATETIME NOT NULL, T_CreateDate DATETIME NOT NULL, T_User " + d.text(40) + " NOT NULL"));
-        } else {
-            ddl.add(d.uniqueIndex(DATASET_KEY, DATASET, "datasetName"));
-            ddl.add(d.uniqueIndex(MODEL_KEY, MODEL, "modelName, iliversion"));
-            ddl.add(d.uniqueIndex(ATTRNAME_KEY, ATTRNAME, "ColOwner, SqlName"));
-        }
+        d.addMetadata(ddl);
         return ddl;
     }
 
-    private static void writeMetaInformation(Connection connection, SchemaPlan plan, Dialect dialect, boolean newSchema,
+    private static void writeMetaInformation(Connection connection, SchemaPlan plan, SchemaDialect dialect, boolean newSchema,
                                              CancellationToken token) throws SQLException {
         if (plan.metaInformation().isEmpty()) return;
         String table = dialect.table(META_ATTRS);
@@ -338,7 +241,7 @@ final class SchemaSql {
         }
     }
 
-    private static void writeMetadata(Connection connection, SchemaPlan plan, Dialect d, boolean newSchema,
+    private static void writeMetadata(Connection connection, SchemaPlan plan, SchemaDialect d, boolean newSchema,
                                       boolean createGeometryIndexes, CancellationToken token)
             throws SQLException {
         try (var models = insert(connection, d, MODEL, "filename, iliversion, modelName, content, importDate", 5)) {
@@ -362,7 +265,7 @@ final class SchemaSql {
              var colProps = insert(connection, d, COLUMN_PROP, "tablename, subtype, columnname, tag, setting", 5)) {
             if (newSchema) {
                 var profile = LayoutSettingsCodec.forPlan(plan, createGeometryIndexes);
-                for (var entry : LayoutSettingsCodec.encode(profile, d.gpkg()).entrySet()) {
+                for (var entry : LayoutSettingsCodec.encode(profile, d.format).entrySet()) {
                     row(settings, entry.getKey(), entry.getValue());
                 }
             }
@@ -469,7 +372,7 @@ final class SchemaSql {
                 .map(relation -> mapping.table(relation).name()).orElse(null);
     }
 
-    private static String enumTable(DbEnumLookup lookup, Dialect dialect) {
+    private static String enumTable(DbEnumLookup lookup, SchemaDialect dialect) {
         String code = "iliCode " + dialect.text(1024) + " NOT NULL";
         String sequence = "seq INTEGER, inactive BOOLEAN NOT NULL";
         String label = ", dispName " + dialect.text(250) + " NOT NULL, description TEXT";
@@ -484,7 +387,7 @@ final class SchemaSql {
         return dialect.create(lookup.table(), columns + label);
     }
 
-    private static void writeEnumLookups(Connection connection, SchemaPlan plan, Dialect dialect, boolean newSchema,
+    private static void writeEnumLookups(Connection connection, SchemaPlan plan, SchemaDialect dialect, boolean newSchema,
                                          CancellationToken token) throws SQLException {
         for (var lookup : plan.enumLookups()) {
             boolean shared = plan.enumOptions().lookup() != DbEnumOptions.Lookup.PER_DEFINITION;
@@ -522,7 +425,7 @@ final class SchemaSql {
         }
     }
 
-    private static void addColumnDefinitions(List<String> columns, DbMapping.Column column, Dialect dialect,
+    private static void addColumnDefinitions(List<String> columns, DbMapping.Column column, SchemaDialect dialect,
                                              Set<String> required, Set<Ili2dbLayout.SchemaOption> options) {
         if (column.expandedStructure().isPresent()) {
             for (var group : column.expandedStructure().orElseThrow().groups()) {
@@ -568,7 +471,7 @@ final class SchemaSql {
                 .map(value -> value.name().declared().toString()).orElse(null);
     }
 
-    private static void addColumnChecks(List<String> definitions, SchemaPlan.ColumnChecks checks, boolean gpkg) {
+    private static void addColumnChecks(List<String> definitions, SchemaPlan.ColumnChecks checks, boolean mandatoryChecks) {
         for (var check : checks.numbers()) {
             definitions.add("CHECK (" + quote(check.column()) + " BETWEEN " + check.minimum() + " AND " + check.maximum() + ")");
         }
@@ -584,7 +487,7 @@ final class SchemaSql {
                     + check.sqlType() + " " + literal(check.minimum()) + " AND "
                     + check.sqlType() + " " + literal(check.maximum()) + ")");
         }
-        if (!gpkg) {
+        if (mandatoryChecks) {
             for (var check : checks.mandatoryReferences()) {
                 definitions.add("CONSTRAINT " + quote("ili_" + check.name()) + " CHECK ("
                         + quote(check.column().name()) + " IS NOT NULL)");
@@ -604,7 +507,7 @@ final class SchemaSql {
         return "'" + value.replace("'", "''") + "'";
     }
 
-    private static PreparedStatement insert(Connection connection, Dialect dialect, String table, String columns,
+    private static PreparedStatement insert(Connection connection, SchemaDialect dialect, String table, String columns,
                                             int parameters) throws SQLException {
         String values = "?, ".repeat(parameters - 1) + "?";
         return connection.prepareStatement("INSERT INTO " + dialect.table(table) + " (" + columns + ") VALUES (" + values + ")");
@@ -615,140 +518,5 @@ final class SchemaSql {
             statement.setString(index + 1, values[index]);
         }
         statement.executeUpdate();
-    }
-
-    private record Dialect(boolean gpkg, String schema, String postgisGeometryType, DbEnumOptions enumOptions) {
-        String tidType(boolean uuid) {
-            if (!uuid) return text(200);
-            return gpkg ? text(36) : "uuid DEFAULT " + UUID_DEFAULT;
-        }
-
-        String table(String name) {
-            return quote(schema) + "." + quote(Ili2dbLayout.tableName(name, gpkg));
-        }
-
-        String create(String table, String columns) {
-            return "CREATE TABLE " + table(table) + " (" + columns + ")";
-        }
-
-        String create(String table, String columns, List<SchemaPlan.ForeignKey> foreignKeys) {
-            String constraints = foreignKeys.stream().map(key -> ", " + foreignKey(key)).collect(Collectors.joining());
-            return create(table, columns + constraints);
-        }
-
-        String foreignKey(SchemaPlan.ForeignKey key) {
-            String column = gpkg ? key.column() : Ili2dbLayout.foldedName(key.column());
-            return "FOREIGN KEY (" + quote(column) + ") " + references(key.target());
-        }
-
-        private String references(String target) {
-            return "REFERENCES " + (gpkg ? quote(target) : table(target)) + " DEFERRABLE INITIALLY DEFERRED";
-        }
-
-        String primaryId() {
-            return ID_COLUMN + " " + idType() + primary();
-        }
-
-        String primary() {
-            return gpkg ? " NOT NULL PRIMARY KEY" : " PRIMARY KEY";
-        }
-
-        String idType() {
-            return gpkg ? "INTEGER" : "bigint";
-        }
-
-        String text(int length) {
-            return (gpkg ? "TEXT" : "varchar") + "(" + length + ")";
-        }
-
-        String timestamp() {
-            return gpkg ? "DATETIME" : "timestamp";
-        }
-
-        List<String> auditColumns() {
-            return List.of(LAST_CHANGE_COLUMN + " " + timestamp() + " NOT NULL", CREATE_DATE_COLUMN + " " + timestamp()
-                    + " NOT NULL", USER_COLUMN + " " + text(40) + " NOT NULL");
-        }
-
-        private static String numericType(TypeDescriptor type) {
-            var decimal = DbDecimal.describe((NumericType) type);
-            return "numeric(" + decimal.precision() + "," + decimal.scale() + ")";
-        }
-
-        String sequenceDefault() {
-            if (gpkg) return "";
-            String name = table(SEQUENCE).replace("\\", "\\\\").replace("'", "''");
-            return " DEFAULT pg_catalog.nextval(E'" + name + "'::pg_catalog.regclass)";
-        }
-
-        String uniqueConstraint(String name, String columns) {
-            return gpkg ? ", CONSTRAINT " + quote(name) + " UNIQUE (" + columns + ")" : "";
-        }
-
-        String uniqueIndex(String name, String table, String columns) {
-            return "CREATE UNIQUE INDEX " + quote(Ili2dbLayout.foldedName(name)) + " ON " + table(table)
-                    + " (" + columns + ")";
-        }
-
-        String index(String table, String column) {
-            if (gpkg) {
-                String name = table + "_" + Ili2dbLayout.foldedName(column) + "_idx";
-                return "CREATE INDEX " + quote(name) + " ON " + quote(table) + " (" + quote(column) + ")";
-            }
-            return "CREATE INDEX ON " + table(table) + " (" + quote(Ili2dbLayout.foldedName(column)) + ")";
-        }
-
-        String columnType(DbMapping.Column column, int index) {
-            if (index == 1 && column.enumText().isPresent()) return text(255);
-            if (column.array().isPresent()) {
-                if (gpkg) return "TEXT";
-                var array = column.array().orElseThrow();
-                String element = switch (array.kind()) {
-                    case TEXT -> array.textLength() == 0 ? "TEXT" : text(array.textLength());
-                    case ENUMERATION -> enumOptions.numeric() ? idType() : text(255);
-                    case BOOLEAN -> "BOOLEAN";
-                    case INTEGER -> "INTEGER";
-                    case DECIMAL -> numericType(array.type());
-                    case DATE -> "DATE";
-                    case TIME -> "TIME";
-                    case DATETIME -> "TIMESTAMP";
-                    case UUID -> "UUID";
-                    case REFERENCE -> "BIGINT";
-                    case REFERENCE_TEXT -> text(255);
-                    default -> throw new IllegalStateException("Unsupported SQL array element " + array.kind());
-                };
-                return element + "[]";
-            }
-            if (column.jsonValue().isPresent()) return gpkg ? "TEXT" : "jsonb";
-            if (column.textExpansion().isPresent()) {
-                return column.textExpansion().orElseThrow().translations().isEmpty() && index == 1 ? text(2) : "TEXT";
-            }
-            return switch (column.kind()) {
-                case BOOLEAN -> "BOOLEAN";
-                case INTEGER -> "INTEGER";
-                case BIGINT -> idType();
-                case DATE -> "DATE";
-                case TIME -> "TIME";
-                case DATETIME -> timestamp();
-                case FORMATTED, OID_TEXT, CLASS_NAME, ATTRIBUTE_PATH, REFERENCE_TEXT -> text(255);
-                case UUID -> gpkg ? text(36) : "uuid";
-                case BINARY -> gpkg ? "BLOB" : "bytea";
-                case XML -> gpkg ? "TEXT" : "xml";
-                case DECIMAL -> gpkg ? "DOUBLE" : numericType(column.effectiveType().orElseThrow());
-                case ENUMERATION -> column.enumeration().isPresent() || enumOptions.lookup() == DbEnumOptions.Lookup.WITH_ID
-                        ? idType() : text(255);
-                case REFERENCE -> idType();
-                case POINT, POLYLINE, SURFACE, MULTIPOINT, MULTICURVE, MULTISURFACE -> {
-                    String type = column.geometryType();
-                    yield gpkg ? type : postgisGeometryType + "(" + type
-                            + (column.dimensions() == 3 ? "Z" : "") + ", " + column.srsId() + ")";
-                }
-                case TEXT -> {
-                    var type = (TextType) column.effectiveType().orElseThrow();
-                    int length = type.maxLength().orElse(0);
-                    yield length > 0 ? text(length) : "TEXT";
-                }
-            };
-        }
     }
 }

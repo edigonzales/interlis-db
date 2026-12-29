@@ -4,7 +4,7 @@
 
 **Erster Meilenstein ist ein nachweislich gleichwertiger Plan für neue, bestehende und ergänzte Schemata.** Dafür zuerst die beobachtbaren Verträge sichern, dann die Abbildungsregeln extrahieren. Mit der ersten funktionierenden Abbildung die Backend-Grenze erproben. So lässt sich die Architektur am realen Datenfluss überprüfen, bevor weitere Optionen in die CLI gelangen.
 
-Die Etappen A und B sind umgesetzt. Die Schritte ab R08 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
+Die Etappen A bis C sind umgesetzt. Die Schritte ab R11 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
 
 | Etappe | Arbeitspakete | Nachweis am Ende |
 |---|---|---|
@@ -78,7 +78,11 @@ Das Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API führte 
 | R09 nach R07 und R08 | `SchemaSql.Dialect` aufteilen. Namen und SQL-Ausdrücke, Katalog, DDL und JDBC-Werte in getrennten Schritten migrieren. Mit `BaseMapping24.Place.Geometry` beginnen. Danach XML, Datum, Dezimalwerte, JSON, Arrays und Indizes. `DbTransfer` und `DbDatasetWrite` erhalten gebundene Operationen. | `BaseMappingInteropTest`, `SpatialIndexStorageTest`, `SpatialIndexInteropTest`, `TypedArrayInteropTest`, `ArrayReferenceStorageTest`. Geometrieparameter 1 bzw. 2, tatsächliche räumliche Treffer, ungültige SRS-ID und eingehende Array-Verweise prüfen. |
 | R10 nach R09 | Gemeinsame Testfabrik für GeoPackage und PostGIS aus `PostgisTestServer.Backend`, `TestDatabase` und `DbTestSupport` entwickeln. Interne Registereinträge und dienstfreien Test für einen eingeschränkten dritten Anbieter ergänzen. | Derselbe Test prüft beide realen Adapter. Im Planer und den fachlichen Abläufen keine Anbieterabfrage für migrierte Fähigkeiten. Das Testprofil lehnt ungesicherte DDL, Kurven und ungeprüfte Löschungen vor dem ersten Schreibzugriff ab. |
 
-Der Test für ein drittes Fähigkeitsprofil beweist die Trennbarkeit der Planung. Ein tatsächlich unterstützter Vendor benötigt immer reale DB-Tests. Das erste zusätzliche Produkt wird separat ausgewählt.
+**Umgesetzt mit R08–R10.** [Die Backend-Verträge](../architecture/database-backends.md) trennen die Anbieterwahl von der Abbildung. `Database` verwaltet weiterhin den Lebenszyklus der Sitzung. Die beiden produktiven Adapter teilen den [Vertragstest](../../interlis-db/src/dbTest/java/guru/interlis/db/BackendContractTest.java). [DuckDB](../../interlis-db/src/test/java/guru/interlis/db/DuckDbProfileTest.java) ist das dritte, bewusst eingeschränkte Testprofil. Für eine Freigabe als CLI-Ziel wären ein vollständiger Adapter und reale Austauschtests erforderlich.
+
+**Abnahme der Etappe C.** Die gezielten Läufe mit JDK 25 deckten 44 JVM-Tests, 343 DB-Tests und 21 Mischtests mit ili2db 5.5.2 ab. Wiederholungen derselben Fälle sind einmal gezählt. Die Tests verwenden GeoPackage und PostGIS mit INTERLIS 2.3 und 2.4. Die DuckDB-Gegenprobe läuft innerhalb der JVM-Tests mit einer lokalen In-Memory-Datenbank.
+
+Im Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API fiel ein JDBC-Array in der PostGIS-Katalogabfrage auf. Es wird nun nach dem Binden freigegeben. Die Prüfung des SQLite-Treibers und reale Schreibversuche bestätigten den Schreibschutz beim Export. Auch beim direkten Öffnen eines fehlenden GeoPackage für Export, Import oder Erweiterung entsteht keine Datei. Die Nachprüfung ergab keine Blocker.
 
 ## D · Datenfluss aufteilen
 

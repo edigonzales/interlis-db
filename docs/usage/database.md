@@ -679,6 +679,10 @@ Bei PostGIS pflegt PostgreSQL die vorhandenen GiST-Indizes.
 
 ## Referenzprofil
 
+Die produktiven Ziele bleiben GeoPackage und PostgreSQL/PostGIS.
+Das [DuckDB-Profil](../architecture/database-backends.md#duckdb-als-eingeschränktes-drittes-profil)
+ist ausschliesslich für Vertragstests verfügbar.
+
 Für das Profil mit gespeicherten Basket- und Transferkennungen verwende
 bei `interlis-db` die Optionen `--create-basket-col --create-tid-col`.
 Für die Erzeugung mit dem Originalwerkzeug verwende

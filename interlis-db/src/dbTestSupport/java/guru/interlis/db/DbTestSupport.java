@@ -52,13 +52,34 @@ final class DbTestSupport {
         final String url;
 
         Target(Path file, PostgreSQLContainer postgres, String schema) {
-            this.file = file;
-            this.postgres = postgres;
-            this.schema = schema;
-            postgis = postgres != null;
-            url = postgis ? postgres.getJdbcUrl() : "jdbc:sqlite:" + file;
-            user = postgis ? postgres.getUsername() : "";
-            password = postgis ? postgres.getPassword() : "";
+            this(new BackendTestFactory.Configuration(file, postgres, schema));
+        }
+
+        Target(BackendTestFactory.Configuration config) {
+            file = config.file();
+            postgres = config.postgres();
+            schema = config.schema();
+            postgis = config.backend() == PostgisTestServer.Backend.POSTGIS;
+            url = config.url();
+            user = config.user();
+            password = config.password();
+        }
+
+        BackendRegistry.Target target() { return target(schema); }
+
+        BackendRegistry.Target target(String schemaName) {
+            return BackendRegistry.STANDARD.bind(postgis ? "postgis" : "gpkg",
+                    new BackendRegistry.ConnectionOptions(file, url, schemaName, user));
+        }
+
+        Database open(BackendProfile.Access access) throws SQLException {
+            return target().open(access, password);
+        }
+
+        List<String> referenceOptions() {
+            if (!postgis) return List.of("--dbfile", file.toString());
+            return List.of("--dbhost", postgres.getHost(), "--dbport", postgres.getFirstMappedPort().toString(),
+                    "--dbdatabase", postgres.getDatabaseName(), "--dbschema", schema, "--dbusr", user, "--dbpwd", password);
         }
 
         Connection connect() throws SQLException {

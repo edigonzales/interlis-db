@@ -1,0 +1,41 @@
+package guru.interlis.db;
+
+import guru.interlis.db.BackendProfile.Access;
+import guru.interlis.db.BackendRegistry.ConnectionOptions;
+import guru.interlis.execution.CancellationToken;
+
+import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.util.Collection;
+
+/** Stateless backend operations. Statements, namespaces and index registrations belong to one Database. */
+interface BackendProvider {
+    BackendProfile profile();
+    Database open(ConnectionOptions options, Access access, String password) throws SQLException;
+    void create(ConnectionOptions options, SchemaPlan plan, boolean indexes, String password, CancellationToken token)
+            throws IOException, SQLException;
+    void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException;
+    PreparedStatement allocator(Database db) throws SQLException;
+
+    default DbException exhaustedKeys() {
+        return new DbException(profile().id() + " returned no key from its ID allocator");
+    }
+
+    @FunctionalInterface
+    interface LockTargets {
+        Collection<String> resolve() throws SQLException;
+    }
+
+    void lock(Database db, LockTargets tables) throws SQLException;
+    void finish(Connection connection, boolean commit) throws SQLException;
+
+    static void closeAfterFailure(Connection connection, Throwable failure) {
+        try {
+            connection.close();
+        } catch (SQLException cleanup) {
+            failure.addSuppressed(cleanup);
+        }
+    }
+}

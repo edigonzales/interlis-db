@@ -102,9 +102,9 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
             var roots = references.get(entry.getKey());
             if (roots == null) continue;
             for (var binding : entry.getValue()) {
-                var owner = stored.physicalType(binding.owner(), db.gpkg());
+                var owner = stored.physicalType(binding.owner(), db.profile().names());
                 if (owner == null || !known.contains(owner.path())) continue;
-                var target = stored.physicalType(binding.target(), db.gpkg());
+                var target = stored.physicalType(binding.target(), db.profile().names());
                 if (target == null || known.contains(target.path())) continue;
                 var ancestry = stored.ancestry(target);
                 if (!Collections.disjoint(ancestry, roots)) additional.addAll(ancestry);
@@ -177,7 +177,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
                 settings.put(tag, rows.getString(2));
             }
         }
-        var decoded = LayoutSettingsCodec.decode(settings, db.gpkg(), models);
+        var decoded = LayoutSettingsCodec.decode(settings, db.sql().settings(), models);
         if (decoded.schemaOptions().contains(Ili2dbLayout.SchemaOption.META_INFO)) {
             requireMetadataColumns(db, foldedName(Ili2dbLayout.META_ATTRS), "ilielement", "attr_name", "attr_value");
         }
@@ -192,7 +192,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
                 searchPattern(db.schema(), metadata.getSearchStringEscape()), "%", null)) {
             while (rows.next()) relations.add(foldedName(rows.getString("TABLE_NAME")));
         }
-        String ids = db.gpkg() ? foldedName(Ili2dbLayout.KEY_OBJECT) : Ili2dbLayout.SEQUENCE;
+        String ids = db.sql().allocatorName();
         if (!relations.contains(ids)) throw new DbException("Missing ili2db ID allocator " + ids);
         var classes = new HashMap<String, String>();
         String classTable = foldedName(CLASSNAME);
@@ -350,7 +350,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
 
     private static StoredModel lookupModel(Database db, String table, String modelName) throws SQLException {
         // modelname lists definitions followed by optional brace-delimited imports for each file.
-        String contains = db.gpkg() ? "instr" : "strpos";
+        String contains = db.sql().positionFunction();
         String sql = "SELECT modelname, iliversion, CASE WHEN length(content) <= ? THEN content END FROM "
                 + db.table(table) + " WHERE " + contains + "(modelname, ?) > 0";
         StoredModel match = null;
@@ -550,7 +550,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
     private static PreparedStatement scopedMetadata(Database db, String table, String columns, String field,
                                                      MetadataScope scope) throws SQLException {
         var models = scope.models();
-        String separator = (db.gpkg() ? "instr" : "strpos") + "(" + field + ", '.')";
+        String separator = (db.sql().positionFunction()) + "(" + field + ", '.')";
         String placeholders = String.join(", ", Collections.nCopies(models.size(), "?"));
         var stmt = db.connection().prepareStatement("SELECT " + columns + " FROM " + db.table(table)
                 + " WHERE substr(" + field + ", 1, " + separator + " - 1) IN (" + placeholders + ")");

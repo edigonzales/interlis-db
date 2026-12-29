@@ -156,7 +156,7 @@ final class DbTransfer {
         checkExternalExportReferences(db, mapping, selection, token);
         String sql = "SELECT " + db.rowId() + ", topic, " + T_ILI_TID + ", domains FROM export_baskets ORDER BY " + db.rowId();
         try (var statement = selection.prepare(db, sql)) {
-            fetchInPages(db, statement);
+            db.sql().fetchInPages(statement);
             try (var rows = statement.executeQuery()) {
                 startTransfer(mapping, output, exported, writer, token);
                 while (rows.next()) {
@@ -187,7 +187,7 @@ final class DbTransfer {
         String modelQuery = bids.isEmpty() ? "SELECT DISTINCT topic FROM export_baskets"
                 : "SELECT topic, " + T_ILI_TID + " FROM export_baskets ORDER BY " + db.rowId();
         try (var statement = selection.prepare(db, modelQuery)) {
-            fetchInPages(db, statement);
+            db.sql().fetchInPages(statement);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
                     token.throwIfCancellationRequested();
@@ -267,7 +267,7 @@ final class DbTransfer {
                 token.throwIfCancellationRequested();
                 try (var statement = db.connection().prepareStatement("SELECT " + T_ILI_TID + " FROM " + table
                         + " WHERE " + T_ILI_TID + " LIKE 'dbid%'")) {
-                    fetchInPages(db, statement);
+                    db.sql().fetchInPages(statement);
                     try (var rows = statement.executeQuery()) {
                         while (rows.next()) {
                             token.throwIfCancellationRequested();
@@ -387,7 +387,7 @@ final class DbTransfer {
             for (var composition : mapping.compositionsForParent(table.object().symbol())) {
                 structures.open(composition);
             }
-            fetchInPages(db, statement);
+            db.sql().fetchInPages(statement);
             statement.setLong(1, basketId);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
@@ -480,7 +480,7 @@ final class DbTransfer {
                     structures.open(composition);
                 }
             }
-            fetchInPages(db, statement);
+            db.sql().fetchInPages(statement);
             statement.setLong(1, basketId);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
@@ -523,7 +523,7 @@ final class DbTransfer {
         try (var fragments = new HierarchyRows(db, mapping, ids, basketId, token);
              var statement = db.connection().prepareStatement(sql)) {
             fragments.open(root, false);
-            fetchInPages(db, statement);
+            db.sql().fetchInPages(statement);
             statement.setLong(1, basketId);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
@@ -572,7 +572,7 @@ final class DbTransfer {
                         + " = ? OR " + basketField(mapping, "root") + " = ? ORDER BY part." + db.rowId();
                 var statement = db.connection().prepareStatement(sql);
                 statements.add(statement);
-                fetchInPages(db, statement);
+                db.sql().fetchInPages(statement);
                 statement.setLong(1, basketId);
                 statement.setLong(2, basketId);
                 fragments.put(part, new Fragment(part, links, statement.executeQuery()));
@@ -660,7 +660,7 @@ final class DbTransfer {
             token.throwIfCancellationRequested();
             String sql = "SELECT obj." + db.rowId() + " FROM " + db.table(table.name())
                     + " obj JOIN export_baskets basket ON basket." + db.rowId() + " = obj." + T_BASKET
-                    + " WHERE basket.topic NOT IN " + topicNames(mapping, table) + " LIMIT 1";
+                    + " WHERE basket.topic NOT IN " + topicNames(mapping, table) + db.sql().limitOne();
             try (var statement = selection.prepare(db, sql)) {
                 try (var rows = statement.executeQuery()) {
                     if (rows.next()) {
@@ -679,14 +679,14 @@ final class DbTransfer {
             String field = alias + "." + quote(column.name());
             switch (column.kind()) {
                 case POINT, POLYLINE, SURFACE, MULTIPOINT, MULTICURVE, MULTISURFACE ->
-                        projections.add(db.geometryProjection(field, column));
+                        projections.add(db.geometry().geometryProjection(field, column));
                 case BINARY -> projections.add(binaryProjection(db, mapping, column, field));
-                case XML -> projections.add(db.xmlProjection(field));
+                case XML -> projections.add(db.sql().xmlProjection(field));
                 case REFERENCE ->
                         appendReference(db, mapping, ids, column, alias, alias + "ref" + refIndex++, projections, from);
                 default -> {
-                    if (column.jsonValue().isPresent() || (db.gpkg() && column.array().isPresent())) {
-                        projections.add(db.jsonProjection(field));
+                    if (column.jsonValue().isPresent() || (db.profile().arrays() == BackendProfile.ArrayStorage.JSON_TEXT && column.array().isPresent())) {
+                        projections.add(db.sql().jsonProjection(field));
                     } else if (column.array().filter(DbArray::temporal).isPresent()) {
                         projections.add("CAST(" + field + " AS text[])");
                     } else {
@@ -701,12 +701,12 @@ final class DbTransfer {
             String lookup = " FROM " + db.table(geometry.table()) + " fragment WHERE fragment." + db.rowId()
                     + " = " + alias + "." + db.rowId();
             projections.add("(SELECT " + basketField(mapping, "fragment") + " = " + basketField(mapping, alias) + lookup + ")");
-            projections.add("(SELECT " + db.geometryProjection(field, geometry.column()) + lookup + ")");
+            projections.add("(SELECT " + db.geometry().geometryProjection(field, geometry.column()) + lookup + ")");
         }
     }
 
     private static String binaryProjection(Database db, DbMapping mapping, Column column, String field) {
-        return column.scalarText(mapping.schemaOptions()) ? db.xmlProjection(field) : db.binaryProjection(field);
+        return column.scalarText(mapping.schemaOptions()) ? db.sql().xmlProjection(field) : db.sql().binaryProjection(field);
     }
 
     private static void appendReference(Database db, DbMapping mapping, ExportIds ids, Column column,
@@ -774,8 +774,8 @@ final class DbTransfer {
         String baskets = db.technicalTable(BASKET);
         var root = array.flatMap(DbArray::idTarget).map(mapping::table).orElseGet(() -> mapping.referenceRoot(column));
         String field = "obj." + quote(column.name());
-        String arrayJoin = array.isPresent() ? db.referenceArrayJoin(field) : "";
-        String targetId = array.isPresent() ? db.referenceArrayElement() : field;
+        String arrayJoin = array.isPresent() ? db.sql().referenceArrayJoin(field) : "";
+        String targetId = array.isPresent() ? db.sql().referenceArrayElement() : field;
         String targetTid = root.hasTidColumn() ? tidExpression(root, "ref") : "NULL";
         String sql = "SELECT DISTINCT ref." + db.rowId() + ", " + targetTid + ", dst." + T_ILI_TID
                 + " FROM " + db.table(sourceTable) + " obj JOIN export_baskets src"
@@ -785,7 +785,7 @@ final class DbTransfer {
                 + " WHERE dst." + db.rowId() + " NOT IN (SELECT " + db.rowId() + " FROM export_baskets)";
         String context = column.slot().name().declared().toString();
         try (var statement = selection.prepare(db, sql)) {
-            fetchInPages(db, statement);
+            db.sql().fetchInPages(statement);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
                     token.throwIfCancellationRequested();
@@ -813,7 +813,7 @@ final class DbTransfer {
             String sql = "SELECT 1 FROM " + db.table(table.name())
                     + " obj JOIN export_baskets basket ON basket." + db.rowId() + " = obj." + T_BASKET
                     + " WHERE basket.topic IN " + topicNames(mapping, table)
-                    + " AND " + tidExpression(table, "obj") + " = ? LIMIT 1";
+                    + " AND " + tidExpression(table, "obj") + " = ?" + db.sql().limitOne();
             try (var statement = selection.prepare(db, sql, tid)) {
                 try (var rows = statement.executeQuery()) {
                     if (rows.next()) return true;
@@ -1019,7 +1019,7 @@ final class DbTransfer {
                     + db.table(parent.name()) + " parent ON parent." + db.rowId() + " = " + owner
                     + basketJoins + " GROUP BY " + owner
                     + " HAVING COUNT(*) > 1 OR MAX(CASE WHEN parent." + db.rowId() + " IS NULL"
-                    + wrongBasket + " THEN 1 ELSE 0 END) > 0 LIMIT 1";
+                    + wrongBasket + " THEN 1 ELSE 0 END) > 0" + db.sql().limitOne();
             try (var statement = selection.prepare(db, sql)) {
                 try (var rows = statement.executeQuery()) {
                     if (rows.next()) {
@@ -1045,7 +1045,7 @@ final class DbTransfer {
             String basketScope = mapping.hasBasketColumn() ? " JOIN export_baskets"
                     + " basket ON basket." + db.rowId() + " = child." + T_BASKET + " WHERE " : " WHERE ";
             String sql = "SELECT child." + db.rowId() + " FROM " + db.table(table.name()) + " child" + basketScope
-                    + "((" + ownerCount + ") <> 1" + wrongTopic + ") LIMIT 1";
+                    + "((" + ownerCount + ") <> 1" + wrongTopic + ")" + db.sql().limitOne();
             try (var statement = selection.prepare(db, sql)) {
                 try (var rows = statement.executeQuery()) {
                     if (rows.next()) {
@@ -1074,7 +1074,7 @@ final class DbTransfer {
             String sql = "SELECT parent." + db.rowId() + " FROM " + db.table(child.name()) + " child LEFT JOIN "
                     + db.table(parent.name()) + " parent ON parent." + db.rowId() + " = " + owner
                     + basketJoins + " WHERE " + owner + " IS NOT NULL" + basketScope
-                    + " AND (parent." + db.rowId() + " IS NULL" + wrongBasket + ") LIMIT 1";
+                    + " AND (parent." + db.rowId() + " IS NULL" + wrongBasket + ")" + db.sql().limitOne();
             try (var statement = selection.prepare(db, sql)) {
                 try (var rows = statement.executeQuery()) {
                     if (rows.next()) {
@@ -1131,7 +1131,7 @@ final class DbTransfer {
                     case REFERENCE ->
                             appendReference(db, mapping, ids, element, "item", "ref" + referenceIndex++, fields, from);
                     case BINARY -> fields.add(binaryProjection(db, mapping, element, field));
-                    case XML -> fields.add(db.xmlProjection(field));
+                    case XML -> fields.add(db.sql().xmlProjection(field));
                     default -> element.physicalNames().forEach(name -> fields.add("item." + quote(name)));
                 }
             }
@@ -1139,7 +1139,7 @@ final class DbTransfer {
                     + " ORDER BY " + parent + ", item." + T_SEQ + ", item." + db.rowId();
             var statement = db.connection().prepareStatement(sql);
             statements.add(statement);
-            fetchInPages(db, statement);
+            db.sql().fetchInPages(statement);
             return statement;
         }
 
@@ -1304,7 +1304,7 @@ final class DbTransfer {
                     + " ORDER BY " + owner + ", " + sequence + ", " + id;
             var statement = db.connection().prepareStatement(sql);
             statements.add(statement);
-            fetchInPages(db, statement);
+            db.sql().fetchInPages(statement);
             return statement;
         }
 
@@ -1516,7 +1516,7 @@ final class DbTransfer {
         if (column.array().isPresent()) {
             var array = column.array().orElseThrow();
             String context = column.slot().name().declared() + " of object " + ownerTid;
-            var values = db.readArray(rows, index, array, context);
+            var values = db.values().readArray(rows, index, array, context);
             if (array.idTarget().isPresent()) {
                 values = readArrayReferences(db, mapping, ids, mapping.table(array.target().orElseThrow()),
                         rows.getLong(index + 1), array.external(), values, context);
@@ -1620,13 +1620,13 @@ final class DbTransfer {
 
     private static TransferValue readScalar(Database db, ResultSet rows, int index, Column column) throws SQLException {
         return switch (column.kind()) {
-            case BOOLEAN -> readBoolean(db, rows, index, column);
+            case BOOLEAN -> db.values().readBoolean(rows, index, column);
             case INTEGER -> readInteger(rows.getString(index), column);
             case BIGINT -> readBigInt(rows.getString(index), column.slot().name().declared().toString());
-            case DECIMAL -> db.readDecimal(rows, index, column.slot().name().declared().toString());
-            case DATE -> db.readDate(rows, index, column.slot().name().declared().toString());
-            case TIME -> db.readTime(rows, index, column.slot().name().declared().toString());
-            case DATETIME -> db.readTimestamp(rows, index, column.slot().name().declared().toString());
+            case DECIMAL -> db.values().readDecimal(rows, index, column.slot().name().declared().toString());
+            case DATE -> db.values().readDate(rows, index, column.slot().name().declared().toString());
+            case TIME -> db.values().readTime(rows, index, column.slot().name().declared().toString());
+            case DATETIME -> db.values().readTimestamp(rows, index, column.slot().name().declared().toString());
             case ENUMERATION -> {
                 String value = rows.getString(index);
                 yield column.enumeration().isPresent()
@@ -1635,8 +1635,8 @@ final class DbTransfer {
             }
             case CLASS_NAME, ATTRIBUTE_PATH -> DbScalarText.read(column.kind(), rows.getString(index),
                     column.slot().name().declared().toString());
-            case BINARY -> db.readBinary(rows, index, column.slot().name().declared().toString());
-            case XML -> db.readXml(rows, index, column.slot().name().declared().toString());
+            case BINARY -> db.values().readBinary(rows, index, column.slot().name().declared().toString());
+            case XML -> db.values().readXml(rows, index, column.slot().name().declared().toString());
             case UUID -> {
                 String value = rows.getString(index);
                 yield value == null ? null : new Oid(canonicalUuid(value, column.slot().name().declared().toString()));
@@ -1657,7 +1657,7 @@ final class DbTransfer {
     }
 
     private static TransferValue readGeometry(Database db, ResultSet rows, int index, Column column) throws SQLException {
-        var stored = db.readGeometry(rows, index, column);
+        var stored = db.geometry().readGeometry(rows, index, column);
         return column.wrappedGeometry().isPresent() ? column.wrappedGeometry().orElseThrow().wrap(stored) : stored;
     }
 
@@ -1671,21 +1671,6 @@ final class DbTransfer {
             return column.wrappedGeometry().orElseThrow().unwrap(value, column.slot().name().declared() + " of object " + context);
         }
         return (TransferGeometry) value;
-    }
-
-    private static BooleanValue readBoolean(Database db, ResultSet rows, int index, Column column) throws SQLException {
-        if (!db.gpkg()) {
-            boolean value = rows.getBoolean(index);
-            return rows.wasNull() ? null : new BooleanValue(value);
-        }
-        var value = rows.getObject(index);
-        if (value == null) {
-            return null;
-        }
-        if (value instanceof Integer number && (number == 0 || number == 1)) {
-            return new BooleanValue(number != 0);
-        }
-        throw new DbException("Invalid SQLite boolean in " + column.slot().name().declared());
     }
 
     static NumberValue readInteger(String value, Column column) {
@@ -1936,12 +1921,6 @@ final class DbTransfer {
         return value;
     }
 
-    private static void fetchInPages(Database db, PreparedStatement statement) throws SQLException {
-        if (!db.gpkg()) {
-            statement.setFetchSize(256);
-        }
-    }
-
     private static void closeStatements(Iterable<PreparedStatement> statements) throws SQLException {
         SQLException failure = null;
         for (var statement : statements) {
@@ -2008,8 +1987,7 @@ final class DbTransfer {
             standardColumns = mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.STANDARD_COLUMNS);
             importStatistics = mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.IMPORT_TABS);
             audit = standardColumns || importStatistics
-                    ? new AuditStamp(new Timestamp(System.currentTimeMillis()), db.gpkg()
-                            ? System.getProperty("user.name") : db.connection().getMetaData().getUserName()) : null;
+                    ? new AuditStamp(new Timestamp(System.currentTimeMillis()), db.values().auditUser(db.connection())) : null;
             this.token = token;
             this.updating = updating;
             this.rawScalarText = rawScalarText;
@@ -2265,8 +2243,8 @@ final class DbTransfer {
                 statement.setString(index++, concreteName);
             }
             if (table.hasTidColumn()) {
-                if (table.uuidIdentity() && !db.gpkg()) {
-                    statement.setObject(index++, UUID.fromString(tid.orElseThrow()));
+                if (table.uuidIdentity()) {
+                    db.values().bindUuid(statement, index++, UUID.fromString(tid.orElseThrow()));
                 } else {
                     statement.setString(index++, tid.orElseThrow());
                 }
@@ -2382,7 +2360,7 @@ final class DbTransfer {
             if (statement == null) {
                 String table = db.table(geometry.table());
                 String field = quote(geometry.column().name());
-                String parameter = db.geometryParameter();
+                String parameter = db.geometry().geometryParameter();
                 var metadata = writeMetadataColumns(update);
                 String sql = update
                         ? "UPDATE " + table + " SET " + field + " = " + parameter
@@ -2395,7 +2373,7 @@ final class DbTransfer {
                 statement = db.connection().prepareStatement(sql);
                 statements.put(geometry.table(), statement);
             }
-            int index = db.bindGeometry(statement, 1, geometry.table(), geometry.column(), value);
+            int index = db.geometry().bindGeometry(statement, 1, geometry.table(), geometry.column(), value);
             index = bindRowMetadata(statement, index, update);
             statement.setLong(index++, id);
             if (mapping.hasBasketColumn()) statement.setLong(index, basketId);
@@ -2581,8 +2559,7 @@ final class DbTransfer {
         }
 
         private void bindAuditTime(PreparedStatement statement, int index) throws SQLException {
-            if (db.gpkg()) statement.setLong(index, audit.time().getTime());
-            else statement.setTimestamp(index, audit.time());
+            db.values().bindAudit(statement, index, audit.time());
         }
 
         private List<String> writeMetadataColumns(boolean update) {
@@ -2628,8 +2605,8 @@ final class DbTransfer {
             for (var column : table.columns()) {
                 for (var name : writeColumns(column)) {
                     names.add(quote(name));
-                    values.add(column.kind().geometry() ? db.geometryParameter()
-                            : column.jsonValue().isPresent() ? db.jsonParameter() : "?");
+                    values.add(column.kind().geometry() ? db.geometry().geometryParameter()
+                            : column.jsonValue().isPresent() ? db.sql().jsonParameter() : "?");
                 }
             }
             if (update) {
@@ -2645,7 +2622,7 @@ final class DbTransfer {
         private int bindValue(PreparedStatement statement, int index, Table table, Column column, TransferValue value)
                 throws SQLException {
             if (column.kind().geometry()) {
-                return db.bindGeometry(statement, index, table.name(), column, (TransferGeometry) value);
+                return db.geometry().bindGeometry(statement, index, table.name(), column, (TransferGeometry) value);
             }
             return bindScalar(statement, index, column, value);
         }
@@ -2674,8 +2651,8 @@ final class DbTransfer {
                 case OID_TEXT -> statement.setString(index, ((Oid) value).lexeme());
                 case CLASS_NAME, ATTRIBUTE_PATH -> statement.setString(index, DbScalarText.write(value));
                 case BINARY -> statement.setBytes(index, ((Binary) value).bytes());
-                case XML -> db.bindXml(statement, index, (XmlFragment) value);
-                case UUID -> db.bindUuid(statement, index,
+                case XML -> db.values().bindXml(statement, index, (XmlFragment) value);
+                case UUID -> db.values().bindUuid(statement, index,
                         uuid(((Oid) value).lexeme(), column.slot().name().declared().toString()));
                 case BOOLEAN -> statement.setBoolean(index, ((BooleanValue) value).value());
                 case ENUMERATION -> {
@@ -2689,10 +2666,10 @@ final class DbTransfer {
                 }
                 case INTEGER -> statement.setInt(index, integerValue((NumberValue) value, column.slot().name().declared().toString()));
                 case BIGINT -> statement.setLong(index, bigIntValue((NumberValue) value, column.slot().name().declared().toString()));
-                case DECIMAL -> db.bindDecimal(statement, index, (NumberValue) value, column.slot().name().declared().toString());
-                case DATE -> db.bindDate(statement, index, (Text) value, column.slot().name().declared().toString());
-                case TIME -> db.bindTime(statement, index, (Text) value, column.slot().name().declared().toString());
-                case DATETIME -> db.bindTimestamp(statement, index, (Text) value, column.slot().name().declared().toString());
+                case DECIMAL -> db.values().bindDecimal(statement, index, (NumberValue) value, column.slot().name().declared().toString());
+                case DATE -> db.values().bindDate(statement, index, (Text) value, column.slot().name().declared().toString());
+                case TIME -> db.values().bindTime(statement, index, (Text) value, column.slot().name().declared().toString());
+                case DATETIME -> db.values().bindTimestamp(statement, index, (Text) value, column.slot().name().declared().toString());
                 case REFERENCE_TEXT -> statement.setString(index, writeExternalTextReference(mapping,
                         column.target().orElseThrow(), (Reference) value, column.slot().name().declared().toString()));
                 case POINT, POLYLINE, SURFACE, MULTIPOINT, MULTICURVE, MULTISURFACE, REFERENCE ->
@@ -2756,16 +2733,16 @@ final class DbTransfer {
                     var patches = array.external() ? externalArraysByBasket.computeIfAbsent(basketId, ignored -> new ArrayList<>())
                             : pendingArrays;
                     patches.add(new PendingArray(new ReferenceColumn(table.name(), column), id, path, references));
-                    db.bindArray(statement, index, array, List.of(), path);
+                    db.values().bindArray(statement, index, array, List.of(), path);
                 } else if (array.kind() == DbMapping.Kind.REFERENCE_TEXT) {
                     var texts = new ArrayList<Object>(values.size());
                     for (var item : values) {
                         token.throwIfCancellationRequested();
                         texts.add(writeExternalTextReference(mapping, array.target().orElseThrow(), (Reference) item, path));
                     }
-                    db.bindArray(statement, index, array, texts, path);
+                    db.values().bindArray(statement, index, array, texts, path);
                 } else {
-                    db.bindArray(statement, index, array, values, path);
+                    db.values().bindArray(statement, index, array, values, path);
                 }
                 return index + 1;
             }
@@ -3014,7 +2991,7 @@ final class DbTransfer {
                     ids.add(target.id());
                 }
                 var statement = referenceUpdate(patch.column());
-                db.bindArray(statement, 1, array, ids, patch.path());
+                db.values().bindArray(statement, 1, array, ids, patch.path());
                 statement.setLong(2, patch.objectId());
                 if (statement.executeUpdate() != 1) throw new DbException("Could not patch array at " + patch.path());
             }

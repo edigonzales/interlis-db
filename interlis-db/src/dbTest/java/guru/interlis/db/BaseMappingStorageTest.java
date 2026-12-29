@@ -217,24 +217,22 @@ final class BaseMappingStorageTest {
         assertExistingTargetPreserved(POSTGIS.target(work.resolve("occupied.gpkg"), backend), model, ili);
         var cancelledDb = POSTGIS.target(work.resolve("cancelled.gpkg"), backend);
         var sources = SchemaSources.read(List.of(model), ili, List.of(), CancellationToken.none());
-        var plan = SchemaPlan.plan(sources, !postgis, !postgis, 2056, false,
+        var plan = SchemaPlan.plan(sources, cancelledDb.target().profile(), !postgis, 2056, false,
                 java.util.Optional.empty(), new SqlNames(), DbInheritance.Profile.NEW_CLASS, Set.of(), false,
                 DbEnumOptions.DEFAULT, Set.of(Ili2dbLayout.SchemaOption.BASKET_COLUMN, Ili2dbLayout.SchemaOption.TID_COLUMN),
                 false, CancellationToken.none());
         if (postgis) {
-            try (var reserved = Database.openPostgres(cancelledDb.url, "select", cancelledDb.user,
-                    cancelledDb.password, true)) {
+            try (var reserved = cancelledDb.target("select").open(BackendProfile.Access.CREATE, cancelledDb.password)) {
                 var rejected = assertThrows(DbException.class,
-                        () -> SchemaSql.createPostgres(reserved, plan, false, CancellationToken.none()));
+                        () -> PostgisSchema.create(reserved, plan, false, CancellationToken.none()));
                 assertTrue(rejected.getMessage().contains("reserved word"), rejected::getMessage);
             }
-            try (var target = Database.openPostgres(cancelledDb.url, cancelledDb.schema, cancelledDb.user,
-                    cancelledDb.password, true)) {
+            try (var target = cancelledDb.open(BackendProfile.Access.CREATE)) {
                 var checks = new AtomicInteger();
                 int srsChecks = plan.geometryEpsgCodes().size();
                 // Let the SRS catalog checks finish and cancel at the first checkpoint after CREATE SCHEMA.
                 assertThrows(OperationCancelledException.class,
-                        () -> SchemaSql.createPostgres(target, plan, false, () -> checks.incrementAndGet() > srsChecks));
+                        () -> PostgisSchema.create(target, plan, false, () -> checks.incrementAndGet() > srsChecks));
                 assertEquals(cancelledDb.schema, scalar(target.connection(),
                         "select nspname from pg_namespace where nspname='" + cancelledDb.schema + "'"));
             }

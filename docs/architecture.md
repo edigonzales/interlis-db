@@ -18,6 +18,8 @@ Stand `interlis-db 353d769` und `interlis-transfer 71c81e6`. Das CLI-Modul `guru
 
 Etappe B behebt zwei Befunde aus dem [Audit](development/audit-2026-12-28.md). Neue Klassen übernehmen die gespeicherte MultiPoint-Transformation. Für Smart1-Links bestimmt der physische Katalog, ob ein Schlüssel bereits beim Einfügen vorliegen muss. Der [relationale Plan](architecture/relational-plan.md) beschreibt die gemeinsame Abbildung und ihre Grenzen.
 
+Seit Etappe C verantworten die [Backend-Adapter](architecture/database-backends.md) Sitzungen, Sperren, Schlüsselvergabe, SQL-Typen und Wertebindung. GeoPackage und PostGIS sind die produktiven Ziele. Ein eingebettetes DuckDB-Testprofil prüft, dass dieselbe Planung auch mit weniger Fähigkeiten auskommt.
+
 ## Zielbild
 
 **Das Aufrufprofil bestimmt die gewünschte Wirkung. Der relationale Plan beschreibt die gültige Abbildung. Der Datenbankadapter setzt sie auf dem konkreten Ziel um.** Die drei Entscheidungen haben verschiedene Eingaben und eigene Tests.

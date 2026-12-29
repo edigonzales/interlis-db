@@ -68,7 +68,6 @@ import static guru.interlis.db.Ili2dbLayout.TECHNICAL_COLUMNS;
 import static guru.interlis.db.Ili2dbLayout.T_SEQ;
 import static guru.interlis.db.Ili2dbLayout.T_TYPE;
 import static guru.interlis.db.Ili2dbLayout.foldedName;
-import static guru.interlis.db.Ili2dbLayout.reservedTable;
 
 /** The SQL names and storage bindings for a checked transfer plan. */
 final class DbMapping {
@@ -176,9 +175,9 @@ final class DbMapping {
                     positionColumn, dimensions, domainBinding, catalogueReference, textExpansion, wrappedGeometry, strokeTolerance, expandedStructure, jsonValue, array, enumeration, enumText);
         }
 
-        Column withPositionColumn(boolean gpkg) {
-            String position = name + "_" + (gpkg ? SEQ_COLUMN : T_SEQ);
-            checkColumnName(slot, position, false, false, gpkg);
+        Column withPositionColumn(BackendProfile backend) {
+            String position = name + "_" + backend.names().stored(SEQ_COLUMN);
+            checkColumnName(slot, position, false, false, backend);
             return new Column(slot, name, kind, effectiveType, target, referenceTable, epsgCode, srsId, legacyEpsgHeader,
                     Optional.of(position), dimensions, domainBinding, catalogueReference, textExpansion, wrappedGeometry, strokeTolerance, expandedStructure, jsonValue, array, enumeration, enumText);
         }
@@ -830,14 +829,14 @@ final class DbMapping {
         if (selected.add(object.symbol())) pending.addLast(object);
     }
 
-    static DbMapping planNew(String modelName, SourceText source, boolean gpkg, boolean splitGeometries,
+    static DbMapping planNew(String modelName, SourceText source, BackendProfile backend, boolean splitGeometries,
                              int defaultEpsg, CancellationToken token) {
         var plan = DbModelSources.compile(List.of(modelName), List.of(source), "model files", token).plan();
-        return planNew(plan, gpkg, splitGeometries, defaultEpsg, false, Optional.empty(),
+        return planNew(plan, backend, splitGeometries, defaultEpsg, false, Optional.empty(),
                 new SqlNames(), DbInheritance.Profile.NEW_CLASS, Set.of(), false, DbEnumOptions.DEFAULT, Set.of(), false, token);
     }
 
-    static DbMapping planNew(TransferPlan plan, boolean gpkg, boolean splitGeometries,
+    static DbMapping planNew(TransferPlan plan, BackendProfile backend, boolean splitGeometries,
                              int defaultEpsg, boolean multiSrs, Optional<DbCrsPair.Models> srsModels,
                              SqlNames allocator, DbInheritance.Profile profile, Set<AttributeTransformation> transformations,
                              boolean strokeArcs, DbEnumOptions enumOptions, Set<Ili2dbLayout.SchemaOption> schemaOptions,
@@ -861,7 +860,7 @@ final class DbMapping {
             String declaredModel = plan.model(object.model()).orElseThrow().name().declared().last();
             String name = allocator.mappedTable(object.name().declared().toString(), declaredModel, topic,
                     object.name().declared().last());
-            if (reservedTable(name, gpkg)) {
+            if (backend.names().reservedTable(name)) {
                 throw unsupported("type " + object.name().declared() + " maps to technical table " + name);
             }
             return name;
@@ -886,7 +885,7 @@ final class DbMapping {
             boolean geometrySeen = false;
             var roles = linkRoles.getOrDefault(object.symbol(), List.of());
             for (var role : roles) {
-                columns.addAll(planReferences(allocator, names, inheritance, name, discriminator, gpkg,
+                columns.addAll(planReferences(allocator, names, inheritance, name, discriminator, backend,
                         role.columns(), role.slot().role().ordered(), schemaOptions));
             }
             for (var contributor : relation.contributors()) {
@@ -897,7 +896,7 @@ final class DbMapping {
                             : Optional.<DbCatalogueReference>empty();
                     if (catalogue.isPresent()) {
                         var binding = catalogueColumn(plan, contributor, attribute, catalogue.orElseThrow());
-                        columns.addAll(planReferences(allocator, names, inheritance, name, discriminator, gpkg,
+                        columns.addAll(planReferences(allocator, names, inheritance, name, discriminator, backend,
                                 binding, false, schemaOptions));
                         continue;
                     }
@@ -905,7 +904,7 @@ final class DbMapping {
                     if (text.isPresent()) {
                         var column = textColumn(attribute, allocator.column(name, attributeName), text.orElseThrow());
                         for (String field : column.physicalNames()) {
-                            checkColumnName(attribute, field, object.kind() == SymbolKind.STRUCTURE, discriminator, gpkg);
+                            checkColumnName(attribute, field, object.kind() == SymbolKind.STRUCTURE, discriminator, backend);
                         }
                         columns.add(column);
                         continue;
@@ -915,7 +914,7 @@ final class DbMapping {
                                 field -> DbExpandedStructure.planned(plan, field), (path, kind, target) -> {
                             enumOptions.checkExpandedField(kind, path);
                             String field = allocator.expandedColumn(name, path);
-                            checkColumnName(attribute, field, object.kind() == SymbolKind.STRUCTURE, discriminator, gpkg);
+                            checkColumnName(attribute, field, object.kind() == SymbolKind.STRUCTURE, discriminator, backend);
                             return field;
                         });
                         columns.add(expandedColumn(plan, attribute, binding));
@@ -924,15 +923,15 @@ final class DbMapping {
                     if (transformations.contains(AttributeTransformation.JSON_STRUCTURE)
                             && "JSON".equals(metaText(attribute.attribute(), "ili2db.mapping"))) {
                         String field = allocator.column(name, attributeName);
-                        checkColumnName(attribute, field, object.kind() == SymbolKind.STRUCTURE, discriminator, gpkg);
+                        checkColumnName(attribute, field, object.kind() == SymbolKind.STRUCTURE, discriminator, backend);
                         columns.add(jsonColumn(plan, attribute, field, DbJsonValue.describe(plan, attribute)));
                         continue;
                     }
                     if (transformations.contains(AttributeTransformation.ARRAY)
                             && "ARRAY".equals(metaText(attribute.attribute(), "ili2db.mapping"))) {
                         String field = allocator.column(name, attributeName);
-                        checkColumnName(attribute, field, object.kind() == SymbolKind.STRUCTURE, discriminator, gpkg);
-                        var array = DbArray.describe(plan, inheritance, object, attribute, gpkg, schemaOptions);
+                        checkColumnName(attribute, field, object.kind() == SymbolKind.STRUCTURE, discriminator, backend);
+                        var array = DbArray.describe(plan, inheritance, object, attribute, backend, schemaOptions);
                         if (enumOptions.numeric() && array.type() instanceof AlignmentType) {
                             throw unsupported("numeric enumeration options for alignment array at " + attribute.name().declared());
                         }
@@ -950,13 +949,13 @@ final class DbMapping {
                         String helper = allocator.secondaryTable(plan.model(object.model()).orElseThrow().name().declared().last(),
                                 object.topic().flatMap(plan::topic).map(topic -> topic.name().declared().last()).orElse(null),
                                 object.name().declared().last(), attributeName);
-                        if (reservedTable(helper, gpkg)) {
+                        if (backend.names().reservedTable(helper)) {
                             throw unsupported("direct collection " + attribute.name().declared() + " maps to technical table " + helper);
                         }
                         var element = collection.element();
                         List<Column> values;
                         if (element.kind() == Kind.REFERENCE) {
-                            values = planReferences(allocator, names, inheritance, helper, false, gpkg,
+                            values = planReferences(allocator, names, inheritance, helper, false, backend,
                                     element, false, schemaOptions);
                             if (values.stream().anyMatch(value -> value.targetRelation().equals(object.symbol()))) {
                                 throw unsupported("multiple reference elements target their own physical owner table at "
@@ -969,15 +968,15 @@ final class DbMapping {
                             if (enumOptions.itfCodes() && element.kind() == Kind.ENUMERATION) element = element.withItfCodes();
                             if (enumOptions.textColumns() && (element.kind() == Kind.ENUMERATION || element.kind() == Kind.BOOLEAN)) {
                                 var label = DbEnumText.describe(plan, element, enumOptions.beautify());
-                                checkColumnName(attribute, label.column(), true, false, gpkg);
+                                checkColumnName(attribute, label.column(), true, false, backend);
                                 allocator.reserveColumn(helper, label.column());
                                 element = element.withEnumText(label);
                             }
                             values = List.of(element);
                         }
                         String ownerColumn = allocator.reverseColumn(helper, name, attributeName);
-                        for (var value : values) checkColumnName(attribute, value.name(), true, false, gpkg);
-                        checkColumnName(attribute, ownerColumn, true, false, gpkg);
+                        for (var value : values) checkColumnName(attribute, value.name(), true, false, backend);
+                        checkColumnName(attribute, ownerColumn, true, false, backend);
                         directCollections.add(new DirectCollection(helper, ownerColumn, values, collection.kind()));
                         continue;
                     }
@@ -990,7 +989,7 @@ final class DbMapping {
                             String childName = names.get(root);
                             if (childName == null) throw unsupported("structure storage at " + attribute.name().declared());
                             String ownerColumn = allocator.reverseColumn(childName, name, attributeName);
-                            checkColumnName(attribute, ownerColumn, true, discriminated.contains(root), gpkg);
+                            checkColumnName(attribute, ownerColumn, true, discriminated.contains(root), backend);
                             compositions.add(new CompositionColumn(edge, root, ownerColumn));
                         }
                         continue;
@@ -1001,7 +1000,7 @@ final class DbMapping {
                                     geometryComponents.contains(attribute.symbol()), !sqlNotNull);
                     for (var binding : bindings) {
                         if (binding.kind() == Kind.REFERENCE) {
-                            var references = planReferences(allocator, names, inheritance, name, discriminator, gpkg,
+                            var references = planReferences(allocator, names, inheritance, name, discriminator, backend,
                                     binding, false, schemaOptions);
                             columns.addAll(references);
                             // ili2db allocates a second ATTRNAME entry to name the constraint.
@@ -1016,17 +1015,17 @@ final class DbMapping {
                         String owner = split ? allocator.secondaryTable(plan.model(object.model()).orElseThrow().name().declared().last(),
                                 object.topic().flatMap(plan::topic).map(topic -> topic.name().declared().last()).orElse(null),
                                 object.name().declared().last(), storageName) : name;
-                        if (split && reservedTable(owner, gpkg)) {
+                        if (split && backend.names().reservedTable(owner)) {
                             throw unsupported("geometry " + attribute.name().declared() + " maps to technical table " + owner);
                         }
                         String column = allocator.column(owner, storageName);
-                        checkColumnName(attribute, column, object.kind() == SymbolKind.STRUCTURE, !split && discriminator, gpkg);
+                        checkColumnName(attribute, column, object.kind() == SymbolKind.STRUCTURE, !split && discriminator, backend);
                         var named = binding.withName(column).withStrokeArcs(plan, strokeArcs);
                         enumOptions.checkAlignment(plan, named);
                         if (enumOptions.itfCodes() && named.kind() == Kind.ENUMERATION) named = named.withItfCodes();
                         if (enumOptions.textColumns() && (named.kind() == Kind.ENUMERATION || named.kind() == Kind.BOOLEAN)) {
                             var textLabel = DbEnumText.describe(plan, named, enumOptions.beautify());
-                            checkColumnName(attribute, textLabel.column(), object.kind() == SymbolKind.STRUCTURE, discriminator, gpkg);
+                            checkColumnName(attribute, textLabel.column(), object.kind() == SymbolKind.STRUCTURE, discriminator, backend);
                             allocator.reserveColumn(owner, textLabel.column());
                             named = named.withEnumText(textLabel);
                         }
@@ -1037,7 +1036,7 @@ final class DbMapping {
                 }
                 for (var association : associationsForOwner(associations, contributor.symbol())) {
                     if (association.linkTable()) continue;
-                    columns.addAll(planReferences(allocator, names, inheritance, name, discriminator, gpkg,
+                    columns.addAll(planReferences(allocator, names, inheritance, name, discriminator, backend,
                             association.targetRole().columns(), association.ordered(), schemaOptions));
                 }
             }
@@ -1052,13 +1051,13 @@ final class DbMapping {
     }
 
     private static List<Column> planReferences(SqlNames allocator, Map<SymbolRef, String> names, DbInheritance inheritance,
-                                                String owner, boolean discriminator, boolean gpkg, Column reference,
+                                                String owner, boolean discriminator, BackendProfile backend, Column reference,
                                                 boolean ordered, Set<Ili2dbLayout.SchemaOption> options) {
-        return planReferences(allocator, names, inheritance, owner, discriminator, gpkg, List.of(reference), ordered, options);
+        return planReferences(allocator, names, inheritance, owner, discriminator, backend, List.of(reference), ordered, options);
     }
 
     private static List<Column> planReferences(SqlNames allocator, Map<SymbolRef, String> names, DbInheritance inheritance,
-                                               String owner, boolean discriminator, boolean gpkg, List<Column> references,
+                                               String owner, boolean discriminator, BackendProfile backend, List<Column> references,
                                                boolean ordered, Set<Ili2dbLayout.SchemaOption> options) {
         var alternatives = referenceAlternatives(inheritance, references, ordered, options);
         var result = new ArrayList<Column>();
@@ -1066,9 +1065,9 @@ final class DbMapping {
             String field = reference.slot().name().declared().last();
             String name = alternatives.size() > 1 ? allocator.polymorphicColumn(owner, field, names.get(reference.targetRelation()))
                     : reference.slot() instanceof RoleSlot ? allocator.roleColumn(owner, field) : allocator.column(owner, field);
-            checkColumnName(reference.slot(), name, false, discriminator, gpkg);
+            checkColumnName(reference.slot(), name, false, discriminator, backend);
             var column = reference.withName(name);
-            result.add(ordered ? column.withPositionColumn(gpkg) : column);
+            result.add(ordered ? column.withPositionColumn(backend) : column);
         }
         return result;
     }
@@ -1102,14 +1101,14 @@ final class DbMapping {
     }
 
     private static void checkColumnName(TransferSlot slot, String column, boolean structure, boolean discriminator,
-                                        boolean gpkg) {
+                                        BackendProfile backend) {
         if (TECHNICAL_COLUMNS.contains(column) || (structure && T_SEQ.equals(column))
                 || (discriminator && T_TYPE.equals(column))) {
             String kind = slot instanceof RoleSlot ? "role " : "attribute ";
             throw unsupported(kind + slot.name().declared() + " maps to technical column " + column);
         }
-        if (!gpkg && column.length() > 63) {
-            throw unsupported("SQL name " + column + " exceeds the PostgreSQL limit at " + slot.name().declared());
+        if (column.length() > backend.names().maxLength()) {
+            throw unsupported("SQL name " + column + " exceeds the " + backend.names().limitDescription() + " at " + slot.name().declared());
         }
     }
 

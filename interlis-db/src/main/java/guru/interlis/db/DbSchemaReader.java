@@ -269,7 +269,7 @@ final class DbSchemaReader {
                         var stored = attrNames.take(path, parent.name(), null);
                         useColumn(db, parent, stored, path);
                         if (stored.target() != null) throw new DbException("Unexpected ATTRNAME.target for " + path);
-                        String expected = db.gpkg() ? "text" : "jsonb";
+                        String expected = db.catalog().jsonType();
                         if (!expected.equals(parent.columns().get(key(db, stored.name())))) {
                             throw new DbException("Expected " + expected + " for JSON column " + parent.name() + "." + stored.name());
                         }
@@ -278,7 +278,7 @@ final class DbSchemaReader {
                         continue;
                     }
                     if (transformation == Ili2dbLayout.AttributeTransformation.ARRAY) {
-                        var binding = DbArray.describe(plan, layout, object, attr, db.gpkg(), settings.schemaOptions());
+                        var binding = DbArray.describe(plan, layout, object, attr, db.profile(), settings.schemaOptions());
                         if (settings.enumOptions().numeric() && binding.type() instanceof AlignmentType) {
                             throw unsupported("numeric enumeration options for alignment array at " + path);
                         }
@@ -297,7 +297,7 @@ final class DbSchemaReader {
                         } else if (stored.target() != null) {
                             throw new DbException("Unexpected ATTRNAME.target for " + path);
                         }
-                        String expected = db.gpkg() ? "text" : "_" + binding.pgElementType();
+                        String expected = db.catalog().arrayType(binding);
                         if (!expected.equals(parent.columns().get(key(db, stored.name())))) {
                             throw new DbException("Expected " + expected + " for array column " + parent.name() + "." + stored.name());
                         }
@@ -312,7 +312,7 @@ final class DbSchemaReader {
                         String table = classNames.remove(secondaryKey);
                         String transformed = transformations.secondary().remove(DbMapping.directCollectionTransformation(attr, object));
                         if (table == null || transformed == null || !key(db, table).equals(key(db, transformed))
-                                || !usedNames.add(key(db, table)) || Ili2dbLayout.reservedTable(foldedName(table), db.gpkg())) {
+                                || !usedNames.add(key(db, table)) || db.profile().names().reservedTable(foldedName(table))) {
                             throw new DbException("Inconsistent direct collection CLASSNAME/TRAFO mapping for " + path);
                         }
                         directCollections.add(bindDirectCollection(db, plan, directCollection.orElseThrow(), attrNames,
@@ -363,7 +363,7 @@ final class DbSchemaReader {
                             var secondaryTransformation = transformations.secondary()
                                     .remove(Ili2dbLayout.secondaryTransformation(path, owner, column.epsgCode()));
                             if (secondaryTransformation == null || !key(db, table).equals(key(db, secondaryTransformation))
-                                    || !usedNames.add(key(db, table)) || Ili2dbLayout.reservedTable(foldedName(table), db.gpkg())) {
+                                    || !usedNames.add(key(db, table)) || db.profile().names().reservedTable(foldedName(table))) {
                                 throw new DbException("Inconsistent secondary geometry CLASSNAME/TRAFO/ATTRNAME mapping for " + path);
                             }
                             secondary.add(bindSecondaryGeometry(db, column, mapping, parent.name(), table, path, settings));
@@ -379,8 +379,8 @@ final class DbSchemaReader {
                 }
             }
             if (settings.splitGeometries()) DbMapping.requireSingleGeometry(object, columns);
-            db.checkGeometryTable(parent.name(), columns.stream().filter(column -> column.kind().geometry()).toList());
-            for (var geometry : secondary) db.checkGeometryTable(geometry.table(), List.of(geometry.column()));
+            db.geometry().checkTable(parent.name(), db.rowIdColumn(), columns.stream().filter(column -> column.kind().geometry()).toList());
+            for (var geometry : secondary) db.geometry().checkTable(geometry.table(), db.rowIdColumn(), List.of(geometry.column()));
             tables.add(new Table(object, parent.name(), relation.base(), columns, relation.discriminator(),
                     relation.oidDomain(), settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN), secondary,
                     directCollections));
@@ -429,6 +429,7 @@ final class DbSchemaReader {
         }
         if (!attrNames.isEmpty()) throw new DbException("Extra ATTRNAME mappings for " + modelName);
         mapping.checkEnumLookupIds(settings.enumOptions());
+        db.profile().validate(db.access(), mapping, false);
         return mapping;
     }
 

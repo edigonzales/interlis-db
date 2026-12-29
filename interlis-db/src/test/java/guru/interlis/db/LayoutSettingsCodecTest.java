@@ -41,8 +41,9 @@ final class LayoutSettingsCodecTest {
     }
 
     private static void assertRoundTrip(Settings settings, boolean gpkg) {
-        var encoded = LayoutSettingsCodec.encode(settings, gpkg);
-        assertEquals(settings, LayoutSettingsCodec.decode(encoded, gpkg, List.of("Original")));
+        var format = gpkg ? GeoPackageBackend.FORMAT : PostgisBackend.FORMAT;
+        var encoded = LayoutSettingsCodec.encode(settings, format);
+        assertEquals(settings, LayoutSettingsCodec.decode(encoded, format, List.of("Original")));
     }
 
     @Test
@@ -55,7 +56,7 @@ final class LayoutSettingsCodecTest {
                 "ch.ehi.ili2db.createForeignKey", "yes",
                 "ch.ehi.ili2db.defaultSrsAuthority", "EPSG",
                 "ch.ehi.ili2db.maxSqlNameLength", "60",
-                "ch.ehi.ili2db.geomAttrPerTable", "oneGeomAttrPerTable"), true, List.of("Example"));
+                "ch.ehi.ili2db.geomAttrPerTable", "oneGeomAttrPerTable"), GeoPackageBackend.FORMAT, List.of("Example"));
         assertEquals(Set.of(SchemaOption.TID_COLUMN, SchemaOption.BASKET_COLUMN, SchemaOption.FOREIGN_KEY),
                 settings.schemaOptions());
         assertEquals(DbInheritance.Profile.NEW_CLASS, settings.inheritance());
@@ -70,10 +71,10 @@ final class LayoutSettingsCodecTest {
         var values = new HashMap<String, String>();
         values.put("ch.ehi.ili2db.defaultSrsAuthority", "EPSG");
         values.put("ch.ehi.ili2db.sender", "ili2gpkg-5.5.1");
-        assertFalse(LayoutSettingsCodec.decode(values, true, List.of()).referenceEpsgHeader());
+        assertFalse(LayoutSettingsCodec.decode(values, GeoPackageBackend.FORMAT, List.of()).referenceEpsgHeader());
         values.put("ch.ehi.ili2db.sender", "ili2gpkg-5.5.2");
-        assertTrue(LayoutSettingsCodec.decode(values, true, List.of()).referenceEpsgHeader());
+        assertTrue(LayoutSettingsCodec.decode(values, GeoPackageBackend.FORMAT, List.of()).referenceEpsgHeader());
         values.put("ch.ehi.ili2db.multiPointTrafo", "invalid");
-        assertThrows(DbException.class, () -> LayoutSettingsCodec.decode(values, true, List.of()));
+        assertThrows(DbException.class, () -> LayoutSettingsCodec.decode(values, GeoPackageBackend.FORMAT, List.of()));
     }
 }

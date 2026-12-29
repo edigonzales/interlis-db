@@ -4,7 +4,6 @@ import guru.interlis.db.DbTestSupport.Target;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.nio.file.Path;
-import java.util.UUID;
 
 import static guru.interlis.db.DbTestSupport.postgisContainer;
 
@@ -14,13 +13,11 @@ final class PostgisTestServer implements AutoCloseable {
     private PostgreSQLContainer postgres;
 
     Target target(Path file, Backend backend) {
-        return backend == Backend.POSTGIS ? target(file) : new Target(file, null, "geo_package");
+        return BackendTestFactory.isolated(file, backend, this);
     }
 
     Target target(Path file) {
-        String schema = "db_test_" + UUID.randomUUID().toString().replace("-", "");
-        // Drop schemas with the container so other tests can safely read the shared PostGIS catalog.
-        return new Target(file, container(), schema);
+        return target(file, Backend.POSTGIS);
     }
 
     synchronized PostgreSQLContainer container() {
@@ -45,5 +42,4 @@ final class PostgisTestServer implements AutoCloseable {
     public synchronized void close() {
         if (postgres != null) postgres.close();
     }
-
 }

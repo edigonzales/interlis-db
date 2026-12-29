@@ -57,11 +57,11 @@ final class DbStoredClasses {
         return subtypes;
     }
 
-    Entry physicalType(String table, boolean gpkg) {
+    Entry physicalType(String table, IdentifierRules names) {
         Entry result = null;
         for (var entry : byPath.values()) {
             if (!Ili2dbLayout.NEW_CLASS.equals(entry.strategy()) && !"newAndSubClass".equals(entry.strategy())) continue;
-            if (!(gpkg ? table.equalsIgnoreCase(entry.name()) : table.equals(entry.name()))) continue;
+            if (!names.key(table).equals(names.key(entry.name()))) continue;
             if (result != null) throw new DbException("Ambiguous stored class table " + table);
             result = entry;
         }

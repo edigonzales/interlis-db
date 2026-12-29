@@ -14,7 +14,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -37,20 +36,16 @@ final class DbDatasetWrite {
     private DbDatasetWrite() { }
 
     static void lock(Database db, DbMapping mapping) throws SQLException {
-        if (db.gpkg()) return; // BEGIN IMMEDIATE already excludes other writers.
-        var tables = new TreeSet<String>();
+        db.lock(() -> lockTargets(db, mapping));
+    }
+
+    private static Set<String> lockTargets(Database db, DbMapping mapping) throws SQLException {
+        var tables = new HashSet<String>();
         tables.add(db.technicalTable(DATASET));
         tables.add(db.technicalTable(BASKET));
         for (var table : mapping.storageTables()) tables.add(db.table(table));
         for (var reference : incomingReferences(db, mapping)) tables.add(db.table(reference.source()));
-        try (var statement = db.connection().createStatement()) {
-            statement.execute("LOCK TABLE " + String.join(", ", tables) + " IN SHARE ROW EXCLUSIVE MODE NOWAIT");
-        } catch (SQLException failure) {
-            if ("55P03".equals(failure.getSQLState())) {
-                throw new DbException("Another writer is using the dataset tables", failure);
-            }
-            throw failure;
-        }
+        return tables;
     }
 
     static OptionalLong findBasket(Database db, DbMapping mapping, long dataset, TopicDescriptor topic,
@@ -75,7 +70,7 @@ final class DbDatasetWrite {
             }
         }
         String missing = "SELECT 1 FROM " + baskets + " WHERE dataset = ? AND topic = ? AND ("
-                + T_ILI_TID + " IS NULL OR " + T_ILI_TID + " = '') LIMIT 1";
+                + T_ILI_TID + " IS NULL OR " + T_ILI_TID + " = '')" + db.sql().limitOne();
         try (var statement = db.connection().prepareStatement(missing)) {
             statement.setLong(1, dataset);
             statement.setString(2, topicName);
@@ -158,9 +153,9 @@ final class DbDatasetWrite {
                     SELECT b.t_ili_tid FROM %1$s obj
                     JOIN %2$s owner ON owner.%3$s = obj.t_basket
                     JOIN %2$s b ON b.dataset = owner.dataset AND b.t_ili_tid = %4$s
-                    WHERE owner.dataset = ? AND b.t_ili_tid <> '' LIMIT 1
+                    WHERE owner.dataset = ? AND b.t_ili_tid <> ''
                     """.formatted(db.table(table.name()), db.technicalTable(BASKET), db.rowId(),
-                    DbTransfer.tidExpression(table, "obj"));
+                    DbTransfer.tidExpression(table, "obj")) + db.sql().limitOne();
             try (var statement = db.connection().prepareStatement(sql)) {
                 statement.setLong(1, dataset);
                 try (var rows = statement.executeQuery()) {
@@ -173,8 +168,8 @@ final class DbDatasetWrite {
     static void checkStableObjectBasket(Database db, Table table, long dataset, long basket, String tid) throws SQLException {
         String sql = """
                 SELECT 1 FROM %1$s obj JOIN %2$s b ON b.%3$s = obj.t_basket
-                WHERE b.dataset = ? AND b.%3$s <> ? AND %4$s = ? LIMIT 1
-                """.formatted(db.table(table.name()), db.technicalTable(BASKET), db.rowId(), DbTransfer.tidExpression(table, "obj"));
+                WHERE b.dataset = ? AND b.%3$s <> ? AND %4$s = ?
+                """.formatted(db.table(table.name()), db.technicalTable(BASKET), db.rowId(), DbTransfer.tidExpression(table, "obj")) + db.sql().limitOne();
         try (var statement = db.connection().prepareStatement(sql)) {
             statement.setLong(1, dataset);
             statement.setLong(2, basket);
@@ -257,8 +252,8 @@ final class DbDatasetWrite {
         // Bound parameter counts on both databases when many objects disappear from a basket.
         final int batchSize = 256;
         String field = "src." + Database.quote(column);
-        String relation = db.table(table) + " src" + (array ? db.referenceArrayJoin(field) : "");
-        String value = array ? db.referenceArrayElement() : field;
+        String relation = db.table(table) + " src" + (array ? db.sql().referenceArrayJoin(field) : "");
+        String value = array ? db.sql().referenceArrayElement() : field;
         for (int offset = 0; offset < targetIds.size(); offset += batchSize) {
             token.throwIfCancellationRequested();
             int batch = Math.min(batchSize, targetIds.size() - offset);
@@ -307,8 +302,8 @@ final class DbDatasetWrite {
     private static List<IncomingReference> incomingReferences(Database db, DbMapping mapping) throws SQLException {
         var tables = mapping.storageTables().stream().map(table -> catalogName(db, table)).collect(Collectors.toSet());
         var references = new ArrayList<IncomingReference>();
-        String owner = db.gpkg() ? "lower(attr.colowner) = lower(prop.tablename)" : "attr.colowner = prop.tablename";
-        String columnName = db.gpkg() ? "lower(attr.sqlname) = lower(prop.columnname)" : "attr.sqlname = prop.columnname";
+        String owner = db.profile().names().comparison("attr.colowner") + " = " + db.profile().names().comparison("prop.tablename");
+        String columnName = db.profile().names().comparison("attr.sqlname") + " = " + db.profile().names().comparison("prop.columnname");
         String sql = """
                 SELECT prop.tablename, prop.columnname, prop.setting,
                   EXISTS (SELECT 1 FROM %s attr JOIN %s trafo ON trafo.iliname = attr.iliname
@@ -335,7 +330,7 @@ final class DbDatasetWrite {
     }
 
     private static String catalogName(Database db, String name) {
-        return db.gpkg() ? name.toLowerCase(Locale.ROOT) : name;
+        return db.profile().names().key(name);
     }
 
     static Optional<Long> findDataset(Database db, String dataset) throws SQLException {
@@ -419,7 +414,7 @@ final class DbDatasetWrite {
             String filter = basketed ? "(item.t_basket " + basketPredicate + " OR obj.t_basket " + basketPredicate
                     + ") AND (obj.t_basket IS NULL OR obj.t_basket <> item.t_basket)"
                     : "obj." + db.rowId() + " IS NULL";
-            String sql = "SELECT 1 FROM " + directCollectionOwnerJoin(db, owner, collection) + " WHERE " + filter + " LIMIT 1";
+            String sql = "SELECT 1 FROM " + directCollectionOwnerJoin(db, owner, collection) + " WHERE " + filter + db.sql().limitOne();
             try (var statement = db.connection().prepareStatement(sql)) {
                 if (basketed) {
                     statement.setLong(1, selectionId);
@@ -468,8 +463,7 @@ final class DbDatasetWrite {
                     SELECT obj.%1$s FROM %2$s
                     WHERE (obj.t_basket %3$s AND %4$s)
                        OR (geom.t_basket %3$s AND geom.t_basket <> obj.t_basket)
-                    LIMIT 1
-                    """.formatted(db.rowId(), from, basketPredicate, problem);
+                    """.formatted(db.rowId(), from, basketPredicate, problem) + db.sql().limitOne();
             try (var statement = db.connection().prepareStatement(sql)) {
                 statement.setLong(1, selectionId);
                 statement.setLong(2, selectionId);
@@ -515,14 +509,13 @@ final class DbDatasetWrite {
         String surviving = mapped ? " AND NOT EXISTS (SELECT 1 FROM " + baskets
                 + " own WHERE own." + db.rowId() + " = src.t_basket AND own.dataset = ?)" : "";
         String field = "src." + Database.quote(column);
-        String relation = db.table(source) + " src" + (array ? db.referenceArrayJoin(field) : "");
-        String value = array ? db.referenceArrayElement() : field;
+        String relation = db.table(source) + " src" + (array ? db.sql().referenceArrayJoin(field) : "");
+        String value = array ? db.sql().referenceArrayElement() : field;
         String sql = """
                 SELECT ref.%1$s FROM %2$s JOIN %3$s ref ON ref.%1$s = %4$s
                 JOIN %5$s dst ON dst.%1$s = ref.t_basket
                 WHERE dst.dataset = ?%6$s
-                LIMIT 1
-                """.formatted(db.rowId(), relation, db.table(target), value, baskets, surviving);
+                """.formatted(db.rowId(), relation, db.table(target), value, baskets, surviving) + db.sql().limitOne();
         try (var statement = db.connection().prepareStatement(sql)) {
             statement.setLong(1, dataset);
             if (mapped) statement.setLong(2, dataset);

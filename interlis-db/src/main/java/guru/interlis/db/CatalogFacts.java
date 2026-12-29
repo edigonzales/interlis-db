@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import static guru.interlis.db.Ili2dbLayout.ATTRNAME;
 import static guru.interlis.db.Ili2dbLayout.BASKET;
@@ -50,7 +49,7 @@ final class CatalogFacts {
     static Map<Column, Forward> referenceWrites(Database db, List<Table> tables, Map<SymbolRef, CatalogTable> catalog,
                                                 CancellationToken token) throws SQLException {
         var writes = new IdentityHashMap<Column, Forward>();
-        var checks = db.gpkg() ? Map.<String, Set<String>>of() : mandatoryCheckColumns(db, tables);
+        var checks = db.catalog().mandatoryCheckColumns(db, tables);
         for (var table : tables) {
             token.throwIfCancellationRequested();
             var physical = catalog.get(table.object().symbol());
@@ -66,83 +65,11 @@ final class CatalogFacts {
                     writes.put(column, Forward.REJECT);
                     continue;
                 }
-                if (immediate == null) immediate = immediateForeignKeys(db, table.name());
+                if (immediate == null) immediate = db.catalog().immediateForeignKeys(db, table.name());
                 writes.put(column, immediate.contains(name) ? Forward.EXISTING_KEY : Forward.RESERVE_KEY);
             }
         }
         return writes;
-    }
-
-    private static Set<String> immediateForeignKeys(Database db, String table) throws SQLException {
-        var immediate = new HashSet<String>();
-        if (db.gpkg()) {
-            // SQLite's JDBC driver reports a fixed deferrability. Match the actual table constraint
-            // for this source column. Unrecognised declarations are treated as immediate.
-            String sql = """
-                    SELECT fk."from", s.sql, count(*) OVER (PARTITION BY lower(fk."from")),
-                           count(*) OVER (PARTITION BY fk.id)
-                    FROM sqlite_schema s, pragma_foreign_key_list(s.name) fk
-                    WHERE s.type='table' AND s.name=? COLLATE NOCASE
-                    """;
-            try (var statement = db.connection().prepareStatement(sql)) {
-                statement.setString(1, table);
-                try (var rows = statement.executeQuery()) {
-                    while (rows.next()) {
-                        String column = rows.getString(1);
-                        // Only reserve keys for unambiguous, single-column constraints.
-                        if (rows.getInt(3) != 1 || rows.getInt(4) != 1 || !deferredKey(rows.getString(2), column)) {
-                            immediate.add(key(db, column));
-                        }
-                    }
-                }
-            }
-        } else {
-            var metadata = db.connection().getMetaData();
-            try (var rows = metadata.getImportedKeys(db.connection().getCatalog(), db.schema(), table)) {
-                while (rows.next()) {
-                    if (rows.getShort("DEFERRABILITY") != DatabaseMetaData.importedKeyInitiallyDeferred) {
-                        immediate.add(rows.getString("FKCOLUMN_NAME"));
-                    }
-                }
-            }
-        }
-        return immediate;
-    }
-
-    private static boolean deferredKey(String ddl, String column) {
-        String identifier = "(?:" + Pattern.quote(Database.quote(column)) + "|" + Pattern.quote(column) + ")";
-        String name = "(?:\"(?:\"\"|[^\"])+\"|\\w+)";
-        String constraint = "(?:CONSTRAINT\\s+" + name + "\\s+)?";
-        String tableKey = constraint + "FOREIGN\\s+KEY\\s*\\(\\s*" + identifier + "\\s*\\)\\s+";
-        String inlineKey = identifier + "\\s+INTEGER(?:\\s+NOT\\s+NULL)?\\s+" + constraint;
-        String references = "REFERENCES\\s+" + name + "(?:\\s*\\([^)]*\\))?\\s+DEFERRABLE\\s+INITIALLY\\s+DEFERRED\\b";
-        return Pattern.compile("(?i)[(,]\\s*(?:" + tableKey + "|" + inlineKey + ")" + references).matcher(ddl).find();
-    }
-
-    private static Map<String, Set<String>> mandatoryCheckColumns(Database db, List<Table> tables) throws SQLException {
-        var names = tables.stream().filter(table -> table.columns().stream().anyMatch(c -> c.kind() == Kind.REFERENCE))
-                .map(Table::name).toList();
-        if (names.isEmpty()) return Map.of();
-        String sql = """
-                SELECT t.relname, a.attname
-                FROM pg_catalog.pg_constraint c
-                JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
-                JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
-                JOIN pg_catalog.pg_attribute a ON a.attrelid=t.oid AND c.conkey=ARRAY[a.attnum]
-                WHERE n.nspname=? AND t.relname = ANY (?) AND c.contype='c'
-                  AND pg_catalog.pg_get_expr(c.conbin,c.conrelid) = '(' || pg_catalog.quote_ident(a.attname) || ' IS NOT NULL)'
-                """;
-        var result = new HashMap<String, Set<String>>();
-        try (var statement = db.connection().prepareStatement(sql)) {
-            statement.setString(1, db.schema());
-            statement.setArray(2, db.connection().createArrayOf("text", names.toArray()));
-            try (var rows = statement.executeQuery()) {
-                while (rows.next()) {
-                    result.computeIfAbsent(rows.getString(1), ignored -> new HashSet<>()).add(rows.getString(2));
-                }
-            }
-        }
-        return result;
     }
 
     static Map<SymbolRef, CatalogTable> readCatalog(Database db, TransferPlan plan,
@@ -210,7 +137,7 @@ final class CatalogFacts {
     private static void requireIdentityColumn(Database db, String table, Map<String, String> physical, String domain)
             throws SQLException {
         if (Ili2dbLayout.UUID_OID.equals(domain)) {
-            if (!(db.gpkg() ? "text" : "uuid").equals(physical.get(T_ILI_TID))) {
+            if (!db.catalog().uuidType().equals(physical.get(T_ILI_TID))) {
                 throw new DbException("Expected UUID identity column " + table + "." + T_ILI_TID);
             }
         } else {
@@ -261,18 +188,16 @@ final class CatalogFacts {
         }
 
         // Read mappings for the physical table even when their model lies outside the transfer scope.
-        String owner = db.gpkg() ? "lower(colowner)" : "colowner";
-        String tableName = db.gpkg() ? "lower(tablename)" : "tablename";
+        String owner = db.profile().names().comparison("colowner");
+        String tableName = db.profile().names().comparison("tablename");
         String sql = "SELECT sqlname FROM " + db.technicalTable(ATTRNAME) + " WHERE " + owner + " = ?"
                 + " UNION ALL SELECT columnname FROM " + db.technicalTable(Ili2dbLayout.COLUMN_PROP)
                 + " WHERE " + tableName + " = ?";
-        if (db.gpkg()) {
-            sql += " UNION ALL SELECT column_name FROM main.gpkg_geometry_columns WHERE lower(table_name) = ?";
-        }
+        sql += db.catalog().registeredColumns();
         try (var stmt = db.connection().prepareStatement(sql)) {
             stmt.setString(1, key(db, table));
             stmt.setString(2, key(db, table));
-            if (db.gpkg()) stmt.setString(3, key(db, table));
+            if (!db.catalog().registeredColumns().isEmpty()) stmt.setString(3, key(db, table));
             try (var rows = stmt.executeQuery()) {
                 while (rows.next()) {
                     String column = rows.getString(1);
@@ -287,8 +212,9 @@ final class CatalogFacts {
     }
 
     static Column bindGeometry(Database db, String table, Column column, Settings settings) throws SQLException {
-        var stored = db.geometryStorage(table, column, settings.referenceEpsgHeader());
-        String names = db.gpkg() ? "lower(tablename) = ? AND lower(columnname) = ?" : "tablename = ? AND columnname = ?";
+        var stored = db.geometry().bindColumn(table, column, settings.referenceEpsgHeader());
+        String names = db.profile().names().comparison("tablename") + " = ? AND "
+                + db.profile().names().comparison("columnname") + " = ?";
         String sql = "SELECT tag, setting FROM " + db.technicalTable(Ili2dbLayout.COLUMN_PROP)
                 + " WHERE " + names + " AND subtype IS NULL AND tag IN (?, ?)";
         var seen = new HashSet<String>();
@@ -319,7 +245,7 @@ final class CatalogFacts {
         String name = table + "." + column.name();
         String actual = physical.get(key(db, column.name()));
         if (actual == null) throw new DbException("Missing physical column " + name);
-        String expected = db.gpkg() ? column.geometryType() : "geometry";
+        String expected = db.catalog().geometryType(column);
         if (!expected.equalsIgnoreCase(actual)) {
             throw new DbException("Unsupported SQL type for " + name + " (" + actual + "), expected " + expected);
         }
@@ -327,7 +253,8 @@ final class CatalogFacts {
 
     static void requireForeignKey(Database db, String owner, String column, String target, String path)
             throws SQLException {
-        String fields = db.gpkg() ? "lower(tablename) = ? AND lower(columnname) = ?" : "tablename = ? AND columnname = ?";
+        String fields = db.profile().names().comparison("tablename") + " = ? AND "
+                + db.profile().names().comparison("columnname") + " = ?";
         String sql = "SELECT setting FROM " + db.technicalTable(Ili2dbLayout.COLUMN_PROP) + " WHERE "
                 + fields + " AND subtype IS NULL AND tag = ?";
         try (var statement = db.connection().prepareStatement(sql)) {
@@ -343,7 +270,7 @@ final class CatalogFacts {
     }
 
     static Column bindPosition(Database db, CatalogTable table, Column role) throws SQLException {
-        var column = role.withPositionColumn(db.gpkg());
+        var column = role.withPositionColumn(db.profile());
         String position = column.positionColumn().orElseThrow();
         String columnKey = key(db, position);
         requireColumns(db, table.name(), table.columns(), Map.of(position, Kind.REFERENCE));
@@ -354,7 +281,7 @@ final class CatalogFacts {
                 searchPattern(table.name(), escape), searchPattern(position, escape))) {
             while (columns.next()) {
                 if (!columnKey.equals(key(db, columns.getString("COLUMN_NAME")))) continue;
-                boolean idType = db.gpkg() ? type.equals("integer") : type.equals("int8") || type.equals("bigint");
+                boolean idType = db.catalog().accepts(Kind.BIGINT, type);
                 if (idType && columns.getInt("NULLABLE") == DatabaseMetaData.columnNullable
                         && table.used().add(columnKey)) return column;
                 break;
@@ -379,7 +306,7 @@ final class CatalogFacts {
             String table = tables.get(root);
             if (table == null) {
                 table = classNames.remove(root);
-                if (table == null || !usedNames.add(key(db, table)) || Ili2dbLayout.reservedTable(foldedName(table), db.gpkg())) {
+                if (table == null || !usedNames.add(key(db, table)) || db.profile().names().reservedTable(foldedName(table))) {
                     throw new DbException("Missing or inconsistent enumeration CLASSNAME mapping for " + root);
                 }
                 requireEnumTable(db, table, ids);
@@ -522,25 +449,7 @@ final class CatalogFacts {
         expected.forEach((name, kind) -> {
             String type = physical.get(key(db, name));
             if (type == null) throw new DbException("Missing physical column " + table + "." + name);
-            boolean supported = switch (kind) {
-                case TEXT, OID_TEXT, CLASS_NAME, ATTRIBUTE_PATH, FORMATTED, ENUMERATION, REFERENCE_TEXT ->
-                        type.equals("text") || type.equals("varchar");
-                case BOOLEAN -> type.equals("boolean") || type.equals("bool");
-                case INTEGER -> type.equals("integer") || type.equals("int4") || type.equals("int2")
-                        || type.equals("smallint");
-                case BINARY -> db.gpkg() ? type.equals("blob") : type.equals("bytea");
-                case XML -> db.gpkg() ? type.equals("text") : type.equals("xml");
-                case UUID -> db.gpkg() ? type.equals("text") || type.equals("varchar") : type.equals("uuid");
-                case DATE -> type.equals("date");
-                case TIME -> type.equals("time");
-                case DATETIME -> db.gpkg() ? type.equals("datetime") : type.equals("timestamp") || type.equals("timestamp without time zone");
-                case DECIMAL -> db.gpkg() ? type.equals("double") : type.equals("numeric") || type.equals("decimal");
-                case BIGINT -> db.gpkg() ? type.equals("integer") : type.equals("int8") || type.equals("bigint");
-                case REFERENCE -> type.equals("integer") || type.equals("int4") || type.equals("int8")
-                        || type.equals("bigint") || type.equals("bigserial") || type.equals("serial");
-                case POINT, POLYLINE, SURFACE, MULTIPOINT, MULTICURVE, MULTISURFACE ->
-                        db.gpkg() ? type.equalsIgnoreCase(kind.geometryType()) : type.equals("geometry");
-            };
+            boolean supported = db.catalog().accepts(kind, type);
             if (!supported) throw new DbException("Unsupported SQL type for " + table + "." + name + " (" + type + ")");
         });
     }
@@ -551,7 +460,7 @@ final class CatalogFacts {
     }
 
     static String key(Database db, String name) {
-        return db.gpkg() ? name.toLowerCase(Locale.ROOT) : name;
+        return db.profile().names().key(name);
     }
 
     static String required(ResultSet rows, int index, String field) throws SQLException {

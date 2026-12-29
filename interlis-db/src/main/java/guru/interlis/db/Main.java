@@ -1,5 +1,6 @@
 package guru.interlis.db;
 
+import guru.interlis.db.BackendProfile.Access;
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.execution.OperationCancelledException;
 import guru.interlis.transfer.TransferProtocolException;
@@ -14,7 +15,6 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -23,7 +23,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
@@ -115,7 +114,7 @@ public final class Main {
     private static void createSchema(Options options, String password, CancellationToken cancellation)
             throws IOException, SQLException {
         if (options.addModels()) {
-            try (var database = options.open(password)) {
+            try (var database = options.target().open(options.access(), password)) {
                 appendModels(database, options, cancellation);
                 cancellation.throwIfCancellationRequested();
                 database.commit();
@@ -124,31 +123,17 @@ public final class Main {
         }
         var roots = options.srsModels().map(DbCrsPair.Models::names).orElse(options.models());
         var sources = SchemaSources.read(roots, options.file(), options.modelFiles(), cancellation);
-        var plan = SchemaPlan.plan(sources, options.gpkg() != null,
+        var target = options.target();
+        var plan = SchemaPlan.plan(sources, target.profile(),
                 options.splitGeometries(), options.defaultEpsg(), options.multiSrs(), options.srsModels(), new SqlNames(),
                 options.inheritance(), options.transformations(), options.strokeArcs(), options.enumOptions(),
                 options.schemaOptions(), options.sqlNotNull(), cancellation);
-        cancellation.throwIfCancellationRequested();
-        if (options.gpkg() != null) {
-            GeoPackageSchema.create(options.gpkg(), plan, options.createGeometryIndexes(), cancellation);
-        } else {
-            try (var database = options.open(password)) {
-                cancellation.throwIfCancellationRequested();
-                SchemaSql.createPostgres(database, plan, options.createGeometryIndexes(), cancellation);
-                cancellation.throwIfCancellationRequested();
-                database.commit();
-            }
-        }
+        target.create(plan, options.createGeometryIndexes(), password, cancellation);
     }
 
     private static void appendModels(Database db, Options options, CancellationToken cancellation)
             throws IOException, SQLException {
-        if (!db.gpkg()) {
-            String tables = Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).sorted().collect(Collectors.joining(", "));
-            try (var statement = db.connection().createStatement()) {
-                statement.execute("LOCK TABLE " + tables + " IN SHARE ROW EXCLUSIVE MODE NOWAIT");
-            }
-        }
+        db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
         var settings = StoredLayout.readSettings(db, options.models());
         if (!Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
             throw new DbException("--add-models requires the standard T_Id primary key");
@@ -172,7 +157,7 @@ public final class Main {
 
     private static void importData(Options options, String password, CancellationToken cancellation)
             throws IOException, SQLException {
-        try (var database = options.open(password)) {
+        try (var database = options.target().open(options.access(), password)) {
             var mapping = DbSchemaReader.read(database, options.models(), cancellation);
             checkTransferOptions(mapping, options);
             var mode = switch (options.command()) {
@@ -189,7 +174,7 @@ public final class Main {
     }
 
     private static void deleteData(Options options, String password, CancellationToken cancellation) throws SQLException {
-        try (var database = options.open(password)) {
+        try (var database = options.target().open(options.access(), password)) {
             var mapping = DbSchemaReader.read(database, options.models(), cancellation);
             checkTransferOptions(mapping, options);
             DbDatasetWrite.deleteDataset(database, mapping, options.dataset(), cancellation);
@@ -202,7 +187,7 @@ public final class Main {
             throws IOException, SQLException {
         Path temporary = Files.createTempFile(options.file().getParent(), ".interlis-db-", ".xtf");
         try {
-            try (var database = options.open(password)) {
+            try (var database = options.target().open(options.access(), password)) {
                 var mapping = DbSchemaReader.read(database, options.models(), options.exportModels(), cancellation);
                 checkTransferOptions(mapping, options);
                 try (var output = Files.newOutputStream(temporary);
@@ -483,14 +468,20 @@ public final class Main {
             }
         }
 
-        Database open(String password) throws SQLException {
-            boolean writable = command != Command.EXPORT;
-            int isolation = switch (command) {
-                case REPLACE, UPDATE, DELETE -> Connection.TRANSACTION_READ_COMMITTED;
-                default -> addModels ? Connection.TRANSACTION_READ_COMMITTED : Connection.TRANSACTION_REPEATABLE_READ;
+        BackendRegistry.Target target() {
+            return BackendRegistry.STANDARD.bind(gpkg == null ? "postgis" : "gpkg",
+                    new BackendRegistry.ConnectionOptions(gpkg, pgUrl, schema, user));
+        }
+
+        Access access() {
+            return switch (command) {
+                case SCHEMAIMPORT -> addModels ? Access.EXTEND : Access.CREATE;
+                case EXPORT -> Access.EXPORT;
+                case IMPORT -> Access.IMPORT;
+                case UPDATE -> Access.UPDATE;
+                case DELETE -> Access.DELETE;
+                case REPLACE -> Access.REPLACE;
             };
-            return gpkg == null ? Database.openPostgres(pgUrl, schema, user, password, writable, isolation)
-                    : Database.openGeoPackage(gpkg, writable);
         }
     }
 }

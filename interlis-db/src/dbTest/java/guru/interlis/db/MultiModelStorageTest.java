@@ -165,8 +165,7 @@ final class MultiModelStorageTest {
 
     private static void seedCatalog(Target db, String model, String dataset, String bid) throws Exception {
         // The imported topic's tables exist via DEPENDS ON. Its delivery is seeded separately from the survey import.
-        try (var database = db.postgis() ? Database.openPostgres(db.url, db.schema, db.user, db.password, true)
-                : Database.openGeoPackage(db.file, true)) {
+        try (var database = db.open(BackendProfile.Access.IMPORT)) {
             var sql = database.connection();
             long datasetId = database.nextId();
             long basket = database.nextId();

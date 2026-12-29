@@ -40,7 +40,7 @@ final class DbMappingTest {
                     END Ordered.
                     """.formatted(version));
             for (boolean gpkg : List.of(false, true)) {
-                var mapping = DbMapping.planNew("Ordered", source, gpkg, false, 2056, CancellationToken.none());
+                var mapping = DbMapping.planNew("Ordered", source, gpkg ? GeoPackageBackend.PROFILE : PostgisBackend.PROFILE, false, 2056, CancellationToken.none());
                 var columns = mapping.tables().stream().flatMap(table -> table.columns().stream())
                         .filter(column -> column.positionColumn().isPresent()).toList();
                 assertEquals(List.of("amember", "team", "writtenin"), columns.stream().map(DbMapping.Column::name).sorted().toList());
@@ -75,7 +75,7 @@ final class DbMappingTest {
             var token = CancellationToken.none();
             var plan = DbModelSources.compile(List.of("Readings"), List.of(source), "test model", token).plan();
             var options = new DbEnumOptions(true, false, false, DbEnumOptions.Lookup.NONE);
-            var rejected = assertThrows(DbException.class, () -> DbMapping.planNew(plan, false, false, 2056, false,
+            var rejected = assertThrows(DbException.class, () -> DbMapping.planNew(plan, PostgisBackend.PROFILE, false, 2056, false,
                     Optional.empty(), new SqlNames(), DbInheritance.Profile.NEW_CLASS, Set.of(), false, options,
                     Set.of(), false, token));
             assertTrue(rejected.getMessage().contains("extended attribute in inheritance at Readings.Data.SmartUnit.State"),
@@ -108,7 +108,7 @@ final class DbMappingTest {
                     """.formatted(version));
             var token = CancellationToken.none();
             var plan = DbModelSources.compile(List.of("Readings"), List.of(source), "test model", token).plan();
-            var mapping = DbMapping.planNew(plan, false, false, 2056, false, Optional.empty(), new SqlNames(),
+            var mapping = DbMapping.planNew(plan, PostgisBackend.PROFILE, false, 2056, false, Optional.empty(), new SqlNames(),
                     DbInheritance.Profile.SMART2, Set.of(), false, DbEnumOptions.DEFAULT, Set.of(), false, token);
             var concrete = mapping.tables().stream().filter(table -> table.name().equals("specializedunit"))
                     .findFirst().orElseThrow();
@@ -137,7 +137,7 @@ final class DbMappingTest {
                     END Readings.
                     """.formatted(version));
             var rejected = assertThrows(DbException.class,
-                    () -> DbMapping.planNew("Readings", source, false, false, 2056, CancellationToken.none()));
+                    () -> DbMapping.planNew("Readings", source, PostgisBackend.PROFILE, false, 2056, CancellationToken.none()));
             assertTrue(rejected.getMessage().contains("extended attribute in inheritance at Readings.Data.LocalReading.Value"),
                     rejected::getMessage);
         }
@@ -159,7 +159,7 @@ final class DbMappingTest {
                 END Readings.
                 """);
         var rejected = assertThrows(DbException.class,
-                () -> DbMapping.planNew("Readings", source, false, false, 2056, CancellationToken.none()));
+                () -> DbMapping.planNew("Readings", source, PostgisBackend.PROFILE, false, 2056, CancellationToken.none()));
         assertTrue(rejected.getMessage().contains("extended attribute in inheritance at Readings.Data.LocalReading.Value"),
                 rejected::getMessage);
     }
@@ -182,7 +182,7 @@ final class DbMappingTest {
                     END Location.
                     """.formatted(version));
             var rejected = assertThrows(DbException.class,
-                    () -> DbMapping.planNew("Location", source, false, false, 2056, CancellationToken.none()));
+                    () -> DbMapping.planNew("Location", source, PostgisBackend.PROFILE, false, 2056, CancellationToken.none()));
             assertTrue(rejected.getMessage().contains("one-to-one associations between topics at Location.Surveys.SurveySite"),
                     rejected::getMessage);
         }
@@ -207,7 +207,7 @@ final class DbMappingTest {
                         END Ownership.
                         """.formatted(version, strength));
                 var rejected = assertThrows(DbException.class,
-                        () -> DbMapping.planNew("Ownership", source, false, false, 2056, CancellationToken.none()));
+                        () -> DbMapping.planNew("Ownership", source, PostgisBackend.PROFILE, false, 2056, CancellationToken.none()));
                 assertTrue(rejected.getMessage().contains("attributes on an aggregation or composition at Ownership.Data.OwnershipLink"),
                         rejected::getMessage);
             }
@@ -231,7 +231,7 @@ final class DbMappingTest {
                     END Tree.
                     """.formatted(version));
             var rejected = assertThrows(DbException.class,
-                    () -> DbMapping.planNew("Tree", source, false, false, 2056, CancellationToken.none()));
+                    () -> DbMapping.planNew("Tree", source, PostgisBackend.PROFILE, false, 2056, CancellationToken.none()));
             assertTrue(rejected.getMessage().contains("cyclic structure composition at Tree.Data.Node.Children"),
                     rejected::getMessage);
         }
@@ -257,7 +257,7 @@ final class DbMappingTest {
                       END Data;
                     END Routes.
                     """.formatted(version));
-            var mapping = DbMapping.planNew("Routes", source, false, false, 2056, CancellationToken.none());
+            var mapping = DbMapping.planNew("Routes", source, PostgisBackend.PROFILE, false, 2056, CancellationToken.none());
             var geometryTypes = mapping.tables().stream()
                     .map(table -> table.columns().getFirst().kind().geometryType()).toList();
             assertEquals(List.of("COMPOUNDCURVE", "COMPOUNDCURVE", "COMPOUNDCURVE"), geometryTypes,

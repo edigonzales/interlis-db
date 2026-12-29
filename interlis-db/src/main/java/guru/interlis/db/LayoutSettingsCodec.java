@@ -16,11 +16,12 @@ import static guru.interlis.db.DbMapping.unsupported;
 import static guru.interlis.db.Ili2dbLayout.PREFIX;
 import static guru.interlis.db.Ili2dbLayout.SCHEMA_SENDER;
 import static guru.interlis.db.Ili2dbLayout.T_ID;
-import static guru.interlis.db.Ili2dbLayout.foldedName;
 
 /** SETTINGS profile written for ili2db 5.5.2. The reader also accepts the 5.5.1 point layout. */
 final class LayoutSettingsCodec {
     static final String UUID_DEFAULT = "uuid_generate_v4()";
+
+    record Format(String sender, boolean splitByDefault, boolean uuidDefault, IdentifierRules names) { }
 
     private LayoutSettingsCodec() { }
 
@@ -69,7 +70,7 @@ final class LayoutSettingsCodec {
                 plan.strokeArcs(), plan.transformations(), plan.enumOptions(), plan.schemaOptions(), T_ID);
     }
 
-    static Map<String, String> encode(Settings plan, boolean gpkg) {
+    static Map<String, String> encode(Settings plan, Format format) {
         var rows = new LinkedHashMap<String, String>();
         rows.put(PREFIX + "sender", SCHEMA_SENDER);
         if (plan.sqlEnableNull()) rows.put(PREFIX + "SqlNull", "enable");
@@ -99,18 +100,18 @@ final class LayoutSettingsCodec {
         if (plan.srsModels().isPresent()) {
             rows.put(Ili2dbLayout.SRS_MODEL_ASSIGNMENT, plan.srsModels().orElseThrow().setting());
         }
-        if (plan.splitGeometries() || gpkg) {
+        if (plan.splitGeometries() || format.splitByDefault()) {
             rows.put(Ili2dbLayout.GEOMETRY_LAYOUT, plan.splitGeometries()
                     ? Ili2dbLayout.SINGLE_GEOMETRY : Ili2dbLayout.MULTIPLE_GEOMETRIES);
         }
-        if (!gpkg) rows.put(PREFIX + "uuidDefaultValue", UUID_DEFAULT);
+        if (format.uuidDefault()) rows.put(PREFIX + "uuidDefaultValue", UUID_DEFAULT);
         if (plan.createGeometryIndexes()) rows.put(Ili2dbLayout.CREATE_GEOMETRY_INDEX, "True");
         return Collections.unmodifiableMap(rows);
     }
 
-    static Settings decode(Map<String, String> settings, boolean gpkg, List<String> models) {
+    static Settings decode(Map<String, String> settings, Format format, List<String> models) {
         String sender = settings.get(PREFIX + "sender");
-        String tool = gpkg ? "ili2gpkg" : "ili2pg";
+        String tool = format.sender();
         if (!SCHEMA_SENDER.equals(sender) && !isSender(sender, tool + "-5.5.1") && !isSender(sender, tool + "-5.5.2")) {
             throw unsupported("expected a supported schema created by interlis-db or " + tool + " 5.5.1 or 5.5.2");
         }
@@ -118,7 +119,7 @@ final class LayoutSettingsCodec {
         if (rowIdColumn == null || rowIdColumn.isBlank() || rowIdColumn.indexOf(0) >= 0) {
             throw new DbException("Invalid SETTINGS.colName_T_ID");
         }
-        if (!gpkg) rowIdColumn = foldedName(rowIdColumn);
+        rowIdColumn = format.names().stored(rowIdColumn);
         boolean sqlEnableNull = optionalSetting(settings, PREFIX + "SqlNull", "enable");
         requireSetting(settings, "defaultSrsAuthority", "EPSG");
         String value = settings.get(PREFIX + "defaultSrsCode");
@@ -152,7 +153,7 @@ final class LayoutSettingsCodec {
             throw unsupported("select the original CRS model by itself: " + srsModels.orElseThrow().original());
         }
         String geometryLayout = settings.get(Ili2dbLayout.GEOMETRY_LAYOUT);
-        boolean referenceEpsgHeader = gpkg && isSender(sender, "ili2gpkg-5.5.2");
+        boolean referenceEpsgHeader = isSender(sender, "ili2gpkg-5.5.2");
         boolean indexes = "True".equals(settings.get(Ili2dbLayout.CREATE_GEOMETRY_INDEX));
         boolean strokeArcs = settings.containsKey(Ili2dbLayout.STROKE_ARCS);
         if (strokeArcs && !Ili2dbLayout.STROKE_ARCS_ENABLED.equals(settings.get(Ili2dbLayout.STROKE_ARCS))) {
@@ -180,7 +181,7 @@ final class LayoutSettingsCodec {
         if (geometryLayout != null && !Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout)) {
             throw unsupported("SETTINGS.geomAttrPerTable=" + geometryLayout);
         }
-        return new Settings(gpkg || Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout), defaultEpsg, modelEpsg,
+        return new Settings(format.splitByDefault() || Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout), defaultEpsg, modelEpsg,
                 referenceEpsgHeader, multiSrs, srsModels, indexes, sqlEnableNull, inheritance, strokeArcs,
                 defaults, enumOptions, enabled, rowIdColumn);
     }
