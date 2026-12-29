@@ -132,6 +132,39 @@ final class ExternalReferenceStorageTest {
         }
     }
 
+    @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
+    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    void equalExternalTidsInOneBlockRequireDistinctTargetBids(Backend backend, int version) throws Exception {
+        var db = POSTGIS.target(work.resolve("target-bids.gpkg"), backend);
+        var fixture = new MultiFileImportFixtures(work, version);
+        assertSchemaWithIdentityColumns(db, fixture.model, fixture.source);
+        for (String bid : List.of("one", "two")) {
+            assertCliSuccess(db, "import", fixture.model, bid,
+                    fixture.delivery(bid, fixture.basket(bid, fixture.place("p-" + bid, bid))));
+        }
+        assertCliSuccess(db, "import", fixture.model, "surveys", fixture.delivery("surveys",
+                fixture.basket("sources", fixture.externalSurvey("a", "p-one", "one"),
+                        fixture.externalSurvey("b", "p-two", "two"))));
+        var output = work.resolve("selected.xtf");
+        assertCliSuccess(db, "export", fixture.model, "surveys", output);
+        // Preserve distinct SQL targets but force their wire TIDs to coincide across datasets.
+        try (var sql = db.connect()) {
+            execute(sql, "UPDATE " + db.table("place") + " SET t_ili_tid='shared'");
+        }
+        if (version == 23) {
+            assertCliSuccess(db, "export", fixture.model, "surveys", output);
+            var refs = DbTestSupport.readDataSection(output, version).getElementsByTagNameNS("*", "Destination");
+            assertEquals(2, refs.getLength());
+            for (int i = 0; i < 2; i++) {
+                var ref = (org.w3c.dom.Element) refs.item(i);
+                assertEquals("shared", ref.getAttribute("REF"));
+                assertEquals(i == 0 ? "one" : "two", ref.getAttribute("BID"));
+            }
+        } else {
+            assertExportRejected(db, fixture.model, "surveys", output, "Ambiguous stored reference target shared");
+        }
+    }
+
     private void assertDatasetReferences(Target db, Connection sql, String model, int version) throws Exception {
         var inputs = catalogInput(work, model, version);
         assertCliSuccess(db, "import", model, "catalog", inputs.target());

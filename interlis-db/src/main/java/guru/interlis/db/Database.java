@@ -102,4 +102,22 @@ final class Database implements AutoCloseable {
             if (active) provider.finish(connection, false);
         }
     }
+
+    static void closeStatements(Iterable<PreparedStatement> statements) throws SQLException {
+        SQLException failure = null;
+        for (var statement : statements) {
+            try {
+                statement.close();
+            } catch (SQLException error) {
+                if (failure == null) {
+                    failure = error;
+                } else {
+                    failure.addSuppressed(error);
+                }
+            }
+        }
+        if (failure != null) {
+            throw failure;
+        }
+    }
 }

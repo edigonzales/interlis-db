@@ -104,7 +104,7 @@ final class DbDatasetWrite {
                         if (raw == null || raw.isEmpty()) {
                             throw new DbException("Missing stored TID at " + table.name() + " T_Id " + id);
                         }
-                        String tid = DbTransfer.storedTid(table, raw);
+                        String tid = IdentityMapping.storedTid(table, raw);
                         var concrete = table.hasDiscriminator()
                                 ? mapping.concreteType(table, rows.getString(3), id, topic.symbol())
                                 : mapping.storage(table.object().symbol());
@@ -155,7 +155,7 @@ final class DbDatasetWrite {
                     JOIN %2$s b ON b.dataset = owner.dataset AND b.t_ili_tid = %4$s
                     WHERE owner.dataset = ? AND b.t_ili_tid <> ''
                     """.formatted(db.table(table.name()), db.technicalTable(BASKET), db.rowId(),
-                    DbTransfer.tidExpression(table, "obj")) + db.sql().limitOne();
+                    JdbcIdentity.tidExpression(table, "obj")) + db.sql().limitOne();
             try (var statement = db.connection().prepareStatement(sql)) {
                 statement.setLong(1, dataset);
                 try (var rows = statement.executeQuery()) {
@@ -169,7 +169,7 @@ final class DbDatasetWrite {
         String sql = """
                 SELECT 1 FROM %1$s obj JOIN %2$s b ON b.%3$s = obj.t_basket
                 WHERE b.dataset = ? AND b.%3$s <> ? AND %4$s = ?
-                """.formatted(db.table(table.name()), db.technicalTable(BASKET), db.rowId(), DbTransfer.tidExpression(table, "obj")) + db.sql().limitOne();
+                """.formatted(db.table(table.name()), db.technicalTable(BASKET), db.rowId(), JdbcIdentity.tidExpression(table, "obj")) + db.sql().limitOne();
         try (var statement = db.connection().prepareStatement(sql)) {
             statement.setLong(1, dataset);
             statement.setLong(2, basket);

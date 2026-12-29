@@ -20,6 +20,8 @@ Etappe B behebt zwei Befunde aus dem [Audit](development/audit-2026-12-28.md). N
 
 Seit Etappe C verantworten die [Backend-Adapter](architecture/database-backends.md) Sitzungen, Sperren, Schlüsselvergabe, SQL-Typen und Wertebindung. GeoPackage und PostGIS sind die produktiven Ziele. Ein eingebettetes DuckDB-Testprofil prüft, dass dieselbe Planung auch mit weniger Fähigkeiten auskommt.
 
+Etappe D trennt die [Ereignisverarbeitung](architecture/operations.md#ereignisverarbeitung-im-db-modul) von den XTF-Dateien. Dieselben SDK-Ereignisse lassen sich direkt aus der Datenbank an einen Empfänger liefern. Die CLI verwendet beim Export weiterhin einen XTF-Writer.
+
 ## Zielbild
 
 **Das Aufrufprofil bestimmt die gewünschte Wirkung. Der relationale Plan beschreibt die gültige Abbildung. Der Datenbankadapter setzt sie auf dem konkreten Ziel um.** Die drei Entscheidungen haben verschiedene Eingaben und eigene Tests.

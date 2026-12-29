@@ -56,7 +56,7 @@ final class DbScalarText {
                     if (value.length() > 4096) throw new IllegalArgumentException("Oversized numeric lexeme");
                     yield new NumberValue(value, new BigDecimal(value));
                 }
-                case ENUMERATION -> DbTransfer.readEnumeration(value, context);
+                case ENUMERATION -> DbScalarValues.readEnumeration(value, context);
                 case UUID, OID_TEXT -> new Oid(value);
                 case CLASS_NAME -> new ClassName(QualifiedName.of(value.split("\\.", -1)));
                 case ATTRIBUTE_PATH -> new AttributePath(QualifiedName.of(value.split("\\.", -1)));

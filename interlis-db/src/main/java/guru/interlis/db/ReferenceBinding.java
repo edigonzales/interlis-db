@@ -11,7 +11,6 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.StringJoiner;
 
 import static guru.interlis.db.Database.quote;
 
@@ -45,7 +44,7 @@ final class ReferenceBinding {
     boolean projectsTargetBid() { return projection.contains(Field.BID); }
     List<String> writeColumns() { return writeColumns; }
 
-    void appendProjection(StringJoiner fields, String source, String target, String tid, String bid) {
+    void appendProjection(List<String> fields, String source, String target, String tid, String bid) {
         for (var field : projection) {
             fields.add(switch (field) {
                 case KEY -> source + "." + quote(column.name());

@@ -157,7 +157,7 @@ record DbJsonStructure(SymbolRef structure, String typeName, Map<String, Column>
             switch (member) {
                 case Text text -> writer.value(text.value());
                 case BooleanValue bool -> writer.value(bool.value());
-                case NumberValue number -> writer.value(DbTransfer.readInteger(number.lexeme(), field).exactValue());
+                case NumberValue number -> writer.value(DbScalarValues.readInteger(number.lexeme(), field).exactValue());
                 case Enumeration enumeration -> writer.value(String.join(".", enumeration.path()));
                 case Structured child -> writeStructureMember(writer, entry.getKey(), field, child);
                 case Repeated children -> writeStructureMember(writer, entry.getKey(), field, children);
@@ -190,11 +190,11 @@ record DbJsonStructure(SymbolRef structure, String typeName, Map<String, Column>
             }
             case INTEGER -> {
                 requireToken(reader, JsonToken.NUMBER);
-                yield DbTransfer.readInteger(reader.nextString(), field);
+                yield DbScalarValues.readInteger(reader.nextString(), field);
             }
             case ENUMERATION -> {
                 requireToken(reader, JsonToken.STRING);
-                yield DbTransfer.readEnumeration(reader.nextString(), field);
+                yield DbScalarValues.readEnumeration(reader.nextString(), field);
             }
             default -> throw new IllegalArgumentException("Expected a JSON scalar member");
         };

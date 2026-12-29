@@ -161,12 +161,12 @@ public final class Main {
             var mapping = DbSchemaReader.read(database, options.models(), cancellation);
             checkTransferOptions(mapping, options);
             var mode = switch (options.command()) {
-                case REPLACE -> DbTransfer.WriteMode.REPLACE;
-                case UPDATE -> DbTransfer.WriteMode.UPDATE;
-                default -> DbTransfer.WriteMode.IMPORT;
+                case REPLACE -> ImportSession.WriteMode.REPLACE;
+                case UPDATE -> ImportSession.WriteMode.UPDATE;
+                default -> ImportSession.WriteMode.IMPORT;
             };
             DbTransfer.importData(database, mapping, options.dataset(), options.files(), mode, options.rawScalarText(),
-                    new DbTransfer.InputSelection(Set.copyOf(options.baskets()), Set.copyOf(options.topics())),
+                    new ImportSession.InputSelection(Set.copyOf(options.baskets()), Set.copyOf(options.topics())),
                     cancellation);
             cancellation.throwIfCancellationRequested();
             database.commit();
@@ -195,8 +195,8 @@ public final class Main {
                          case ILI23 -> Xtf23Writer.forIli2db(mapping.plan(), output);
                          case ILI24 -> new Xtf24Writer(mapping.plan(), output);
                      }) {
-                    DbTransfer.exportData(database, mapping, options.models(), options.datasets(), options.baskets(), options.topics(),
-                            options.exportModels(), writer, cancellation);
+                    var source = new DbEventSource(database, mapping, DbTransfer.output(writer, cancellation), cancellation);
+                    source.emit(options.models(), options.datasets(), options.baskets(), options.topics(), options.exportModels());
                 }
                 database.commit();
             }

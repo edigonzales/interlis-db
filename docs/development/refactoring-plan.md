@@ -4,7 +4,7 @@
 
 **Erster Meilenstein ist ein nachweislich gleichwertiger Plan für neue, bestehende und ergänzte Schemata.** Dafür zuerst die beobachtbaren Verträge sichern, dann die Abbildungsregeln extrahieren. Mit der ersten funktionierenden Abbildung die Backend-Grenze erproben. So lässt sich die Architektur am realen Datenfluss überprüfen, bevor weitere Optionen in die CLI gelangen.
 
-Die Etappen A bis C sind umgesetzt. Die Schritte ab R11 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
+Die Etappen A bis D sind umgesetzt. Die Schritte ab R14 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
 
 | Etappe | Arbeitspakete | Nachweis am Ende |
 |---|---|---|
@@ -91,6 +91,12 @@ Im Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API fiel ein 
 **R12 · Import zerlegen, nach R02, R08 und R11.** `DbTransfer.Import` zuerst hinter einem Empfänger für einzelne Ereignisse betreiben. Danach Datei-, Basket- und Lieferzustand trennen. Lokale Reservierungen, alternative Rollen und ausstehende Array-Referenzen zum Basketende auflösen. Externe Ziele und Löschkandidaten am Endbestand prüfen. Statistik je Datei und gemeinsame Transaktion erhalten. Mit `MultiFileImportStorageTest`, `MultiFileMutationInteropTest`, `InputSelectionStorageTest` und `SmartMutationStorageTest` insbesondere den zuletzt gelieferten Stand einer BID, verworfene Zwischenziele und einen späten Fehler prüfen.
 
 **R13 · Export und DB-Lesen trennen, nach R09 und R11.** Erst die Projektion aus den Bindungen vollständig nutzen, dann `HierarchyRows`, `StructureRows` und `DirectCollectionRows` in die DB-Ereignisquelle verschieben. `DbBaseProjection` und Übersetzungen bleiben kontrollierte Verarbeitungsschritte. Die Ausgabe in einen Writer ist ein Verbraucher. Separat die externen Verweise blockweise auflösen und gegen die exportierten Kennungen prüfen. Für die [Messreihe 1, 10, 100 und 500](audit-2026-12-28.md#8-der-export-externer-referenzen-kostet-zusätzliche-abfragen-je-ziel) muss die Abfragezahl mit Blöcken und beteiligten Zieltabellen statt mit jedem Ziel wachsen. `ExportSelectionStorageTest`, `ExternalReferenceStorageTest` und `TopicRefinementInteropTest` prüfen Filter, Typzweige und bytegleichen Erhalt der Ausgabe bei Fehlern.
+
+**Umgesetzt mit R11–R13.** Die [Ereignisverarbeitung](../architecture/operations.md#ereignisverarbeitung-im-db-modul) trennt Wertregeln, Lieferabschluss, Datei- und Basketzustand sowie den lesenden DB-Zugriff. Das SDK und die CLI-Optionen bleiben unverändert. Die [Gegenprobe](testing.md#sql-aufrufe-bei-externen-zielen) benötigt bei 500 verschiedenen externen Zielen 62 SQL-Aufrufe. Die DB-Ereignisquelle kann ohne Writer an eine Importsitzung liefern.
+
+**Abnahme der Etappe D.** Die gezielten Läufe mit JDK 25 und lokal eingebundenem `interlis-transfer` deckten 44 JVM-Tests, 411 DB-Tests und 70 Mischtests mit ili2db 5.5.2 ab. Wiederholte Fälle sind einmal gezählt. Geprüft wurden GeoPackage und PostGIS mit INTERLIS 2.3 und 2.4.
+
+Das Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API führte zu zwei Änderungen. Die Ereignisquelle erkennt kollidierende Ersatz-BIDs auch ohne Writer. Unterklassenfragmente erhalten die Geometrieauswahl des Baskets. Die Gegenproben bestätigen die unveränderte Schreibweise externer UUID-Textverweise und die Kollisionsprüfung gegen gelieferte TIDs auch in XTF 2.3. Die Nachprüfung ergab keine verbleibenden Blocker.
 
 ## E · Einen Referenzjob unverändert ausführen
 

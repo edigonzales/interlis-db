@@ -85,6 +85,27 @@ Der GeoPackage-Selektor läuft ohne Docker. JUnit-XML liegt pro Aufgabe unter
 `interlis-db/build/test-results/` und der HTML-Bericht unter
 `interlis-db/build/reports/tests/`.
 
+## SQL-Aufrufe bei externen Zielen
+
+[ExternalExportQueryTest](../../interlis-db/src/dbTest/java/guru/interlis/db/ExternalExportQueryTest.java) wiederholt die [Messung des Audits](audit-2026-12-28.md#8-der-export-externer-referenzen-kostet-zusätzliche-abfragen-je-ziel) mit `MultiFileImport24`. Ein eigener PostgreSQL-16-Container mit PostGIS 3.4 lädt `pg_stat_statements`. Der Test setzt die Statistik vor jedem Export zurück und zählt SQL-Aufrufe des Benutzers in der Testdatenbank ohne Statistikabfragen.
+
+| Surveys | Ein gemeinsames Ziel | Verschiedene Ziele | Verschiedene Ziele im Audit |
+|---:|---:|---:|---:|
+| 1 | 59 | 59 | 58 |
+| 10 | 59 | 59 | 85 |
+| 100 | 59 | 59 | 355 |
+| 500 | 59 | 62 | 1’555 |
+
+Die absolute Grundlast kann sich mit dem Schema-Reader ändern. Der Test prüft den Zuwachs gegenüber einem Ziel im selben Lauf. Je weiterem Block kommen im Beispiel eine Zielabfrage für Place und zwei Kollisionsprüfungen für Place und Survey hinzu. Eine provozierte TID-Kollision muss die vorherige Ausgabedatei bytegleich erhalten. Die Zahlen beschreiben die externe Referenzprüfung in dieser Fixture. Sie sind keine Laufzeitmessung.
+
+[DbEventSourceTest](../../interlis-db/src/dbTest/java/guru/interlis/db/DbEventSourceTest.java) überträgt zwei ausgewählte Baskets ohne XTF-Zwischendatei in eine andere Datenbank mit derselben Abbildung. Die erste Auswahl verweist auf einen Place in der zweiten. Der Test prüft das bestätigte Quellenende, zwei Statistikläufe und den Zielschlüssel auf beiden Backends für XTF 2.3 und 2.4.
+
+```sh
+./gradlew :interlis-db:dbTest --tests '*ExternalExportQueryTest' --tests '*DbEventSourceTest'
+```
+
+`ExternalReferenceStorageTest` prüft zwei externe Ziele mit gleicher TID in unterschiedlichen Baskets im selben Block. Die Ziel-BIDs unterscheiden sie in XTF 2.3. In XTF 2.4 muss der Export wegen Mehrdeutigkeit abbrechen. `ExportSelectionStorageTest` prüft zusätzlich die Kollision einer dezimalen Ersatz-BID mit einer gespeicherten BID ohne Writer. `ExternalTextReferenceInteropTest` prüft die Schreibweise eines UUID-Verweises mit `--sqlExtRefCols` beim Werkzeugwechsel in beide Richtungen.
+
 ## Eigene Datenbanktests
 
 `./gradlew :interlis-db:dbTest` führt alle eigenen DB-Tests aus. Die

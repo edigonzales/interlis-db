@@ -7,10 +7,10 @@ import guru.interlis.source.SourceRevision;
 import guru.interlis.source.SourceText;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.StringJoiner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -46,11 +46,11 @@ final class DbMappingTest {
                 assertEquals(List.of("amember", "team", "writtenin"), columns.stream().map(DbMapping.Column::name).sorted().toList());
                 for (var column : columns) {
                     var binding = mapping.referenceBinding(column);
-                    var fields = new StringJoiner(", ");
+                    var fields = new ArrayList<String>();
                     binding.appendProjection(fields, "src", "dst", "dst.t_ili_tid", null);
                     String key = column.name();
                     String sequence = key + (gpkg ? "_T_Seq" : "_t_seq");
-                    assertEquals("src.\"" + key + "\", dst.t_ili_tid, src.\"" + sequence + "\"", fields.toString());
+                    assertEquals("src.\"" + key + "\", dst.t_ili_tid, src.\"" + sequence + "\"", String.join(", ", fields));
                     assertEquals(3, binding.readWidth());
                     assertEquals(List.of(key, sequence), binding.writeColumns());
                 }

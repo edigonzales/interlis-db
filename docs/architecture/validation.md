@@ -16,7 +16,7 @@ Die lokale Prüfung allein deckt beispielsweise keine Eindeutigkeit über zwei D
 
 ## Erste Integration mit der bestehenden API
 
-Die bisherige [Importschleife](../../interlis-db/src/main/java/guru/interlis/db/DbTransfer.java#L1785-L1834) wird zuerst in einen Empfänger für einzelne Ereignisse und einen getrennten Dateiabschluss zerlegt. Nur ein Verbraucher ruft `readNext` auf. Im validierten Import übernimmt dies die Datensatzsitzung. Im nativen Import ohne Validator bleibt die Schleife im Host.
+Seit Etappe D ruft im nativen Import allein [DbTransfer](../../interlis-db/src/main/java/guru/interlis/db/DbTransfer.java) die Methode `readNext` auf. [ImportSession.InputSession](../../interlis-db/src/main/java/guru/interlis/db/ImportSession.java) empfängt die Ereignisse einer Datei über `accept`. Erst nach dem leeren Leseergebnis bestätigt der Host mit `endOfInput()` das Quellenende. Für die geplante Validierung kann die Datensatzsitzung die Leseschleife übernehmen. [DbEventSource](../../interlis-db/src/main/java/guru/interlis/db/DbEventSource.java) liefert die ausgewählten DB-Ereignisse bereits unabhängig vom Writer. Die Validator-Anbindung bleibt offen.
 
 ```mermaid
 sequenceDiagram

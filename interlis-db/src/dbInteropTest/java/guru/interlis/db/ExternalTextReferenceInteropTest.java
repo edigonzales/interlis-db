@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -13,6 +14,7 @@ import static guru.interlis.db.DbTestSupport.assertSchemaWithIdentityColumns;
 import static guru.interlis.db.InteropCommands.exportDataset;
 import static guru.interlis.db.InteropCommands.importDataset;
 import static guru.interlis.db.InteropCommands.schema;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 final class ExternalTextReferenceInteropTest {
     private static final PostgisTestServer POSTGIS = new PostgisTestServer();
@@ -26,6 +28,39 @@ final class ExternalTextReferenceInteropTest {
     @Test void geoPackage24() throws Exception { exchange(24, null); }
     @Test void postgis23() throws Exception { exchange(23, POSTGIS.container()); }
     @Test void postgis24() throws Exception { exchange(24, POSTGIS.container()); }
+
+    @Test void geoPackageTextUuid24() throws Exception { textUuid(null); }
+    @Test void postgisTextUuid24() throws Exception { textUuid(POSTGIS.container()); }
+
+    private void textUuid(PostgreSQLContainer postgres) throws Exception {
+        var fixture = new ExternalTextReferenceFixture(work, 24);
+        var db = new TestDatabase(work, postgres, "external_uuid", "text_uuid_");
+        var reference = new ReferenceTool(work, postgres != null);
+        var model = fixture.model();
+        var source = fixture.source(model);
+        Files.writeString(source, Files.readString(source).replace("CLASS Site =", "CLASS Site = OID AS INTERLIS.UUIDOID;"));
+        schema(reference, db, work, model, "newClass", "--sqlExtRefCols", "--createFk");
+        String uuid = "ABCD1234-ABCD-4ABC-8ABC-ABCD12345678";
+        for (String dataset : List.of("legacy", "native")) {
+            var input = fixture.transfer(model, dataset);
+            Files.writeString(input, Files.readString(input).replace(ExternalTextReferenceFixture.REMOTE, uuid));
+            var output = work.resolve(dataset + "-out.xtf");
+            if (dataset.equals("legacy")) {
+                importDataset(reference, db, dataset, input);
+                assertCliSuccess(db, "export", model, dataset, output);
+            } else {
+                assertCliSuccess(db, "import", model, dataset, input);
+                exportDataset(reference, db, dataset, output);
+            }
+            try (var sql = db.connect()) {
+                assertEquals(uuid, DbTestSupport.scalar(sql, "SELECT directsite FROM " + db.table("report")
+                        + " WHERE t_ili_tid='" + dataset + "-report'"));
+            }
+            var refs = DbTestSupport.readDataSection(output, 24).getElementsByTagNameNS("*", "DirectSite");
+            assertEquals(1, refs.getLength());
+            assertEquals(uuid, DbTestSupport.id((org.w3c.dom.Element) refs.item(0), 24, "ref"));
+        }
+    }
 
     private void exchange(int version, PostgreSQLContainer postgres) throws Exception {
         var fixture = new ExternalTextReferenceFixture(work, version);

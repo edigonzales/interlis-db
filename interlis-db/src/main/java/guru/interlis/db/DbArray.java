@@ -198,9 +198,9 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
             case String text when kind == Kind.TEXT -> new Text(text);
             case String text when jsonScalarText(kind) -> DbScalarText.read(kind, text, context);
             case String text when temporal() -> new Text(JdbcValues.temporalArrayElement(kind, text, context));
-            case String text when kind == Kind.UUID -> new Oid(DbTransfer.uuid(text, context).toString());
+            case String text when kind == Kind.UUID -> new Oid(IdentityMapping.uuid(text, context).toString());
             case UUID uuid when kind == Kind.UUID -> new Oid(uuid.toString());
-            case String text when kind == Kind.ENUMERATION && enumeration.isEmpty() -> DbTransfer.readEnumeration(text, context);
+            case String text when kind == Kind.ENUMERATION && enumeration.isEmpty() -> DbScalarValues.readEnumeration(text, context);
             case Long code when enumeration.isPresent() -> enumeration.orElseThrow().read(code.longValue(), context);
             case Boolean bool when kind == Kind.BOOLEAN -> new BooleanValue(bool);
             case Integer number when kind == Kind.INTEGER -> new NumberValue(number.toString(), BigDecimal.valueOf(number));
@@ -215,13 +215,13 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
         return switch (value) {
             case Text text when kind == Kind.TEXT -> text.value();
             case Text text when temporal() -> JdbcValues.temporalArrayElement(kind, text.value(), context);
-            case Oid oid when kind == Kind.UUID -> DbTransfer.uuid(oid.lexeme(), context).toString();
+            case Oid oid when kind == Kind.UUID -> IdentityMapping.uuid(oid.lexeme(), context).toString();
             case Enumeration enumValue when kind == Kind.ENUMERATION -> enumeration.<Object>map(binding -> binding.number(enumValue, context))
                     .orElseGet(() -> String.join(".", enumValue.path()));
             case BooleanValue bool when kind == Kind.BOOLEAN -> bool.value();
-            case NumberValue number when kind == Kind.INTEGER -> DbTransfer.integerValue(number, context);
+            case NumberValue number when kind == Kind.INTEGER -> DbScalarValues.integerValue(number, context);
             case NumberValue number when kind == Kind.DECIMAL -> number.exactValue();
-            case NumberValue number when kind == Kind.BIGINT -> DbTransfer.bigIntValue(number, context);
+            case NumberValue number when kind == Kind.BIGINT -> DbScalarValues.bigIntValue(number, context);
             case TransferValue scalar when jsonScalarText(kind) -> DbScalarText.write(scalar);
             case Reference reference when kind == Kind.REFERENCE || kind == Kind.REFERENCE_TEXT -> reference;
             default -> throw unexpectedElement(context);
@@ -293,7 +293,7 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
                 yield enumeration.isPresent() ? numericElement(code, context) : code;
             }
             case BOOLEAN -> reader.nextBoolean();
-            case INTEGER -> DbTransfer.readInteger(reader.nextString(), context).exactValue().intValueExact();
+            case INTEGER -> DbScalarValues.readInteger(reader.nextString(), context).exactValue().intValueExact();
             case DECIMAL -> decimalElement(reader.nextString(), context);
             case REFERENCE, BIGINT -> numericElement(reader.nextString(), context);
             default -> throw new IllegalStateException("Unsupported JSON array element " + kind);

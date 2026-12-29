@@ -150,7 +150,8 @@ Die entsprechende Option in ili2db 5.5.2 ist `--createGeomIdx`.
 `schemaimport --sql-ext-ref-cols` entspricht ili2db `--sqlExtRefCols`.
 Im `newClass`-Profil speichert ein externes Referenzattribut den XTF-`REF`
 in einer Textspalte mit deklarierter Länge 255. Das funktioniert ohne
-geladenen Zielbestand. `ATTRNAME.target` bezeichnet das Modellziel,
+geladenen Zielbestand. Dabei bleibt auch die Gross- und Kleinschreibung
+eines UUID-Verweises erhalten. `ATTRNAME.target` bezeichnet das Modellziel,
 und lokale Referenzen behalten ihre numerische Abbildung.
 Eine eingebettete externe 1:n-Rolle ohne eigene Attribute verwendet
 dieselbe Textkodierung in der Eigentümertabelle. `update` kann die Rolle
@@ -1647,8 +1648,10 @@ Fehlt ein `EXTERNAL`-Attributziel im aktuellen Transfer, sucht der Import
 im selben Schema nach einem eindeutigen Treffer im deklarierten Typzweig.
 Eine mitgelieferte Ziel-BID schränkt die Suche ein. Der Export liefert
 die Baskets des Quelldatensatzes und prüft die Eindeutigkeit externer
-Referenzen auf separat gespeicherte Ziele. Der Zieldatensatz muss für
-den Wiederimport vorliegen.
+Referenzen auf separat gespeicherte Ziele. Die Prüfung erfolgt vor der
+Ausgabe in Blöcken von bis zu 256 Zielen. Eine externe Ziel-TID darf nicht
+mit der gespeicherten TID eines ausgewählten Objekts kollidieren. Der
+Zieldatensatz muss für den Wiederimport vorliegen.
 
 Dieselbe Auflösung gilt für eingebettete 1:n- und 1:1-Assoziationen ohne
 eigene Attribute im selben Topic. Die gespeicherte Rolle ist `EXTERNAL`.

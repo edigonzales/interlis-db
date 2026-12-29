@@ -73,8 +73,8 @@ record DbJsonCollection(Kind kind, TypeDescriptor element, CollectionKind collec
         for (var item : repeated.values()) {
             switch (kind) {
                 case BOOLEAN -> writer.value(((BooleanValue) item).value());
-                case INTEGER -> writer.value(DbTransfer.integerValue((NumberValue) item, path));
-                case BIGINT -> writer.value(DbTransfer.bigIntValue((NumberValue) item, path));
+                case INTEGER -> writer.value(DbScalarValues.integerValue((NumberValue) item, path));
+                case BIGINT -> writer.value(DbScalarValues.bigIntValue((NumberValue) item, path));
                 case DECIMAL -> writer.value(((NumberValue) item).exactValue());
                 case REFERENCE -> writeReference(writer, (Reference) item);
                 default -> writer.value(DbScalarText.write(item));
@@ -93,8 +93,8 @@ record DbJsonCollection(Kind kind, TypeDescriptor element, CollectionKind collec
         requireToken(reader, token);
         return switch (kind) {
             case BOOLEAN -> new BooleanValue(reader.nextBoolean());
-            case INTEGER -> DbTransfer.readInteger(reader.nextString(), path);
-            case BIGINT -> DbTransfer.readBigInt(reader.nextString(), path);
+            case INTEGER -> DbScalarValues.readInteger(reader.nextString(), path);
+            case BIGINT -> DbScalarValues.readBigInt(reader.nextString(), path);
             default -> DbScalarText.read(kind, reader.nextString(), path);
         };
     }

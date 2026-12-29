@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 
-import static guru.interlis.db.DbTestSupport.assertCliFailure;
 import static guru.interlis.db.DbTestSupport.assertCliSuccess;
 import static guru.interlis.db.DbTestSupport.assertSchemaWithIdentityColumns;
 import static guru.interlis.db.DbTestSupport.catalogKeys;
@@ -25,6 +24,7 @@ import static guru.interlis.db.DbTestSupport.id;
 import static guru.interlis.db.DbTestSupport.scalar;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class ExportSelectionStorageTest {
@@ -218,6 +218,15 @@ final class ExportSelectionStorageTest {
             execute(sql, "UPDATE " + db.table("t_ili2db_basket") + " SET t_ili_tid=" + generated + " WHERE t_ili_tid='source'");
         }
         assertRejected(db, fixture.model, output, "Duplicate basket ID " + generated);
+        try (var session = db.open(BackendProfile.Access.EXPORT)) {
+            var models = List.of(fixture.model);
+            var token = CancellationToken.none();
+            var mapping = DbSchemaReader.read(session, models, token);
+            var source = new DbEventSource(session, mapping, event -> { }, token);
+            var error = assertThrows(DbException.class,
+                    () -> source.emit(models, List.of(), List.of(), List.of(), List.of()));
+            assertEquals("Duplicate basket ID " + generated, error.getMessage());
+        }
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")

@@ -127,7 +127,7 @@ record DbEnumeration(Map<String, Long> numbers, Map<Long, String> paths, Map<Str
     Enumeration read(long value, String context) {
         String mapped = paths.get(value);
         if (mapped == null) throw new DbException("Unknown numeric enumeration value " + value + " at " + context);
-        return DbTransfer.readEnumeration(mapped, context);
+        return DbScalarValues.readEnumeration(mapped, context);
     }
 
     long number(Enumeration value, String context) {
