@@ -8,3 +8,6 @@ View/View23.ili stammt aus View und enthält im Gegensatz zu MetaInfo/View23 ein
 Docu23.ili stammt aus Documentation.
 Update.ili und UpdateWithRef.xtf stammen aus Update, Assoc4.ili und Assoc4a.xtf aus Assoc23.
 Simple23.ili und Simple23a.xtf stammen aus Simple.
+AssocNtoN_Extended stammt aus Assoc23, UniqueIndex24 aus UniqueIndex und EnumOk einschliesslich beider Lieferungen aus Translation.
+Die Zusatzreihe verwendet Crs/MultiCrs24, Dataset23Smart1/Dataset2, ListOfBagOfPrimTypes24/BagOfTopicInheritance, MetaConfig/repos/ExtRef23, MetaInfo/BidDomain23, MetaInfo/ClassesInTopics23 und Oid23/Bid5 sowie Oid23/Oid2.
+UniqueIndex24.xtf ist eine eigene Lieferung mit zwei Baskets für das Referenzmodell.

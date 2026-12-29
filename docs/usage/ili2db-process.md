@@ -78,7 +78,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--nameLang SPRACHE` | Aus | Aus | keine Wahl | Bestimmt die Sprache für SQL-Namen. Es fehlt die lokalisierte Namensbildung. Bestehende SQL-Abfragen würden andere Bezeichner erhalten. |
 | `--maxNameLength LÄNGE` | Aus | Aus | 60 | Setzt die Grenze für die SQL-Namensverkürzung. Die Kollisionsregeln sind auf das Standardprofil ausgelegt. Der INI-Standardwert 60 wird geprüft. |
 | `--sqlEnableNull[=B]` | [L][ops] | [L][ops] | aus | Unterdrückt die Erzeugung obligatorischer NOT-NULL-Spalten. |
-| `--sqlColsAsText[=B]` | [L][ops] | [L][ops] | aus | Speichert unterstützte Skalare als Text. Getrennt von Enum-Optionen und Strukturexpansion geprüft. |
+| `--sqlColsAsText[=B]` | [L][ops] | [L][ops] | aus | Speichert unterstützte Skalare als Text. Mit `--createEnumTabs` für Enum-Codes geprüft. Weitere Kombinationen sind eingeschränkt. |
 | `--sqlExtRefCols[=B]` | [L][ops] | [L][ops] | aus | Speichert unterstützte externe Referenzen als Text. |
 | `--createFk[=B]` | [Schema][physical] | [Schema][physical] | aus | Erzeugt Fremdschlüssel für die unterstützten Beziehungen. |
 | `--createFkIdx[=B]` | [Schema][physical] | [Schema][physical] | aus | Erzeugt Indizes auf Fremdschlüsselspalten. |

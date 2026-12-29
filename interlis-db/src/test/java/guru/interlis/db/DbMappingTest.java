@@ -264,4 +264,34 @@ final class DbMappingTest {
                     "INTERLIS " + version);
         }
     }
+
+    @Test
+    void uniqueKeyWithTwoIndependentlyBoundDomains() {
+        var source = new SourceText(new SourceId("test:/SingleBindings.ili"), new SourceRevision(1), """
+                INTERLIS 2.4;
+                MODEL SingleBindings AT "https://example.org" VERSION "1" =
+                  DOMAIN
+                    StartPos (GENERIC) = COORD NUMERIC, NUMERIC;
+                    EndPos (GENERIC) = COORD NUMERIC, NUMERIC;
+                    Start95 EXTENDS StartPos = COORD 2460000.0 .. 2870000.0, 1045000.0 .. 1310000.0 REFSYS "EPSG:2056";
+                    End03 EXTENDS EndPos = COORD 460000.0 .. 870000.0, 45000.0 .. 310000.0 REFSYS "EPSG:21781";
+                  CONTEXT Defaults =
+                    StartPos = Start95;
+                    EndPos = End03;
+                  TOPIC Data =
+                    CLASS Segment =
+                      FirstPoint : StartPos;
+                      LastPoint : EndPos;
+                      UNIQUE FirstPoint, LastPoint;
+                    END Segment;
+                  END Data;
+                END SingleBindings.
+                """);
+        var token = CancellationToken.none();
+        var compiled = DbModelSources.compile(List.of("SingleBindings"), List.of(source), "test", token);
+        var plan = SchemaPlan.plan(new SchemaSources(compiled, List.of()), PostgisBackend.PROFILE, false,
+                2056, true, Optional.empty(), new SqlNames(), DbInheritance.Profile.NEW_CLASS, Set.of(),
+                false, DbEnumOptions.DEFAULT, Set.of(Ili2dbLayout.SchemaOption.UNIQUE), true, token);
+        assertEquals(List.of(List.of("firstpoint_2056", "lastpoint_21781")), plan.uniqueKeys().get("segment"));
+    }
 }

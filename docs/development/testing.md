@@ -1041,3 +1041,9 @@ Die JUnit-Rohberichte stehen unter `interlis-db/build/test-results/dbInteropTest
 [SchemaExchangeDistributionInteropTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/SchemaExchangeDistributionInteropTest.java) prüft auf beiden Datenbanken die Wiederholung und Ergänzung eines befüllten Places-Schemas, den kombinierten Import, den Rückwechsel und den Katalog nach einem späten Fehler. Eine 2.4-Lieferung wählt ein vorhandenes und ein neues Modell zusammen. Die [Ausgangsmessung](parity-after-n/README.md) bleibt unverändert.
 
 Der Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API führte zur gemeinsamen Modellauswahl, zum Erhalt der bisherigen Importisolation und zur Prüfung des früheren Abbruchs bei fremden Tabellen. Inaktive Smart-Schalter verändern wie in der Referenz keine aktive Abbildung.
+
+## Etappe P
+
+Die Methoden `mappingGeoPackage` und `mappingPostgis` im selben Prozessvergleich prüfen die erweiterten n:m-Links, eindeutige Geometrien je CRS, Enum-Tabellen mit Textspalten und beide Leser des übersetzten Modells. Ein manipulierter Originalkatalog muss scheitern und die publizierte XTF-Datei unverändert lassen. Die beiden `profile`-Tests prüfen die zehn Referenzanlagen aus der Ausgangsmessung mit der passenden Auswahl und den zugehörigen Optionen.
+
+Nach dem Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API prüft der Leser das Layout erst nach der Erkennung ungenutzter, nur namentlich reservierter Strukturen. Ein zusätzlicher Test deckt eindeutige Schlüssel über verschiedene Domänen mit je einer Bindung ab. Die Modellliste im XTF-2.3-Header der kompatiblen Starter ist unabhängig von der Anzahl gelieferter Körbe. Der native Export behält seine bisherige Auswahl.

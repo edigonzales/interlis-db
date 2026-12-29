@@ -112,9 +112,7 @@ final class DbSchemaReader {
         }
         var roots = DbMapping.storageRoots(plan, crsPair).stream().filter(ref -> plan.models().stream().anyMatch(model ->
                 model.name().canonical().equals(ref) && models.contains(model.name().declared().last()))).toList();
-        var selected = DbMapping.storageObjects(plan, roots, additionalTypes, token);
-        DbMapping.checkBasketLayout(plan, selected, settings.schemaOptions());
-        DbMapping.checkLayout(plan, selected, settings.inheritance(), settings.enumOptions(), settings.sqlEnableNull());
+        var candidates = DbMapping.storageObjects(plan, roots, additionalTypes, token);
         if (!settings.multiSrs() && plan.topics().stream()
                 .anyMatch(topic -> plan.rootModels().contains(topic.model()) && DbDomains.deferred(topic))) {
             throw unsupported("deferred generic domains require SETTINGS.useEpsgInNames");
@@ -126,27 +124,44 @@ final class DbSchemaReader {
         List<String> alignments = List.of();
         List<DbEnumLookup.Definition> definitions = List.of();
         if (enumLookup == DbEnumOptions.Lookup.PER_DEFINITION || enumLookup == DbEnumOptions.Lookup.WITH_ID) {
-            definitions = DbEnumLookup.definitions(plan, roots, selected, token);
+            definitions = DbEnumLookup.definitions(plan, roots, candidates, token);
             for (var definition : definitions) {
                 var declaration = definition.declaration();
                 var storedDefinition = enumLookup == DbEnumOptions.Lookup.WITH_ID
                         ? DbEnumLookup.root(plan, declaration) : declaration;
                 enumDefinitions.put(DbEnumLookup.name(plan, declaration), DbEnumLookup.name(plan, storedDefinition));
             }
-            alignments = DbEnumLookup.alignmentKinds(plan, selected).stream().map(DbEnumeration::alignmentName).toList();
+            alignments = DbEnumLookup.alignmentKinds(plan, candidates).stream().map(DbEnumeration::alignmentName).toList();
             for (var name : alignments) enumDefinitions.put(name, name);
-            if (enumLookup == DbEnumOptions.Lookup.PER_DEFINITION && DbEnumLookup.hasBoolean(plan, selected)) {
+            if (enumLookup == DbEnumOptions.Lookup.PER_DEFINITION && DbEnumLookup.hasBoolean(plan, candidates)) {
                 enumDefinitions.put(DbEnumLookup.BOOLEAN_DEFINITION, DbEnumLookup.BOOLEAN_DEFINITION);
             }
         }
         var enumTableNames = new HashSet<>(enumDefinitions.values());
-        var scope = new MetadataScope(mappedModels, selected.stream()
+        var scope = new MetadataScope(mappedModels, candidates.stream()
                 .map(object -> object.name().declared().toString()).collect(Collectors.toSet()), enumTableNames);
         var storedLayout = StoredLayout.read(db, scope);
         var classNames = storedLayout.classNames();
         var unselectedOwners = storedLayout.unselectedOwners();
         var attrNames = storedLayout.attributes();
         var transformations = storedLayout.transformations();
+        // 5.5.2 may reserve a name for an unused imported structure subtype without installing it.
+        // Never omit a selected or directly referenced type, or accept partial metadata for an existing table.
+        var omitted = new HashSet<SymbolRef>();
+        for (var type : candidates) {
+            String path = type.name().declared().toString();
+            if (type.kind() == SymbolKind.STRUCTURE && type.baseType().isPresent() && !roots.contains(type.model())
+                    && classNames.containsKey(path) && !transformations.classes().containsKey(path)
+                    && !storedLayout.inheritance().containsKey(path)
+                    && !CatalogFacts.hasPhysicalTable(db, classNames.get(path))) omitted.add(type.symbol());
+        }
+        var selected = omitted.isEmpty() ? candidates : DbMapping.storageObjects(plan, roots, additionalTypes, omitted, token);
+        if (!omitted.isEmpty()) {
+            selected.forEach(type -> omitted.remove(type.symbol()));
+            for (var ref : omitted) classNames.remove(plan.object(ref).orElseThrow().name().declared().toString());
+        }
+        DbMapping.checkBasketLayout(plan, selected, settings.schemaOptions());
+        DbMapping.checkLayout(plan, selected, settings.inheritance(), settings.enumOptions(), settings.sqlEnableNull());
         var usedAttributeTransformations = new HashSet<String>();
         var wrappedGeometries = DbWrappedGeometry.discover(plan, selected,
                 field -> transformations.attributes().get(field.name().declared().toString()));
@@ -171,7 +186,8 @@ final class DbSchemaReader {
         var linkRoles = rules.linkRoles();
         var associations = rules.associations();
         var layout = rules.bind(plan, selected, settings.inheritance(),
-                settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.TYPE_DISCRIMINATOR), transformations.classes());
+                settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.TYPE_DISCRIMINATOR), transformations.classes(),
+                omitted.stream().map(ref -> plan.object(ref).orElseThrow().baseType().orElseThrow()).collect(Collectors.toSet()));
         for (var view : DbViews.declarations(plan, new SqlNames()).keySet()) {
             if (!classNames.containsKey(view)) continue; // Older interlis-db schemas omit virtual views.
             if (!DbInheritance.Strategy.NEW_CLASS.value.equals(transformations.classes().remove(view))

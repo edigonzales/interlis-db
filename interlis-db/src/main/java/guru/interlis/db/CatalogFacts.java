@@ -408,13 +408,19 @@ final class CatalogFacts {
     }
 
     static void requirePhysicalTable(Database db, String name) throws SQLException {
+        if (!hasPhysicalTable(db, name)) throw new DbException("Missing or ambiguous physical table " + name);
+    }
+
+    static boolean hasPhysicalTable(Database db, String name) throws SQLException {
         var metadata = db.connection().getMetaData();
         String escape = metadata.getSearchStringEscape();
         try (var tables = metadata.getTables(db.connection().getCatalog(), searchPattern(db.schema(), escape),
                 searchPattern(db.catalog().metadataTable(db, name), escape), new String[]{"TABLE"})) {
-            if (!tables.next() || !key(db, name).equals(key(db, tables.getString("TABLE_NAME"))) || tables.next()) {
+            if (!tables.next()) return false;
+            if (!key(db, name).equals(key(db, tables.getString("TABLE_NAME"))) || tables.next()) {
                 throw new DbException("Missing or ambiguous physical table " + name);
             }
+            return true;
         }
     }
 

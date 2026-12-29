@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<i:transfer xmlns:i="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:g="http://www.interlis.ch/geometry/1.0" xmlns="http://www.interlis.ch/xtf/2.4/UniqueIndex24">
+  <i:headersection><i:models><i:model>UniqueIndex24</i:model></i:models><i:sender>interlis-db</i:sender></i:headersection>
+  <i:datasection>
+    <Topic i:bid="b95" i:domains="UniqueIndex24.Coord2=UniqueIndex24.Coord2_LV95">
+      <ClassC i:tid="o95"><attr1>shared</attr1><attr2><g:coord><g:c1>2600000.0</g:c1><g:c2>1200000.0</g:c2></g:coord></attr2></ClassC>
+    </Topic>
+    <Topic i:bid="b03" i:domains="UniqueIndex24.Coord2=UniqueIndex24.Coord2_LV03">
+      <ClassC i:tid="o03"><attr1>shared</attr1><attr2><g:coord><g:c1>600000.0</g:c1><g:c2>200000.0</g:c2></g:coord></attr2></ClassC>
+    </Topic>
+  </i:datasection>
+</i:transfer>

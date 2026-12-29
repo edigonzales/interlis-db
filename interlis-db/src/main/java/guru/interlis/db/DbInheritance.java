@@ -50,7 +50,8 @@ final class DbInheritance {
     private final Map<SymbolRef, Strategy> strategies;
     private final Map<SymbolRef, List<SymbolRef>> children;
 
-    DbInheritance(TransferPlan plan, List<Declaration> declarations, Profile profile, boolean alwaysDiscriminate) {
+    DbInheritance(TransferPlan plan, List<Declaration> declarations, Profile profile, boolean alwaysDiscriminate,
+                  Set<SymbolRef> reservedBases) {
         this.declarations = List.copyOf(declarations);
         this.profile = profile;
         var strategies = new LinkedHashMap<SymbolRef, Strategy>();
@@ -111,7 +112,7 @@ final class DbInheritance {
                 }
             }
             var physicalBase = bases.get(ref);
-            boolean discriminator = physicalBase.isEmpty() && (alwaysDiscriminate || typesByRoot.get(ref).stream().anyMatch(type ->
+            boolean discriminator = physicalBase.isEmpty() && (alwaysDiscriminate || reservedBases.contains(ref) || typesByRoot.get(ref).stream().anyMatch(type ->
                     !ref.equals(type.symbol()) && (profile == Profile.NEW_CLASS || !type.modifiers().contains(Modifier.ABSTRACT))));
             Optional<String> oidDomain = Optional.empty();
             boolean mixedTid = false;
@@ -157,7 +158,7 @@ final class DbInheritance {
             };
             declarations.add(new Declaration(object, names.get(object.symbol()), strategy));
         }
-        return new DbInheritance(plan, declarations, profile, alwaysDiscriminate);
+        return new DbInheritance(plan, declarations, profile, alwaysDiscriminate, Set.of());
     }
 
     static Strategy storedStrategy(ObjectDescriptor object, String value) {

@@ -117,7 +117,7 @@ final class SchemaSql {
                 for (String owner : plan.linkOwnerColumns(table)) columns.add("UNIQUE (" + quote(owner) + ")");
             }
             for (var key : plan.uniqueKeys().getOrDefault(table.name(), List.of())) {
-                dialect.addUniqueKey(table.name(), key, columns, uniqueIndexes);
+                dialect.addUniqueKey(table, key, columns, uniqueIndexes);
             }
             addColumnChecks(columns, plan.columnChecks().get(table.name()), dialect.mandatoryChecks());
             commands.add(dialect.create(table.name(), String.join(", ", columns), inlineKeys.getOrDefault(table.name(), List.of())));

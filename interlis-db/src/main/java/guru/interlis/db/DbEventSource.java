@@ -64,6 +64,7 @@ final class DbEventSource {
     private final TransferReceiver receiver;
     private final ReadProjection layout;
     private final RowValues decoder;
+    private final boolean compatibilityExport;
 
     DbEventSource(Database db, DbMapping mapping, TransferReceiver receiver, CancellationToken token) throws SQLException {
         this(db, mapping, receiver, token, DatabaseCommand.IdPolicy.NATIVE);
@@ -75,6 +76,7 @@ final class DbEventSource {
         this.db = db;
         this.mapping = mapping;
         this.receiver = receiver;
+        compatibilityExport = ids != DatabaseCommand.IdPolicy.NATIVE;
         this.token = token;
         layout = ReadProjection.prepare(db, mapping, token, ids);
         decoder = new RowValues(db, mapping, layout, token);
@@ -195,7 +197,8 @@ final class DbEventSource {
     private void startTransfer(List<SymbolRef> output, Set<SymbolRef> exported) throws SQLException {
         var plan = mapping.plan();
         boolean ili23 = mapping.version() == LanguageVersion.ILI23;
-        var header = output.isEmpty() ? mapping.models().stream().filter(ref -> exported.isEmpty() || exported.contains(ref)) : output.stream();
+        var header = output.isEmpty() ? mapping.models().stream()
+                .filter(ref -> (ili23 && compatibilityExport) || exported.isEmpty() || exported.contains(ref)) : output.stream();
         var declarations = header.map(ref -> {
             var model = plan.model(ref).orElseThrow();
             var symbol = (ModelSymbol) plan.symbol(ref).known().orElseThrow();

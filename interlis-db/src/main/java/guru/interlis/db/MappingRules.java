@@ -47,7 +47,7 @@ record MappingRules(Map<SymbolRef, String> names, List<EmbeddedAssociation> asso
     }
 
     DbInheritance bind(TransferPlan plan, List<ObjectDescriptor> objects, DbInheritance.Profile profile,
-                       boolean discriminator, Map<String, String> strategies) {
+                       boolean discriminator, Map<String, String> strategies, Set<SymbolRef> reservedBases) {
         var declarations = new ArrayList<DbInheritance.Declaration>();
         for (var object : objects) {
             String path = object.name().declared().toString();
@@ -61,6 +61,6 @@ record MappingRules(Map<SymbolRef, String> names, List<EmbeddedAssociation> asso
                 declarations.add(new DbInheritance.Declaration(object, table, DbInheritance.storedStrategy(object, strategy)));
             }
         }
-        return new DbInheritance(plan, declarations, profile, discriminator);
+        return new DbInheritance(plan, declarations, profile, discriminator, reservedBases);
     }
 }

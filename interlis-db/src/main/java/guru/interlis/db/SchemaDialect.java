@@ -61,7 +61,7 @@ abstract class SchemaDialect {
 
     String modelKeyColumns() { return "modelName, iliversion"; }
 
-    void addUniqueKey(String table, List<String> key, List<String> columns, List<String> indexes) {
+    void addUniqueKey(DbMapping.Table table, List<String> key, List<String> columns, List<String> indexes) {
         columns.add("UNIQUE (" + key.stream().map(Database::quote).collect(Collectors.joining(", ")) + ")");
     }
 
@@ -179,14 +179,27 @@ abstract class SchemaDialect {
     }
 
     static final class Postgres extends SchemaDialect {
-        private final String geometry;
+        private final SqlDialect spatial;
 
         private final SchemaPlan.SequenceBounds sequence;
 
-        Postgres(String schema, String geometry, DbEnumOptions options, SchemaPlan.SequenceBounds sequence) {
+        Postgres(String schema, SqlDialect spatial, DbEnumOptions options, SchemaPlan.SequenceBounds sequence) {
             super(schema, PostgisBackend.FORMAT, options);
-            this.geometry = geometry;
+            this.spatial = spatial;
             this.sequence = sequence;
+        }
+
+        @Override void addUniqueKey(DbMapping.Table table, List<String> key, List<String> columns, List<String> indexes) {
+            var shapes = table.columns().stream().filter(c -> c.kind().geometry()).map(DbMapping.Column::name)
+                    .collect(Collectors.toSet());
+            if (key.stream().noneMatch(shapes::contains)) {
+                super.addUniqueKey(table, key, columns, indexes);
+                return;
+            }
+            String expression = key.stream().map(name -> shapes.contains(name)
+                    ? spatial.extensionObject("st_asbinary") + "(" + quote(name) + ")" : quote(name))
+                    .collect(Collectors.joining(", "));
+            indexes.add("CREATE UNIQUE INDEX ON " + table(table.name()) + " (" + expression + ")");
         }
 
         @Override ForeignKeys foreignKeys() { return ForeignKeys.ALTER_TABLE; }
@@ -200,7 +213,7 @@ abstract class SchemaDialect {
         @Override String xmlType() { return "xml"; }
         @Override String decimalType(TypeDescriptor type) { return numericType(type); }
         @Override String geometryType(DbMapping.Column column) {
-            return geometry + "(" + column.geometryType() + (column.dimensions() == 3 ? "Z" : "") + ", " + column.srsId() + ")";
+            return spatial.extensionObject("geometry") + "(" + column.geometryType() + (column.dimensions() == 3 ? "Z" : "") + ", " + column.srsId() + ")";
         }
         @Override String tidType(boolean uuid) { return uuid ? "uuid DEFAULT " + UUID_DEFAULT : text(200); }
         @Override String jsonType() { return "jsonb"; }

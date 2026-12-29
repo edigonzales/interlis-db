@@ -471,6 +471,11 @@ final class DbMapping {
         for (var binding : storage.values()) {
             var fields = new HashMap<SymbolRef, SymbolRef>();
             for (var slot : binding.object().slots()) {
+                if (slot instanceof RoleSlot role && role.member().overridden()) {
+                    var base = binding.object().baseType().flatMap(plan::object).orElseThrow();
+                    var stored = roleSlots(base).stream().filter(parent -> sameEndpoint(parent, role)).findFirst().orElseThrow();
+                    fields.put(stored.symbol(), role.symbol());
+                }
                 if (slot instanceof AttributeSlot attribute && !attribute.attribute().transientAttribute()) {
                     if (attribute.attribute().overrides().isPresent()
                             && plan.type(attribute.effectiveType()).known().orElseThrow() instanceof EnumerationType) {
@@ -804,6 +809,11 @@ final class DbMapping {
 
     static List<ObjectDescriptor> storageObjects(TransferPlan plan, List<SymbolRef> roots, Set<String> additionalTypes,
                                                  CancellationToken token) {
+        return storageObjects(plan, roots, additionalTypes, Set.of(), token);
+    }
+
+    static List<ObjectDescriptor> storageObjects(TransferPlan plan, List<SymbolRef> roots, Set<String> additionalTypes,
+                                                 Set<SymbolRef> omittedSubtypes, CancellationToken token) {
         var topics = new HashSet<SymbolRef>();
         var dependencies = new ArrayDeque<SymbolRef>();
         for (var topic : plan.topics()) {
@@ -834,7 +844,7 @@ final class DbMapping {
             if (object.kind() == SymbolKind.STRUCTURE) {
                 object.baseType().flatMap(plan::object).ifPresent(base -> include(base, selected, pending));
                 for (var extension : extensions.getOrDefault(object.symbol(), List.of())) {
-                    include(extension, selected, pending);
+                    if (!omittedSubtypes.contains(extension.symbol())) include(extension, selected, pending);
                 }
             }
             for (var slot : attributes(object)) {
@@ -1257,11 +1267,22 @@ final class DbMapping {
                 .count() != 1) return false;
 
         var roles = roleSlots(object);
-        return roles.size() == 2 && roles.stream().map(RoleSlot::symbol).toList()
-                .equals(roleSlots(root).stream().map(RoleSlot::symbol).toList())
+        return roles.size() == 2 && roleSlots(root).size() == 2
+                && roleSlots(root).stream().allMatch(parent -> roles.stream().anyMatch(role -> sameEndpoint(parent, role)))
                 && roles.stream().allMatch(role -> role.role().aggregation() == RoleAggregation.NONE
                         && !CardinalityUpper.finite(0).equals(role.role().cardinality().upper())
                         && (!root.modifiers().contains(Modifier.ABSTRACT) || !CardinalityUpper.finite(1).equals(role.role().cardinality().upper())));
+    }
+
+    // An extended n:m association may narrow cardinalities while retaining the two root FK columns.
+    private static boolean sameEndpoint(RoleSlot parent, RoleSlot role) {
+        return parent.symbol().equals(role.symbol()) || role.member().overridden()
+                && parent.name().declared().last().equals(role.name().declared().last())
+                && parent.role().targets().equals(role.role().targets())
+                && parent.role().ordered() == role.role().ordered()
+                && parent.role().external() == role.role().external()
+                && !CardinalityUpper.finite(1).equals(parent.role().cardinality().upper())
+                && !CardinalityUpper.finite(1).equals(role.role().cardinality().upper());
     }
 
     private static List<RoleSlot> roleSlots(ObjectDescriptor association) {
@@ -1279,7 +1300,7 @@ final class DbMapping {
                     || object.kind() == SymbolKind.CLASS && base.kind() == SymbolKind.STRUCTURE)
                     && (catalogueWrapper || base.topic().equals(object.topic())
                     || (object.kind() == SymbolKind.STRUCTURE && base.topic().isEmpty() && base.model().equals(object.model()))
-                    || (object.kind() == SymbolKind.CLASS || refinedCompositions
+                    || (object.kind() == SymbolKind.CLASS || object.kind() == SymbolKind.ASSOCIATION || refinedCompositions
                         && flatScalarStructure(plan, object) && flatScalarStructure(plan, base))
                     && localTopic(plan, object, base))).isEmpty()) {
                 throw unsupported("base type outside the current topic or of a different kind at " + object.name().declared());

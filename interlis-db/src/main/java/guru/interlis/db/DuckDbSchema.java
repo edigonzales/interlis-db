@@ -25,8 +25,8 @@ final class DuckDbSchema extends SchemaDialect {
     @Override String tidType(boolean uuid) { return uuid ? "UUID DEFAULT uuid()" : text(200); }
     @Override String sequenceDefault() { return " DEFAULT " + DuckDbBackend.nextId(table(Ili2dbLayout.SEQUENCE)); }
     @Override String uniqueConstraint(String name, String columns) { return ""; }
-    @Override void addUniqueKey(String table, List<String> key, List<String> columns, List<String> indexes) {
-        indexes.add(uniqueIndex(table + "_" + String.join("_", key) + "_key", table,
+    @Override void addUniqueKey(DbMapping.Table table, List<String> key, List<String> columns, List<String> indexes) {
+        indexes.add(uniqueIndex(table.name() + "_" + String.join("_", key) + "_key", table.name(),
                 key.stream().map(Database::quote).collect(Collectors.joining(", "))));
     }
     @Override String index(String table, String column) {

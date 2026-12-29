@@ -219,6 +219,9 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                         && column.positionColumn().isEmpty()) continue;
                 if (column.slot() instanceof AttributeSlot field && field.cardinality().lower().signum() == 0
                         && (column.expandedStructure().isPresent() || column.external())) continue;
+                // A deferred generic has one physical column per CRS. Only one can be active per basket.
+                if (column.domainBinding().isPresent() && column.slot() instanceof AttributeSlot field
+                        && !requiredAttribute(mapping, kind, field)) continue;
                 boolean directGeometry = fixedGeometry(mapping, column);
                 boolean singleColumn = column.simpleScalar() || column.array().isPresent() || column.jsonValue().isPresent();
                 if (!singleColumn && !directGeometry) {
@@ -378,34 +381,52 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
         for (var constraint : constraints) {
             var rule = (UniquenessConstraint) constraint.definition();
             if (rule.where().isPresent() || rule.keys().isEmpty()) continue;
-            var columns = rule.keys().stream().map(expression -> uniqueColumn(mapping, table, expression)).toList();
-            if (columns.stream().anyMatch(java.util.Objects::isNull)) continue;
-            var key = new ArrayList<>(columns);
-            if (rule.basket()) {
-                if (!mapping.hasBasketColumn()) throw new DbException("UNIQUE (BASKET) requires --create-basket-col");
-                key.add(Ili2dbLayout.T_BASKET);
+            var choices = rule.keys().stream().map(id -> uniqueColumns(mapping, table, id)).toList();
+            if (choices.stream().anyMatch(List::isEmpty)) continue;
+            // Expand one key per concrete binding. Never combine columns from different CRSs.
+            var bindings = choices.stream().filter(group -> group.size() > 1).flatMap(List::stream)
+                    .flatMap(c -> c.domainBinding().stream()).distinct().toList();
+            if (bindings.stream().map(b -> b.generic()).distinct().count() > 1) {
+                throw DbMapping.unsupported("unique key across independent generics in " + table.name());
             }
-            keys.add(List.copyOf(key));
+            for (int i = 0; i < Math.max(1, bindings.size()); i++) {
+                var binding = bindings.isEmpty() ? null : bindings.get(i);
+                var key = new ArrayList<String>();
+                for (var alternatives : choices) {
+                    var active = alternatives.stream().filter(c -> alternatives.size() == 1
+                            || c.domainBinding().orElseThrow().equals(binding)).toList();
+                    if (active.size() != 1) throw DbMapping.unsupported("ambiguous unique key in " + table.name());
+                    key.add(active.getFirst().name());
+                }
+                if (rule.basket()) {
+                    if (!mapping.hasBasketColumn()) throw new DbException("UNIQUE (BASKET) requires --create-basket-col");
+                    key.add(Ili2dbLayout.T_BASKET);
+                }
+                keys.add(List.copyOf(key));
+            }
         }
         return List.copyOf(keys);
     }
 
-    private static String uniqueColumn(DbMapping mapping, DbMapping.Table table, ExpressionId id) {
+    private static List<DbMapping.Column> uniqueColumns(DbMapping mapping, DbMapping.Table table, ExpressionId id) {
         var expression = mapping.plan().schema().queries().expression(new ExpressionRef(mapping.plan().snapshotId(), id))
                 .known().orElseThrow();
-        if (!(expression instanceof PathExpression path) || path.path().steps().size() != 1) return null;
+        if (!(expression instanceof PathExpression path) || path.path().steps().size() != 1) return List.of();
         var target = switch (path.path().steps().getFirst()) {
             case PathStep.AttributeStep attribute -> attribute.target();
             case PathStep.RoleStep role -> role.target();
             default -> null;
         };
-        if (target == null) return null;
+        if (target == null) return List.of();
         var columns = table.columns().stream().filter(column -> column.slot().symbol().symbol().equals(target)).toList();
-        if (columns.size() != 1) return null;
+        if (!columns.isEmpty() && columns.stream().allMatch(c -> c.domainBinding().isPresent() && c.kind().geometry())) {
+            return columns;
+        }
+        if (columns.size() != 1) return List.of();
         var column = columns.getFirst();
         if (column.array().isPresent() || column.jsonValue().isPresent() || column.expandedStructure().isPresent()
-                || column.textExpansion().isPresent() || column.kind().geometry() || column.kind() == DbMapping.Kind.XML) return null;
-        return column.name();
+                || column.textExpansion().isPresent() || column.kind().geometry() || column.kind() == DbMapping.Kind.XML) return List.of();
+        return columns;
     }
 
     List<String> discriminatorTypes(DbMapping.Table table) {
