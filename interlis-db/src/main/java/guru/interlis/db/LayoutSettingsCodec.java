@@ -30,8 +30,8 @@ final class LayoutSettingsCodec {
                     DbInheritance.Profile inheritance, boolean strokeArcs,
                     Set<Ili2dbLayout.AttributeTransformation> transformations, DbEnumOptions enumOptions,
                     Set<Ili2dbLayout.SchemaOption> schemaOptions, String rowIdColumn, boolean nameByTopic, SqlNames.Naming naming) {
-        CrsDefaults crs(String model) {
-            return new CrsDefaults(defaultEpsg, modelEpsg(modelEpsgAssignments, model));
+        CrsDefaults crs() {
+            return CrsDefaults.parse(defaultEpsg, modelEpsgAssignments);
         }
     }
 
@@ -65,7 +65,7 @@ final class LayoutSettingsCodec {
     }
 
     static Settings forPlan(SchemaPlan plan, boolean indexes) {
-        return new Settings(plan.splitGeometries(), plan.defaultEpsg(), null, false, plan.multiSrs(),
+        return new Settings(plan.splitGeometries(), plan.defaultEpsg(), plan.crs().setting(), false, plan.multiSrs(),
                 plan.mapping().crsPair().map(DbCrsPair::assignment), indexes, !plan.sqlNotNull(), plan.mapping().profile(),
                 plan.strokeArcs(), plan.transformations(), plan.enumOptions(), plan.schemaOptions(), plan.names().rowId(), plan.names().byTopic(), plan.names().naming());
     }
@@ -77,6 +77,7 @@ final class LayoutSettingsCodec {
         if (plan.nameByTopic()) rows.put(PREFIX + "nameOptimization", "topic");
         if (plan.sqlEnableNull()) rows.put(PREFIX + "SqlNull", "enable");
         rows.put(PREFIX + "defaultSrsAuthority", "EPSG");
+        if (plan.modelEpsgAssignments() != null) rows.put(PREFIX + "modelSrsCode", plan.modelEpsgAssignments());
         if (plan.defaultEpsg() != 0) rows.put(PREFIX + "defaultSrsCode", Integer.toString(plan.defaultEpsg()));
         rows.put(PREFIX + "maxSqlNameLength", Integer.toString(plan.naming().length()));
         if (plan.naming().qualified()) rows.put(PREFIX + "nameOptimization", "disable");
@@ -160,8 +161,8 @@ final class LayoutSettingsCodec {
                 DbCrsPair.Models.parse(assignment, assignment.split("=", 2)[0]));
         if (srsModels.isPresent() && !multiSrs) throw unsupported("SETTINGS.srsModelAssignment requires --multiSrs");
         srsModels = srsModels.filter(pair -> !Collections.disjoint(models, pair.names()));
-        if (srsModels.isPresent() && !models.equals(List.of(srsModels.orElseThrow().original()))) {
-            throw unsupported("select the original CRS model by itself: " + srsModels.orElseThrow().original());
+        if (srsModels.isPresent() && !srsModels.orElseThrow().names().containsAll(models)) {
+            throw unsupported("unrelated models selected with CRS pair: " + srsModels.orElseThrow().original());
         }
         String geometryLayout = settings.get(Ili2dbLayout.GEOMETRY_LAYOUT);
         boolean referenceEpsgHeader = isSender(sender, "ili2gpkg-5.5.2");
@@ -202,19 +203,6 @@ final class LayoutSettingsCodec {
         if (value == null) return false;
         if (!supported.equals(value)) throw unsupported("SETTINGS." + key.substring(PREFIX.length()));
         return true;
-    }
-
-    private static int modelEpsg(String assignments, String modelName) {
-        if (assignments == null || assignments.isBlank()) return 0;
-        int epsg = 0;
-        for (String assignment : assignments.split(";")) {
-            int separator = assignment.indexOf('=');
-            if (separator <= 0) throw unsupported("invalid SETTINGS.modelSrsCode assignment");
-            if (!modelName.equals(assignment.substring(0, separator))) continue;
-            if (epsg != 0) throw unsupported("multiple SETTINGS.modelSrsCode assignments for " + modelName);
-            epsg = Ili2dbLayout.parseEpsgCode(assignment.substring(separator + 1), "SETTINGS.modelSrsCode for " + modelName);
-        }
-        return epsg;
     }
 
     private static boolean isSender(String sender, String version) {

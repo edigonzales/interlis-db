@@ -26,7 +26,7 @@ final class DbCrsPair {
     record Models(String original, String alternate) {
         static Models parse(String value, String selected) {
             String[] names = value.split("=", -1);
-            if (names.length != 2 || !selected.equals(names[0])
+            if (names.length != 2 || !names[0].matches("[A-Za-z][A-Za-z0-9_]*") || !selected.equals(names[0])
                     || !names[1].matches("[A-Za-z][A-Za-z0-9_]*") || names[0].equals(names[1])) {
                 throw new DbException("Expected an alternate CRS model assignment " + selected + "=Alternative");
             }

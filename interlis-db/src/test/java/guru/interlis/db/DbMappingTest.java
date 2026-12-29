@@ -75,7 +75,7 @@ final class DbMappingTest {
             var token = CancellationToken.none();
             var plan = DbModelSources.compile(List.of("Readings"), List.of(source), "test model", token).plan();
             var options = new DbEnumOptions(true, false, false, DbEnumOptions.Lookup.NONE);
-            var rejected = assertThrows(DbException.class, () -> DbMapping.planNew(plan, PostgisBackend.PROFILE, false, 2056, false,
+            var rejected = assertThrows(DbException.class, () -> DbMapping.planNew(plan, PostgisBackend.PROFILE, false, DbMapping.CrsDefaults.parse(2056, null), false,
                     Optional.empty(), new SqlNames(), DbInheritance.Profile.NEW_CLASS, Set.of(), false, options,
                     Set.of(), false, token));
             assertTrue(rejected.getMessage().contains("extended attribute in inheritance at Readings.Data.SmartUnit.State"),
@@ -108,7 +108,7 @@ final class DbMappingTest {
                     """.formatted(version));
             var token = CancellationToken.none();
             var plan = DbModelSources.compile(List.of("Readings"), List.of(source), "test model", token).plan();
-            var mapping = DbMapping.planNew(plan, PostgisBackend.PROFILE, false, 2056, false, Optional.empty(), new SqlNames(),
+            var mapping = DbMapping.planNew(plan, PostgisBackend.PROFILE, false, DbMapping.CrsDefaults.parse(2056, null), false, Optional.empty(), new SqlNames(),
                     DbInheritance.Profile.SMART2, Set.of(), false, DbEnumOptions.DEFAULT, Set.of(), false, token);
             var concrete = mapping.tables().stream().filter(table -> table.name().equals("specializedunit"))
                     .findFirst().orElseThrow();

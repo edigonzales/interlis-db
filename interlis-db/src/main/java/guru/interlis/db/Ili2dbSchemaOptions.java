@@ -18,6 +18,8 @@ final class Ili2dbSchemaOptions {
             boolean matches = switch (key) {
                 case "--defaultSrsCode" -> schema.defaultEpsg() == stored.defaultEpsg();
                 case "--gpkgMultiGeomPerTable", "--oneGeomPerTable" -> schema.splitGeometries() == stored.splitGeometries();
+                case "--modelSrsCode" -> create.crs().models().equals(stored.crs().models());
+                case "--altSrsModel" -> create.srsModels().equals(stored.srsModels());
                 case "--multiSrs" -> schema.multiSrs() == stored.multiSrs();
                 case "--sqlEnableNull" -> create.sqlNotNull() != stored.sqlEnableNull();
                 case "--createGeomIdx" -> schema.createGeometryIndexes() == stored.createGeometryIndexes();

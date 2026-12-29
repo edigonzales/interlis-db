@@ -2,7 +2,7 @@
 
 Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db-5.5.2.md). Hier gelten die [kompatiblen Starter](compatibility.md) für INTERLIS 2.3 und 2.4. Der [Vergleich vollständiger Aufträge](../development/parity-m/README.md) zeigt die getesteten Kombinationen und Laufzeitvoraussetzungen. Für DuckDB gelten das [separate Inventar mit 112 Namen](ili2duckdb-5.5.2.md) und die [Freigabe für ausgewählte Jobs](../development/parity-n/README.md).
 
-**102 Namen sind in mindestens einem Profil verwendbar, 18 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 93 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 100 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus. Bei den beiden Sequenzgrenzen gilt die Ausnahme nur für GeoPackage.
+**106 Namen sind in mindestens einem Profil verwendbar, 14 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 97 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 104 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus. Bei den beiden Sequenzgrenzen gilt die Ausnahme nur für GeoPackage.
 
 * Die Spalten G und P stehen für ili2gpkg und ili2pg. Ein Link bezeichnet den Prozessvergleich mit mindestens einem geprüften Aufruf. „Aus“ ist eine bewusste Ausnahme mit Fehlerstatus 1, „–“ gehört nicht zum Parser des jeweiligen Originals. Der ausführliche [Versuchsbericht](../development/parity-l/README.md) nennt die geprüften Kombinationen und Gegenbeispiele.
 * Die Vorgabe beschreibt die Referenz ohne den Schalter. Die letzte Spalte nennt die Wirkung im geprüften Profil bzw. die Referenzwirkung und den Grund der Ausnahme. Für alle ausgeschlossenen Schreibweisen gilt, dass interlis-db die Arbeit vor dem Öffnen der Datenbank abbricht.
@@ -42,7 +42,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--baskets BIDLISTE` | [Austausch][proc] | [Austausch][proc] | alle | Filtert anhand der BID-Liste. Abfragefilter schliessen sich gegenseitig aus. |
 | `--topics TOPICLISTE` | [Austausch][mutation] | [Austausch][mutation] | alle | Filtert anhand qualifizierter Topic-Namen. |
 | `--exportModels MODELLLISTE` | [L][ops] | [L][ops] | wie Auswahl | Projiziert die Ausgabe auf die ausgewählten unterstützten Modellwurzeln. |
-| `--exportCrsModels MODELL` | Aus | Aus | keine Umleitung | Wählt das CRS-Modell für die Ausgabe. Die native CRS-Paarung deckt die Referenzprojektion nicht allgemein ab. Keine automatische Umleitung. |
+| `--exportCrsModels MODELL` | [R][Rtests] | [R][Rtests] | keine Umleitung | Wählt das Ausgabemodell des gespeicherten CRS-Paars. Eine belegte inaktive Geometriespalte führt zum Abbruch. |
 | `--translation PAARE` | Aus | Aus | keine Paare | Ordnet externe Übersetzungen von INTERLIS 1 zu. Ohne ITF-Abbildung ist diese Zuordnung nicht möglich. Nur modellierte Übersetzungen verwenden. |
 | `--ver3-translation[=B]` | Aus | Aus | aus | Erzeugt getrennte Tabellen für Übersetzungen nach älteren Regeln. Die gemeinsame Originalabbildung kann dieses Layout nicht lesen. |
 | `--ver4-translation[=B]` | [L][ops] | [L][ops] | Originalabbildung | Veraltete Wahl der gemeinsamen Abbildung von TRANSLATION OF. Bei der Anlage mit Hinweis akzeptiert. |
@@ -101,10 +101,10 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--beautifyEnumDispName[=B]` | [L][ops] | [L][ops] | aus | Erzeugt Anzeigetexte mit ersetzten Unterstrichen. |
 | `--defaultSrsAuth AUTH` | [L][ops] | [L][ops] | EPSG | Bestimmt die CRS-Behörde. Unterstützt ist EPSG. |
 | `--defaultSrsCode CODE` | [L][ops] | [L][ops] | aus Modell | Ergänzt den fehlenden EPSG-Code. |
-| `--modelSrsCode PAARE` | Aus | Aus | keine Zuordnung | Setzt modellweise CRS-Vorgaben. Die Priorität mehrerer Vorgaben ist im Starter nicht abgebildet. Kein stiller Rückfall auf das Standard-CRS. |
+| `--modelSrsCode PAARE` | [R][Rtests] | [R][Rtests] | keine Zuordnung | Modellbezogene EPSG-Codes als A=2056;B=21781. Eine explizite Domänenangabe hat Vorrang. |
 | `--multiSrs[=B]` | [Schema][physical] | [Schema][physical] | aus | Aktiviert die unterstützte Abbildung mehrerer räumlicher Bezugssysteme. |
-| `--domains ZUORDNUNG` | Aus | Aus | keine Zuordnung | Überschreibt Domänenbindungen. Ohne passende Koordination der Basket- und Geometrieabbildung wäre das Ergebnis mehrdeutig. |
-| `--altSrsModel A=B` | Aus | Aus | kein Modellpaar | Ordnet ein alternatives CRS-Modell zu. Die native Sonderlösung ist kein allgemeiner Ersatz für die Referenzpaare. |
+| `--domains ZUORDNUNG` | [R][Rtests] | [R][Rtests] | keine Zuordnung | Wählt beim Export zulässige Bindungen generischer Domänen in XTF 2.4. Mehrere Paare durch Leerzeichen trennen. |
+| `--altSrsModel A=B` | [R][Rtests] | [R][Rtests] | kein Modellpaar | Ein Paar strukturgleicher flacher Modelle in INTERLIS 2.3 mit --multiSrs und Auswahl des Originals. |
 | `--strokeArcs[=B]` | [L][ops] | [L][ops] | aus | Linearisiert Kreisbögen in den unterstützten Geometrien. |
 | `--disableRounding[=B]` | [Austausch][proc] | [Austausch][proc] | aus | Deaktiviert die Rundung beim Import. |
 | `--disableBoundaryRecoding[=B]` | Aus | Aus | aus | Unterbindet die Korrektur sich berührender Grenzen. Die gleiche automatische Reparatur ist nicht implementiert. Geometrien bleiben an die Speicherprüfung gebunden. |
@@ -138,3 +138,4 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 [mutation]: ../development/parity-k/README.md
 
 [names]: ../development/testing.md#etappe-q
+[Rtests]: ../development/testing.md#etappe-r

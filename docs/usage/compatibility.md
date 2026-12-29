@@ -139,3 +139,9 @@ Bei GeoPackage und PostGIS verwendet `--disableNameOptimization` Modell und gege
 `--iliMetaAttrs datei.toml` unterstützt lokale UTF-8-Dateien mit Modellpfaden als Abschnitten und einzelnen Textwerten. Zum Beispiel kann der Abschnitt `["Simple23.TestA.ClassA1"]` die Zeile `ili2db.dispName="Haus"` enthalten. Eine Deklaration im Modell hat Vorrang. Das Profil unterstützt keine externen Änderungen von `CRS`, `ili2db.mapping` oder `ili2db.oid`. Beim erneuten Aufruf bleiben bestehende Einträge erhalten. Die externe Datei wird nicht im Modelltext gespeichert.
 
 Eine Reservierung in CLASSNAME ersetzt keine physische Tabelle. Benötigt ein Zusatzmodell die nachträgliche Materialisierung eines reservierten Strukturtyps oder neue Eigentümerspalten in einer bestehenden Tabelle, bricht der Starter vor der Änderung ab. Im GeoPackage-Vergleich mit `UseStruct23` meldete das Original Erfolg und hinterlegte `item_info` in ATTRNAME, obwohl die Spalte in `struct` fehlte. Der Ersatz vermeidet diesen inkonsistenten Zustand.
+
+### Referenzsysteme
+
+Die Auflösung verwendet zuerst das explizite Referenzsystem der Domäne, dann den Eintrag ihres Modells in `--modelSrsCode 'A=2056;B=21781'`, zuletzt `--defaultSrsCode`. Beim Lesen gelten die gespeicherten Einstellungen. Für alternative Spalten unterstützt `--multiSrs` ein Paar strukturgleicher flacher 2.3-Modelle über `--altSrsModel A=B` bei Anlage mit `--models A`. Beim Export wählen `--exportCrsModels B` bzw. in 2.4 `--domains 'M.Coord=M.Coord_LV95'` vorhandene Werte aus. Mehrere Domänenbindungen werden durch Leerzeichen getrennt.
+
+Diese Optionen transformieren keine Koordinaten. Die Auswahl muss zu den belegten Spalten der exportierten Baskets passen. Wo 5.5.2 beim Wechsel eine Geometrie auslassen kann, bricht interlis-db den Export ab. Mit `--baskets` lässt sich die Auswahl eingrenzen. Siehe [Gegenproben](../development/testing.md#etappe-r).

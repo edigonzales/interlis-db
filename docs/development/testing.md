@@ -1074,3 +1074,9 @@ Der gemeinsame Lauf für O bis Q verwendet JDK 25 und lokale SDKs. Die zwölf Me
   :interlis-db:dbInteropTest --tests '*SchemaExchangeDistributionInteropTest' \
   :interlis-db:dbTest --tests '*TranslationStorageTest' --tests '*ModelExtensionStorageTest' --tests '*HierarchyProfileTest'
 ```
+
+## Etappe R
+
+`CrsDistributionInteropTest` startet beide Distributionen und ili2db 5.5.2 auf getrennten GeoPackages und PostGIS-Schemata. Für CrsCoord23, MultiCrs23, MultiCrs24 und GenericValueRanges24 vergleicht der Test die Geometriekataloge, importiert mit dem jeweils anderen Werkzeug und liest mit beiden. Die Gegenproben prüfen auch die gespeicherten Domänen, belegte Spalten, einzelne Koordinaten und den Schutz einer vorhandenen Ausgabedatei. Bei expliziter Auswahl beider 2.3-Modelle nennt auch der Originalkopf beide Namen. Im Basket steht das gewählte Ziel.
+
+`MultiSrsStorageTest` und `ModelExtensionStorageTest` prüfen die Speicherverträge. Die Kompatibilitätsanpassung für einen INTERLIS-2.4-Typmodellblock mit ausschliesslich Domänen und CONTEXT betrifft nur die Compiler-Eingabe in interlis-db. Originalsyntax und gespeicherter Modelltext bleiben erhalten.

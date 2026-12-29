@@ -49,8 +49,8 @@ final class SchemaDelta {
     static SchemaDelta plan(Database db, List<String> models, SchemaSources sources,
                             LayoutSettingsCodec.Settings settings, CancellationToken token) throws SQLException {
         var names = StoredLayout.namesForExtension(db, models, settings.inheritance(), settings.nameByTopic(), settings.naming());
-        var candidate = SchemaPlan.plan(sources, db.profile(), settings.splitGeometries(), settings.defaultEpsg(),
-                settings.multiSrs(), Optional.empty(), names, settings.inheritance(), settings.transformations(),
+        var candidate = SchemaPlan.plan(sources, db.profile(), settings.splitGeometries(), settings.crs(),
+                settings.multiSrs(), settings.srsModels(), names, settings.inheritance(), settings.transformations(),
                 settings.strokeArcs(), settings.enumOptions(), settings.schemaOptions(), !settings.sqlEnableNull(), token);
         var files = StoredLayout.newModelFiles(db, candidate.modelFiles(), token);
         var extension = candidate.withModelFiles(files);

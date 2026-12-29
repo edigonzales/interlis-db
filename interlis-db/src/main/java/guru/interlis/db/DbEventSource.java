@@ -87,20 +87,33 @@ final class DbEventSource {
 
     void emit(List<String> requestedModels, List<String> datasets, List<String> bids,
               List<String> requestedTopics, List<String> outputModels) throws SQLException {
+        emit(requestedModels, datasets, bids, requestedTopics, outputModels, null, null);
+    }
+
+    void emit(List<String> requestedModels, List<String> datasets, List<String> bids,
+              List<String> requestedTopics, List<String> outputModels, String domains, String crsModel) throws SQLException {
         token.throwIfCancellationRequested();
         var plan = mapping.plan();
+        if (crsModel != null) {
+            if (mapping.crsPair().filter(pair -> pair.assignment().names().contains(crsModel)).isEmpty()) {
+                throw new DbException("Unknown --exportCrsModels target: " + crsModel);
+            }
+            // 5.5.2 projects the basket, but keeps both selected 2.3 models in the transfer header.
+            outputModels = List.of(crsModel);
+        }
+        if (domains != null && mapping.version() != LanguageVersion.ILI24) throw new DbException("--domains requires INTERLIS 2.4");
         var output = outputModels.stream().map(name -> plan.models().stream()
                 .filter(model -> model.name().declared().last().equals(name)).findFirst().orElseThrow().symbol()).toList();
         if (!mapping.hasBasketColumn()) {
             checkStructureOwners(db, mapping, ExportBaskets.UNPARTITIONED, token);
             checkLinkOwners(db, mapping, ExportBaskets.UNPARTITIONED, token);
             var topics = plan.topics().stream().filter(topic -> mapping.models().contains(topic.model()))
-                    .filter(topic -> !topic.abstractTopic()).map(topic -> exportTopic(mapping, topic, output)).toList();
+                    .filter(topic -> !topic.abstractTopic()).map(topic -> exportTopic(mapping, topic, output, crsModel)).toList();
             var exported = topics.stream().map(topic -> topic.output().model()).collect(Collectors.toSet());
-            startTransfer(output, exported);
+            startTransfer(crsModel == null ? output : List.of(), exported);
             for (var topic : topics) {
                 var bid = new BasketId(layout.basket(topic.stored()), IdOrigin.SYNTHETIC);
-                emitBasket(topic, 0, bid, DbDomains.read(plan, topic.stored(), null, bid.value()));
+                emitBasket(topic, 0, bid, DbDomains.read(plan, topic.stored(), domains, bid.value()));
             }
             receiver.accept(new TransferEvent.EndTransfer());
             return;
@@ -132,7 +145,7 @@ final class DbEventSource {
         var selectedTopics = new HashMap<String, ExportTopic>();
         for (var name : selectedNames) {
             var stored = requestedTopics.isEmpty() ? selectedTopic(topics, name) : topics.get(name);
-            selectedTopics.put(name, exportTopic(mapping, stored, output));
+            selectedTopics.put(name, exportTopic(mapping, stored, output, crsModel));
         }
         if (selectedTopics.isEmpty()) {
             throw new DbException(!datasets.isEmpty() ? "Dataset has no baskets: " + String.join(", ", datasets)
@@ -147,14 +160,14 @@ final class DbEventSource {
         try (var statement = selection.prepare(db, sql)) {
             db.fetchInPages(statement);
             try (var rows = statement.executeQuery()) {
-                startTransfer(output, exported);
+                startTransfer(crsModel == null ? output : List.of(), exported);
                 var emittedBids = new HashSet<String>();
                 while (rows.next()) {
                     token.throwIfCancellationRequested();
                     var topicName = rows.getString(2);
                     var stored = selectedTopic(topics, topicName);
                     var topic = selectedTopics.get(topicName);
-                    String domains = rows.getString(4);
+                    String storedDomains = rows.getString(4);
                     long basketId = rows.getLong(1);
                     var storedBid = storedBid(rows.getString(3));
                     if (storedBid.isEmpty() && hasStableBasketOid(stored)) {
@@ -164,7 +177,10 @@ final class DbEventSource {
                             .orElseGet(() -> new BasketId(Long.toString(basketId), IdOrigin.SYNTHETIC));
                     // ili2db uses the decimal row ID for a missing BID. Reject collisions even without a writer.
                     if (!emittedBids.add(bid.value())) throw new DbException("Duplicate basket ID " + bid.value());
-                    var bindings = DbDomains.read(plan, stored, domains, bid.value());
+                    var bindings = DbDomains.read(plan, stored, domains == null ? storedDomains : domains, bid.value());
+                    if (domains != null && storedDomains != null && !storedDomains.isBlank()) {
+                        DbDomains.read(plan, stored, storedDomains, bid.value());
+                    }
                     emitBasket(topic, basketId, bid, bindings);
                 }
             }
@@ -220,9 +236,15 @@ final class DbEventSource {
         SymbolRef rowTopic() { return (projected ? stored : output).symbol(); }
     }
 
-    private static ExportTopic exportTopic(DbMapping mapping, TopicDescriptor stored, List<SymbolRef> outputModels) {
+    private static ExportTopic exportTopic(DbMapping mapping, TopicDescriptor stored, List<SymbolRef> outputModels, String crsModel) {
         if (outputModels.isEmpty() || outputModels.contains(stored.model())) return new ExportTopic(stored, stored, false);
         var plan = mapping.plan();
+        if (crsModel != null) {
+            // Select only an existing EPSG variant. RowValues rejects populated inactive columns.
+            var target = plan.topics().stream().filter(topic -> outputModels.contains(topic.model())
+                    && topic.name().declared().last().equals(stored.name().declared().last())).findFirst().orElseThrow();
+            return new ExportTopic(stored, target, false);
+        }
         var canonical = plan.model(stored.model()).orElseThrow().name().canonical();
         for (var model : outputModels) {
             if (plan.model(model).orElseThrow().name().canonical().equals(canonical)) {

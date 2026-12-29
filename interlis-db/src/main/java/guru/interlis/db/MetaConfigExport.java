@@ -17,9 +17,8 @@ final class MetaConfigExport {
         var layout = StoredLayout.readSettings(db, models);
         var result = new TreeMap<String, Object>();
         if (!models.isEmpty()) result.put("models", String.join(";", models));
-        if (layout.modelEpsgAssignments() != null || layout.srsModels().isPresent()) {
-            throw new DbException("Cannot export model-specific CRS settings");
-        }
+        if (layout.modelEpsgAssignments() != null) result.put("modelSrsCode", layout.modelEpsgAssignments());
+        layout.srsModels().ifPresent(pair -> result.put("altSrsModel", pair.setting()));
         if (layout.defaultEpsg() != 0) result.put("defaultSrsCode", layout.defaultEpsg());
         result.put("defaultSrsAuth", "EPSG");
         result.put("multiSrs", layout.multiSrs());

@@ -22,7 +22,7 @@ import java.util.Set;
 final class Ili2dbCli {
     private static final Set<String> OPERATIONS = Set.of("--schemaimport", "--import", "--export", "--update", "--validate", "--replace", "--delete", "--exportMetaConfig");
     private static final Set<String> CONNECTION = Set.of("--dbhost", "--dbport", "--dbdatabase", "--dbschema", "--dbusr", "--dbpwd");
-    private static final Set<String> SCHEMA = Set.of("--nameByTopic", "--disableNameOptimization", "--maxNameLength", "--nameLang",
+    private static final Set<String> SCHEMA = Set.of("--modelSrsCode", "--altSrsModel", "--nameByTopic", "--disableNameOptimization", "--maxNameLength", "--nameLang",
             "--createNlsTab", "--iliMetaAttrs", "--t_id_Name", "--defaultSrsCode", "--defaultSrsAuth", "--noSmartMapping",
             "--strokeArcs", "--sqlEnableNull", "--smart1Inheritance", "--smart2Inheritance", "--multiSrs",
             "--createGeomIdx", "--gpkgMultiGeomPerTable", "--oneGeomPerTable", "--createSingleEnumTab",
@@ -32,7 +32,8 @@ final class Ili2dbCli {
             "--disableValidation", "--disableRounding", "--doSchemaImport", "--deleteData", "--logtime", "--verbose",
             "--ver4-noSchemaImport", "--ver4-translation", "--trace", "--disableAreaValidation",
             "--forceTypeValidation", "--skipGeometryErrors");
-    private static final Set<String> VALUES = Set.of("--maxNameLength", "--nameLang", "--iliMetaAttrs", "--t_id_Name", "--dbfile", "--modeldir", "--models", "--dataset", "--topics",
+    private static final Set<String> VALUES = Set.of("--modelSrsCode", "--altSrsModel", "--exportCrsModels", "--domains",
+            "--maxNameLength", "--nameLang", "--iliMetaAttrs", "--t_id_Name", "--dbfile", "--modeldir", "--models", "--dataset", "--topics",
             "--baskets", "--defaultSrsCode", "--defaultSrsAuth", "--log", "--metaConfig", "--exportModels",
             "--exportFetchSize", "--importBatchSize", "--preScript", "--postScript", "--xtflog", "--dbparams",
             "--proxy", "--proxyPort", "--validConfig", "--idSeqMin", "--idSeqMax");
@@ -64,7 +65,7 @@ final class Ili2dbCli {
                 err.println("--models A;B --modeldir DIR --dataset NAME --baskets BIDS --topics TOPICS --log FILE");
                 boolean duck = profile == Profile.ILI2DUCKDB;
                 if (duck) err.println("--dbschema SCHEMA (default main), schema creation requires --strokeArcs");
-                else err.println("--deleteData --exportMetaConfig --importBatchSize N");
+                else err.println("--deleteData --exportMetaConfig --importBatchSize N --domains A=B --exportCrsModels MODEL");
                 err.println("--doSchemaImport --createTidCol --createBasketCol --createImportTabs --sqlEnableNull --defaultSrsCode CODE");
                 err.println("--metaConfig FILE --preScript FILE --postScript FILE --logtime --verbose --trace --xtflog FILE");
                 err.println("--validConfig FILE --disableAreaValidation --forceTypeValidation --skipGeometryErrors --skipPolygonBuildingErrors");
@@ -73,7 +74,7 @@ final class Ili2dbCli {
                 if (profile != Profile.ILI2GPKG) err.println("--idSeqMin MIN --idSeqMax MAX");
                 err.println("--exportFetchSize N --exportModels A;B --defaultSrsAuth EPSG");
                 var flags = new java.util.TreeSet<>(SCHEMA);
-                if (duck) flags.removeAll(Set.of("--disableNameOptimization", "--maxNameLength", "--nameLang",
+                if (duck) flags.removeAll(Set.of("--modelSrsCode", "--altSrsModel", "--disableNameOptimization", "--maxNameLength", "--nameLang",
                         "--createNlsTab", "--iliMetaAttrs", "--nameByTopic", "--t_id_Name", "--gpkgMultiGeomPerTable", "--oneGeomPerTable"));
                 err.println(String.join(" ", flags));
                 err.println(String.join(" ", Ili2dbSchemaOptions.FLAGS.keySet()));
@@ -233,7 +234,7 @@ final class Ili2dbCli {
     static boolean configurable(String key, String value) {
         if (Set.of("--deleteData", "--trace", "--logtime", "--verbose").contains(key)) return false;
         if (isSwitch(key)) return Set.of("true", "false", "NULL").contains(value);
-        return Set.of("--models", "--modeldir", "--defaultSrsCode", "--defaultSrsAuth", "--dataset", "--baskets",
+        return Set.of("--modelSrsCode", "--altSrsModel", "--domains", "--exportCrsModels", "--models", "--modeldir", "--defaultSrsCode", "--defaultSrsAuth", "--dataset", "--baskets",
                 "--topics", "--exportModels", "--maxNameLength", "--nameLang", "--iliMetaAttrs", "--idSeqMin", "--idSeqMax", "--validConfig", "--exportFetchSize", "--importBatchSize").contains(key);
     }
 
@@ -292,12 +293,13 @@ final class Ili2dbCli {
                 case "--ver4-noSchemaImport", "--doSchemaImport" -> operation.equals("--import");
                 case "--deleteData" -> (operation.equals("--import") || schema) && profile != Profile.ILI2DUCKDB;
                 case "--importTid", "--importBid", "--disableRounding" -> writing;
+                case "--domains", "--exportCrsModels" -> export && profile != Profile.ILI2DUCKDB;
                 case "--exportTid", "--exportModels", "--exportFetchSize" -> export;
                 case "--importBatchSize" -> operation.equals("--import") && profile != Profile.ILI2DUCKDB;
                 case "--preScript" -> writing && !creating || delete;
                 case "--postScript" -> writing || schema || delete;
                 case "--logtime" -> options.containsKey("--log");
-                case "--t_id_Name", "--nameByTopic", "--disableNameOptimization", "--maxNameLength",
+                case "--modelSrsCode", "--altSrsModel", "--t_id_Name", "--nameByTopic", "--disableNameOptimization", "--maxNameLength",
                         "--nameLang", "--createNlsTab", "--iliMetaAttrs" -> creating && profile != Profile.ILI2DUCKDB;
                 case "--gpkgMultiGeomPerTable" -> creating && profile == Profile.ILI2GPKG;
                 case "--oneGeomPerTable" -> creating && profile == Profile.ILI2PG;
@@ -365,8 +367,12 @@ final class Ili2dbCli {
             if (Query.conflicting(dataset != null, baskets, topics)) {
                 throw new IllegalArgumentException("Choose one of --dataset, --baskets or --topics");
             }
+            if (options.containsKey("--exportCrsModels") && (options.containsKey("--domains") || options.containsKey("--exportModels"))) {
+                throw new DbException("Ambiguous CRS output selection");
+            }
             var query = new Query(dataset == null ? List.of() : List.of(dataset), baskets, topics, list(options.get("--exportModels")),
-                    enabled("--exportTid") ? IdPolicy.TRANSFER : IdPolicy.ROW_ID, validate);
+                    enabled("--exportTid") ? IdPolicy.TRANSFER : IdPolicy.ROW_ID, validate,
+                    options.get("--domains"), options.get("--exportCrsModels"));
             command = export ? new ExportData(query, path(positional)) : new ValidateData(query);
         }
         var execution = ExecutionOptions.resolve(options, warnings);
@@ -374,6 +380,16 @@ final class Ili2dbCli {
     }
 
     private CreateSchema create(ModelSelection selection, Path file, JobResources resources, CancellationToken token) throws IOException {
+        var pair = Optional.ofNullable(options.get("--altSrsModel")).map(value ->
+                DbCrsPair.Models.parse(value, value.split("=", -1)[0]));
+        if (pair.isPresent()) {
+            var names = pair.orElseThrow().names();
+            if (!enabled("--multiSrs") || !names.containsAll(selection.names())
+                    || selection.origin() == Origin.COMMAND_LINE && !selection.names().equals(List.of(names.getFirst()))) {
+                throw new DbException("--altSrsModel requires --multiSrs and selection of the original model alone");
+            }
+            selection = new ModelSelection(names, selection.origin());
+        }
         var sources = selection.sources(file, resources, enabled("--doSchemaImport"), token);
         var flags = EnumSet.noneOf(SchemaOption.class);
         Ili2dbSchemaOptions.FLAGS.forEach((name, flag) -> { if (enabled(name)) flags.add(flag); });
@@ -429,10 +445,11 @@ final class Ili2dbCli {
         try { length = Integer.parseInt(options.getOrDefault("--maxNameLength", "60")); }
         catch (NumberFormatException e) { throw new DbException("Invalid --maxNameLength"); }
         var naming = new SqlNames.Naming(length, qualified, list(options.get("--nameLang")), enabled("--createNlsTab"));
-        return new CreateSchema(schema, Optional.empty(), inheritance, transformations,
+        return new CreateSchema(schema, pair, inheritance, transformations,
                 enabled("--strokeArcs"), enums, !enabled("--sqlEnableNull"),
                 new SqlNames.Options(options.getOrDefault("--t_id_Name", Ili2dbLayout.ID_COLUMN), byTopic, naming),
                 options.containsKey("--iliMetaAttrs") ? JobConfig.read(path(required("--iliMetaAttrs"))) : List.of(),
+                DbMapping.CrsDefaults.parse(epsg, options.get("--modelSrsCode")),
                 options.keySet().stream().filter(Ili2dbCli::schemaOption)
                         // False smart switches never clear defaults or earlier transformations in ili2db.
                         .filter(key -> !Ili2dbSchemaOptions.MAPPING.containsKey(key) || enabled(key))

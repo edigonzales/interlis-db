@@ -317,14 +317,15 @@ public final class Main {
                     new BackendRegistry.ConnectionOptions(gpkg, pgUrl, schema, user));
             var dataset = datasets.isEmpty() ? null : datasets.getFirst();
             DatabaseCommand operation = switch (command) {
-                case EXPORT -> new ExportData(new Query(datasets, baskets, topics, exportModels, IdPolicy.NATIVE, false), file);
+                case EXPORT -> new ExportData(new Query(datasets, baskets, topics, exportModels, IdPolicy.NATIVE, false, null, null), file);
                 case DELETE -> new DeleteDataset(dataset);
                 case SCHEMAIMPORT -> {
                     var schemaOptionsForPlan = new Schema(file, modelFiles, schemaFlags.contains("--create-geom-index"),
                             oneGeometryPerTable || (gpkg != null && !multipleGeoPackageGeometries), defaultEpsg, multiSrs, schemaOptions, SchemaPlan.SequenceBounds.DEFAULT);
                     yield addModels ? new ExtendSchema(schemaOptionsForPlan, epsg != null,
                             oneGeometryPerTable || multipleGeoPackageGeometries)
-                            : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull, SqlNames.Options.DEFAULT, List.of(), Set.of());
+                            : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull, SqlNames.Options.DEFAULT, List.of(),
+                                    DbMapping.CrsDefaults.parse(defaultEpsg, null), Set.of());
                 }
                 case IMPORT, REPLACE, UPDATE -> {
                     var delivery = new Delivery(files, new ImportSession.InputSelection(Set.copyOf(baskets), Set.copyOf(topics)),

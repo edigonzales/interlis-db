@@ -55,6 +55,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,7 +111,32 @@ final class DbMapping {
     }
 
     /** A zero code means the corresponding fallback was absent. */
-    record CrsDefaults(int schemaEpsg, int modelEpsg) { }
+    record CrsDefaults(int schemaEpsg, Map<String, Integer> models) {
+        CrsDefaults {
+            models = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(models));
+        }
+
+        static CrsDefaults parse(int defaultEpsg, String assignments) {
+            var codes = new LinkedHashMap<String, Integer>();
+            if (assignments != null) {
+                for (String item : assignments.split(";", -1)) {
+                    var pair = item.split("=", -1);
+                    if (pair.length != 2 || !pair[0].matches("[a-zA-Z][a-zA-Z0-9_]*")) {
+                        throw new DbException("Invalid modelSrsCode assignment: " + item);
+                    }
+                    if (codes.putIfAbsent(pair[0], Ili2dbLayout.parseEpsgCode(pair[1], "modelSrsCode")) != null) {
+                        throw new DbException("Multiple modelSrsCode assignments for " + pair[0]);
+                    }
+                }
+            }
+            return new CrsDefaults(defaultEpsg, codes);
+        }
+
+        String setting() {
+            return models.isEmpty() ? null : models.entrySet().stream()
+                    .map(entry -> entry.getKey() + "=" + entry.getValue()).collect(Collectors.joining(";"));
+        }
+    }
 
     record Column(TransferSlot slot, String name, Kind kind, Optional<TypeDescriptor> effectiveType,
                   Optional<SymbolRef> target, Optional<SymbolRef> referenceTable, int epsgCode, int srsId, boolean legacyEpsgHeader,
@@ -873,17 +899,16 @@ final class DbMapping {
     static DbMapping planNew(String modelName, SourceText source, BackendProfile backend, boolean splitGeometries,
                              int defaultEpsg, CancellationToken token) {
         var plan = DbModelSources.compile(List.of(modelName), List.of(source), "model files", token).plan();
-        return planNew(plan, backend, splitGeometries, defaultEpsg, false, Optional.empty(),
+        return planNew(plan, backend, splitGeometries, new CrsDefaults(defaultEpsg, Map.of()), false, Optional.empty(),
                 new SqlNames(), DbInheritance.Profile.NEW_CLASS, Set.of(), false, DbEnumOptions.DEFAULT, Set.of(), false, token);
     }
 
     static DbMapping planNew(TransferPlan plan, BackendProfile backend, boolean splitGeometries,
-                             int defaultEpsg, boolean multiSrs, Optional<DbCrsPair.Models> srsModels,
+                             CrsDefaults crs, boolean multiSrs, Optional<DbCrsPair.Models> srsModels,
                              SqlNames allocator, DbInheritance.Profile profile, Set<AttributeTransformation> transformations,
                              boolean strokeArcs, DbEnumOptions enumOptions, Set<Ili2dbLayout.SchemaOption> schemaOptions,
                              boolean sqlNotNull, CancellationToken token) {
         boolean mandatoryChecks = sqlNotNull && schemaOptions.contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS);
-        var crs = new CrsDefaults(defaultEpsg, 0);
         var crsPair = srsModels.map(pair -> new DbCrsPair(plan, pair, crs, crs));
         var roots = storageRoots(plan, crsPair);
         var objects = storageObjects(plan, roots, token);
@@ -1842,7 +1867,7 @@ final class DbMapping {
     }
 
     static Column structureScalar(TransferPlan plan, ObjectDescriptor structure, AttributeSlot field) {
-        var column = describeColumn(plan, structure, field, new CrsDefaults(0, 0), Optional.empty(), false);
+        var column = describeColumn(plan, structure, field, new CrsDefaults(0, Map.of()), Optional.empty(), false);
         if (column.kind() == Kind.REFERENCE || column.kind().geometry()
                 || column.effectiveType().orElseThrow() instanceof AlignmentType) {
             throw unsupported("structure scalar field " + field.name().declared());
@@ -2086,12 +2111,13 @@ final class DbMapping {
                                     CrsDefaults defaults, String path) {
         String crs = coordinates.referenceSystem().orElse(null);
         if (crs == null) crs = metaText(declaration, "CRS");
-        if (crs == null && defaults.modelEpsg() != 0) return defaults.modelEpsg();
         if (crs == null) {
             Symbol model = declaration;
             while (model.kind() != SymbolKind.MODEL && model.owner().isPresent()) {
                 model = plan.symbol(new SymbolRef(plan.snapshotId(), model.owner().orElseThrow())).known().orElseThrow();
             }
+            var override = defaults.models().get(model.name().value());
+            if (override != null) return override;
             crs = metaText(model, "CRS");
         }
         if (crs == null) return requireDefaultEpsg(defaults.schemaEpsg(), path);

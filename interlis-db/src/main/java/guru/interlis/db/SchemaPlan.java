@@ -50,7 +50,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                   List<DbMapping.EmbeddedAssociation> addedAssociations,
                   List<DbMapping.CompositionColumn> addedCompositionColumns,
                   List<ColumnProperty> columnProperties, Map<String, List<GeometryColumn>> geometryColumns,
-                  boolean splitGeometries, int defaultEpsg, boolean multiSrs, boolean strokeArcs, DbEnumOptions enumOptions,
+                  boolean splitGeometries, DbMapping.CrsDefaults crs, boolean multiSrs, boolean strokeArcs, DbEnumOptions enumOptions,
                   Set<AttributeTransformation> transformations, List<DbEnumLookup> enumLookups,
                   Map<String, List<List<String>>> uniqueKeys, Map<String, ColumnChecks> columnChecks,
                   List<DbMetaInfo.Row> metaInformation, List<DbLabels.Row> labels, boolean sqlNotNull, Map<String, Set<String>> requiredColumns,
@@ -103,6 +103,16 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                            int defaultEpsg, boolean multiSrs, Optional<DbCrsPair.Models> srsModels, SqlNames names,
                            DbInheritance.Profile inheritance, Set<AttributeTransformation> transformations, boolean strokeArcs,
                            DbEnumOptions enumOptions, Set<SchemaOption> schemaOptions, boolean sqlNotNull, CancellationToken token) {
+        return plan(sources, backend, splitGeometries, DbMapping.CrsDefaults.parse(defaultEpsg, null), multiSrs,
+                srsModels, names, inheritance, transformations, strokeArcs, enumOptions, schemaOptions, sqlNotNull, token);
+    }
+
+    int defaultEpsg() { return crs.schemaEpsg(); }
+
+    static SchemaPlan plan(SchemaSources sources, BackendProfile backend, boolean splitGeometries,
+                           DbMapping.CrsDefaults crs, boolean multiSrs, Optional<DbCrsPair.Models> srsModels, SqlNames names,
+                           DbInheritance.Profile inheritance, Set<AttributeTransformation> transformations, boolean strokeArcs,
+                           DbEnumOptions enumOptions, Set<SchemaOption> schemaOptions, boolean sqlNotNull, CancellationToken token) {
         DbScalarText.checkProfile(schemaOptions, enumOptions, transformations);
         boolean mandatoryChecks = sqlNotNull && schemaOptions.contains(SchemaOption.MANDATORY_CHECKS);
         if (mandatoryChecks && inheritance != DbInheritance.Profile.NEW_CLASS) {
@@ -110,7 +120,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
         }
         var compiled = sources.compiled();
         names.localize(sources.labels());
-        var mapping = DbMapping.planNew(compiled.plan(), backend, splitGeometries, defaultEpsg, multiSrs,
+        var mapping = DbMapping.planNew(compiled.plan(), backend, splitGeometries, crs, multiSrs,
                 srsModels, names, inheritance, transformations, strokeArcs, enumOptions, schemaOptions, sqlNotNull, token);
         var reserved = inheritance == DbInheritance.Profile.NEW_CLASS
                 ? reservedStructures(mapping, names, token) : Map.<String, String>of();
@@ -177,7 +187,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                     Ili2dbLayout.PREFIX + "foreignKey", parent.name()));
         }
         return new SchemaPlan(mapping, names.options(), sources.modelFiles(), DbViews.declarations(mapping.plan(), names), reserved, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
-                splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations,
+                splitGeometries, crs, multiSrs, strokeArcs, enumOptions, transformations,
                 enumLookups, Map.copyOf(uniqueKeys), Map.copyOf(columnChecks),
                 schemaOptions.contains(SchemaOption.META_INFO) ? DbMetaInfo.plan(mapping, sources.labels(), token) : List.of(),
                 names.options().naming().nls() ? DbLabels.entries(sources.labels(), token) : List.of(),
@@ -558,7 +568,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
 
     private SchemaPlan copy(List<ModelFile> files, SequenceBounds bounds) {
         return new SchemaPlan(mapping, names, files, viewNames, reservedStructures, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
-                geometryColumns, splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations, enumLookups,
+                geometryColumns, splitGeometries, crs, multiSrs, strokeArcs, enumOptions, transformations, enumLookups,
                 uniqueKeys, columnChecks, metaInformation, labels, sqlNotNull, requiredColumns, bounds);
     }
 

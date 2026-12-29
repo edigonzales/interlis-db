@@ -36,6 +36,7 @@ sealed interface DatabaseCommand {
     record CreateSchema(Schema schema, Optional<DbCrsPair.Models> srsModels, DbInheritance.Profile inheritance,
                         Set<AttributeTransformation> transformations, boolean strokeArcs, DbEnumOptions enumOptions,
                         boolean sqlNotNull, SqlNames.Options names, List<JobConfig.Entry> metadata,
+                        DbMapping.CrsDefaults crs,
                         Set<String> specified) implements DatabaseCommand {
         public CreateSchema {
             transformations = Set.copyOf(transformations);
@@ -66,7 +67,7 @@ sealed interface DatabaseCommand {
 
     enum IdPolicy { NATIVE, ROW_ID, TRANSFER }
     record Query(List<String> datasets, List<String> baskets, List<String> topics, List<String> exportModels,
-                 IdPolicy ids, boolean validate) {
+                 IdPolicy ids, boolean validate, String domains, String crsModel) {
         public Query {
             datasets = List.copyOf(datasets);
             baskets = List.copyOf(baskets);

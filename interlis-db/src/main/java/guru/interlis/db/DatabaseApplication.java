@@ -108,7 +108,8 @@ final class DatabaseApplication {
         var settings = StoredLayout.readSettings(db, request.models());
         if (!duck) Ili2dbSchemaOptions.checkStored(create, settings);
         if (schema.file() == null) return; // A combined import may use only %ILI_FROM_DB.
-        var sources = SchemaSources.read(request.models(), schema.file(), schema.modelFiles(), create.metadata(),
+        var sources = SchemaSources.read(settings.srsModels().map(DbCrsPair.Models::names).orElse(request.models()),
+                schema.file(), schema.modelFiles(), create.metadata(),
                 settings.naming(), cancellation);
         var additions = StoredLayout.newModelFiles(db, sources.modelFiles(), cancellation);
         if (additions.isEmpty()) return;
@@ -137,10 +138,26 @@ final class DatabaseApplication {
         var sources = SchemaSources.read(roots, options.file(), options.modelFiles(), create.metadata(),
                 create.names().naming(), cancellation);
         var target = request.target();
-        var plan = SchemaPlan.plan(sources, target.profile(), options.splitGeometries(), options.defaultEpsg(),
+        for (var model : create.crs().models().keySet()) {
+            if (sources.compiled().plan().models().stream().noneMatch(m -> m.name().declared().last().equals(model))) {
+                throw new DbException("Unknown model in --modelSrsCode: " + model);
+            }
+        }
+        var plan = SchemaPlan.plan(sources, target.profile(), options.splitGeometries(), create.crs(),
                 options.multiSrs(), create.srsModels(), new SqlNames(create.names()), create.inheritance(), create.transformations(),
                 create.strokeArcs(), create.enumOptions(), options.schemaOptions(), create.sqlNotNull(), cancellation)
                 .withSequence(options.sequence());
+        // Native strict SQL mode promises one required column per geometry. The compatible
+        // starters also allow a nullable group of alternative columns for a deferred generic.
+        if (request.profile() == Profile.NATIVE && create.sqlNotNull()) {
+            for (var table : plan.addedTables()) {
+                for (var column : table.columns()) {
+                    if (column.domainBinding().isPresent()) {
+                        throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
+                    }
+                }
+            }
+        }
         if (initial != null) {
             target.profile().validate(Access.IMPORT, plan.mapping(), false);
             requireDataset(plan.mapping(), initial.dataset() != null);
@@ -257,7 +274,8 @@ final class DatabaseApplication {
                 request.profile() != Profile.NATIVE && !(request.command() instanceof ValidateData), diagnostics,
                 request.execution().validation())) {
             validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, query.ids())
-                    .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels()));
+                    .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels(),
+                            query.domains(), query.crsModel()));
         }
     }
 }

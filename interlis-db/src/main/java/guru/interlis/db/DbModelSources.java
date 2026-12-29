@@ -25,6 +25,8 @@ import guru.interlis.execution.OperationCancelledException;
 import guru.interlis.model.LanguageVersion;
 import guru.interlis.source.SourceId;
 import guru.interlis.source.SourceText;
+import guru.interlis.syntax.ContextDeclarationSyntax;
+import guru.interlis.syntax.DomainDeclarationSyntax;
 import guru.interlis.syntax.ParseMode;
 import guru.interlis.syntax.ParseOptions;
 import guru.interlis.syntax.SyntaxServices;
@@ -47,6 +49,24 @@ final class DbModelSources {
 
     record Compiled(TransferPlan plan, List<SyntaxSnapshot> syntax) { }
 
+    // ili2db accepts domain-only TYPE MODELs with CONTEXT in 2.4. The compiler currently only
+    // resolves these contexts on ordinary models. Keep source offsets and the stored MODEL text intact.
+    private static SourceText contextSource(SyntaxSnapshot parsed) {
+        var source = parsed.source();
+        StringBuilder copy = null;
+        for (var model : parsed.root().models()) {
+            if (model.languageVersion() != LanguageVersion.ILI24 || model.modelKind() != guru.interlis.model.ModelKind.TYPE
+                    || model.members().stream().noneMatch(ContextDeclarationSyntax.class::isInstance)
+                    || model.members().stream().anyMatch(member -> !(member instanceof ContextDeclarationSyntax
+                    || member instanceof DomainDeclarationSyntax))) continue;
+            int start = model.range().startOffset();
+            if (!source.text().startsWith("TYPE", start)) continue;
+            if (copy == null) copy = new StringBuilder(source.text());
+            copy.replace(start, start + 4, "    ");
+        }
+        return copy == null ? source : new SourceText(source.id(), source.revision(), copy.toString());
+    }
+
     static Compiled compile(List<String> models, Collection<SourceText> input, String description,
                                 CancellationToken token) {
         return compile(models, input, description, false, token);
@@ -62,11 +82,15 @@ final class DbModelSources {
         var parser = SyntaxServices.create();
         var sources = new LinkedHashMap<SourceId, SourceText>();
         var syntax = new LinkedHashMap<SourceId, SyntaxSnapshot>();
+        var originals = new LinkedHashMap<SourceId, SyntaxSnapshot>();
         var locations = new LinkedHashMap<String, List<ModelLocation>>();
         for (var source : input) {
             token.throwIfCancellationRequested();
-            sources.put(source.id(), source);
             var parsed = parser.parse(source, ParseOptions.defaults(ParseMode.EDITOR), token);
+            originals.put(source.id(), parsed);
+            var compatible = contextSource(parsed);
+            if (compatible != source) parsed = parser.parse(compatible, ParseOptions.defaults(ParseMode.EDITOR), token);
+            sources.put(source.id(), compatible);
             syntax.put(source.id(), parsed);
             for (var model : parsed.root().models()) {
                 var location = new ModelLocation(source.id(), source.revision(), model.name(),
@@ -137,7 +161,7 @@ final class DbModelSources {
                     "Compiler failed for " + target + " (" + failed.failureId() + ")");
         };
         return switch (TransferPlanner.planWithProjections(schema, TransferPlanner.Names.DECLARED)) {
-            case TransferPlanningResult.Ready ready -> new Compiled(ready.plan(), List.copyOf(syntax.values()));
+            case TransferPlanningResult.Ready ready -> new Compiled(ready.plan(), List.copyOf(originals.values()));
             case TransferPlanningResult.Unsupported rejected -> throw DbMapping.unsupported(rejected.issues().getFirst().toString());
         };
     }

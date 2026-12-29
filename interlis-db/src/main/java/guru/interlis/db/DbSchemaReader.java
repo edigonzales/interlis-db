@@ -98,8 +98,8 @@ final class DbSchemaReader {
             throw new DbException("Selected transfer models must use the same INTERLIS language version: " + modelName);
         }
 
-        var crsPair = settings.srsModels().map(pair -> new DbCrsPair(plan, pair, settings.crs(pair.original()),
-                settings.crs(pair.alternate())));
+        var defaults = settings.crs();
+        var crsPair = settings.srsModels().map(pair -> new DbCrsPair(plan, pair, defaults, defaults));
         var requestedRoots = plan.rootModels().stream().filter(ref ->
                 selectedModels.contains(plan.model(ref).orElseThrow().name().declared().last())).toList();
         if (version == LanguageVersion.ILI24) {
@@ -233,7 +233,6 @@ final class DbSchemaReader {
                 }
             }
             for (var contributor : relation.contributors()) {
-                var defaults = settings.crs(plan.model(contributor.model()).orElseThrow().name().declared().last());
                 for (var attr : DbMapping.storageAttributes(plan, settings.inheritance(), relation, contributor)) {
                     String storedPath = attr.name().declared().toString();
                     // Earlier interlis-db versions recorded a copied text field under its base path.
@@ -376,14 +375,9 @@ final class DbSchemaReader {
                         continue;
                     }
                     var declaration = attr.member().overridden() ? object : contributor;
-                    var columnCrs = defaults;
-                    if (wrapped != null) {
-                        var componentModel = plan.object(wrapped.element()).orElseThrow().model();
-                        columnCrs = settings.crs(plan.model(componentModel).orElseThrow().name().declared().last());
-                        usedAttributeTransformations.add(path);
-                    }
+                    if (wrapped != null) usedAttributeTransformations.add(path);
                     var bindings = directCollection.isPresent() ? directCollection.orElseThrow().columns()
-                            : DbMapping.storageColumns(plan, declaration, attr, columnCrs, crsPair, wrapped,
+                            : DbMapping.storageColumns(plan, declaration, attr, defaults, crsPair, wrapped,
                                     geometryComponents.contains(attr.symbol()), settings.sqlEnableNull());
                     for (var described : bindings) {
                         if (described.kind() == Kind.REFERENCE) {
