@@ -107,9 +107,29 @@ record DbSchemaCatalog(Map<String, Set<List<String>>> relations) {
     /** Keep physical key order and constraints visible alongside the legacy semantic comparison. */
     static DbSchemaCatalog physical(Connection sql, boolean postgis, String schema) throws SQLException {
         var catalog = new LinkedHashMap<>(read(sql, postgis, schema).relations());
+        for (var prop : catalog.get("table_prop")) {
+            if (!"ch.ehi.ili2db.tableKind".equals(prop.get(1)) || !"ENUM".equals(prop.get(2))) continue;
+            String name = prop.getFirst();
+            boolean partitioned = catalog.get("columns").stream().anyMatch(column ->
+                    column.getFirst().equals(name) && column.get(2).equals("thisclass"));
+            String table = Database.qualified(postgis ? schema : "main", name);
+            catalog.put("enum " + name, rows(sql, "select " + (partitioned ? "thisclass, baseclass, " : "")
+                    + "ilicode, itfcode, seq, inactive, dispname, description from " + table));
+        }
         if (postgis) {
+            catalog.put("types", rows(sql, """
+                    select t.relname, a.attname, format_type(a.atttypid, a.atttypmod)
+                    from pg_attribute a join pg_class t on t.oid=a.attrelid
+                    join pg_namespace n on n.oid=t.relnamespace where n.nspname='%s'
+                    and a.attnum>0 and not a.attisdropped and t.relkind='r'
+                    """.formatted(schema)));
+            catalog.put("comments", rows(sql, """
+                    select t.relname, d.objsubid, d.description from pg_description d
+                    join pg_class t on t.oid=d.objoid join pg_namespace n on n.oid=t.relnamespace
+                    where d.classoid='pg_class'::regclass and n.nspname='%s'
+                    """.formatted(schema)));
             catalog.put("constraints", rows(sql, """
-                    select t.relname, c.contype, replace(pg_get_constraintdef(c.oid), '%1$s.', '<schema>.')
+                    select t.relname, c.conname, c.contype, replace(pg_get_constraintdef(c.oid), '%1$s.', '<schema>.')
                     from pg_constraint c join pg_class t on t.oid=c.conrelid
                     join pg_namespace n on n.oid=t.relnamespace where n.nspname='%1$s'
                     """.formatted(schema)));

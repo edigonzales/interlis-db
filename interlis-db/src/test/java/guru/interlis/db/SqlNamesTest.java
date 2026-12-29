@@ -10,6 +10,18 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class SqlNamesTest {
     @Test
+    void qualifiesNamesByTopicAndRejectsInvalidTechnicalIds() {
+        var names = new SqlNames(new SqlNames.Options("RowKey", true));
+        assertEquals("data_item", names.table("A", "Data", "Item"));
+        assertEquals("bdata_item", names.table("B", "Data", "Item"));
+        assertEquals("detail", names.table("B", null, "Detail"));
+        assertThrows(DbException.class, () -> new SqlNames.Options("Row.Key", false));
+        assertThrows(DbException.class, () -> new SqlNames.Options("SELECT", false));
+        assertThrows(DbException.class, () -> new SqlNames.Options("T_Basket", false));
+        assertThrows(DbException.class, () -> new SqlNames.Options("attachmentKey", true));
+    }
+
+    @Test
     void allocatesQualifiedTableFallbacksAndOwnerLocalColumnSuffixes() {
         var names = new SqlNames();
 

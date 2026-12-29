@@ -15,6 +15,8 @@ Der Test entpackt je Anbieter beide ZIPs unter demselben relativen Installations
 Der [Schemavergleich aus Etappe G](parity-g/README.md) prüft beide installierten Distributionen mit 81 Modellen pro Profil auf GeoPackage und PostGIS.
 [Etappe H](parity-h/README.md) ergänzt mit `--cross-export` die gegenseitige Leseprüfung auf frisch angelegten Schemata.
 
+[Etappe I](parity-i/README.md) prüft zusätzlich mit `--verify-physical` die Abbildungsoptionen, den Inhalt der Katalogdifferenzen und die gegenseitigen Exporte.
+
 ## Aufbau der Datenbanktests
 
 Die Testquellen liegen unter `interlis-db/src/`.

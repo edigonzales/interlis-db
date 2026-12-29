@@ -48,7 +48,7 @@ final class SchemaDelta {
 
     static SchemaDelta plan(Database db, List<String> models, SchemaSources sources,
                             LayoutSettingsCodec.Settings settings, CancellationToken token) throws SQLException {
-        var names = StoredLayout.namesForExtension(db, models, settings.inheritance());
+        var names = StoredLayout.namesForExtension(db, models, settings.inheritance(), settings.nameByTopic());
         var candidate = SchemaPlan.plan(sources, db.profile(), settings.splitGeometries(), settings.defaultEpsg(),
                 settings.multiSrs(), Optional.empty(), names, settings.inheritance(), settings.transformations(),
                 settings.strokeArcs(), settings.enumOptions(), settings.schemaOptions(), !settings.sqlEnableNull(), token);

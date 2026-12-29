@@ -219,7 +219,19 @@ final class DbInheritance {
     }
 
     List<SymbolRef> compositionRoots(SymbolRef declared) {
-        return referenceTables(declared).stream().map(roots::get).distinct().toList();
+        // A structure owner is stored on the first physical root on each extension branch.
+        // Unlike polymorphic references, a branch stops at its first concrete descendant.
+        var result = new LinkedHashSet<SymbolRef>();
+        var owner = owners.get(declared);
+        if (owner != null) result.add(roots.get(owner));
+        var pending = new ArrayDeque<>(children.getOrDefault(declared, List.of()));
+        while (!pending.isEmpty()) {
+            var child = pending.removeFirst();
+            var table = owners.get(child);
+            if (table == null) pending.addAll(children.getOrDefault(child, List.of()));
+            else result.add(roots.get(table));
+        }
+        return List.copyOf(result);
     }
 
     List<DbMapping.StorageAlias> aliases() {

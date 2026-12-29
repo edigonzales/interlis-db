@@ -13,7 +13,6 @@ import static guru.interlis.db.Ili2dbLayout.ATTRNAME_KEY;
 import static guru.interlis.db.Ili2dbLayout.CREATE_DATE_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.DATASET;
 import static guru.interlis.db.Ili2dbLayout.DATASET_KEY;
-import static guru.interlis.db.Ili2dbLayout.ID_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.KEY_OBJECT;
 import static guru.interlis.db.Ili2dbLayout.LAST_CHANGE_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.MODEL;
@@ -72,8 +71,8 @@ abstract class SchemaDialect {
         return create(table, columns + constraints);
     }
 
-    String primaryId() {
-        return ID_COLUMN + " " + idType() + primary();
+    String primaryId(String rowId) {
+        return quote(format.names().stored(rowId)) + " " + idType() + primary();
     }
 
     List<String> auditColumns() {

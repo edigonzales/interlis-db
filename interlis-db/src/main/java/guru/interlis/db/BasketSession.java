@@ -272,6 +272,7 @@ final class BasketSession {
         for (var column : table.columns()) {
             var slot = column.slot().symbol();
             var effective = extendedFields.getOrDefault(slot, slot);
+            column = mapping.effectiveEnumeration(column, effective);
             var value = basketGeometry.active(column) && mapping.applies(column, object.type())
                     ? object.value(effective)
                     : Optional.<TransferValue>empty();
@@ -499,6 +500,7 @@ final class BasketSession {
         for (var column : table.columns()) {
             var slot = column.slot().symbol();
             var effective = mapping.extendedFields(structure.type()).getOrDefault(slot, slot);
+            column = mapping.effectiveEnumeration(column, effective);
             var field = mapping.applies(column, structure.type())
                     ? structure.value(effective) : Optional.<TransferValue>empty();
             if (field.isPresent()) found.add(column.slot().symbol());

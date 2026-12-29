@@ -26,14 +26,14 @@ final class Ili2dbCli {
             .ofPattern("uuuu-MM-dd HH:mm:ss.SSSX", java.util.Locale.ROOT).withZone(java.time.ZoneOffset.UTC);
     private static final Set<String> OPERATIONS = Set.of("--schemaimport", "--import", "--export", "--update", "--validate", "--replace", "--delete");
     private static final Set<String> CONNECTION = Set.of("--dbhost", "--dbport", "--dbdatabase", "--dbschema", "--dbusr", "--dbpwd");
-    private static final Set<String> SCHEMA = Set.of("--defaultSrsCode", "--defaultSrsAuth", "--noSmartMapping",
+    private static final Set<String> SCHEMA = Set.of("--nameByTopic", "--t_id_Name", "--defaultSrsCode", "--defaultSrsAuth", "--noSmartMapping",
             "--strokeArcs", "--sqlEnableNull", "--smart1Inheritance", "--smart2Inheritance", "--multiSrs",
             "--createGeomIdx", "--gpkgMultiGeomPerTable", "--oneGeomPerTable", "--createSingleEnumTab",
             "--createEnumTabs", "--createEnumTabsWithId", "--createEnumTxtCol", "--createEnumColAsItfCode",
             "--beautifyEnumDispName");
     private static final Set<String> SWITCHES = Set.of("--importTid", "--importBid", "--exportTid",
             "--disableValidation", "--disableRounding", "--doSchemaImport", "--logtime", "--verbose");
-    private static final Set<String> VALUES = Set.of("--dbfile", "--modeldir", "--models", "--dataset", "--topics",
+    private static final Set<String> VALUES = Set.of("--t_id_Name", "--dbfile", "--modeldir", "--models", "--dataset", "--topics",
             "--baskets", "--defaultSrsCode", "--defaultSrsAuth", "--log", "--metaConfig", "--exportModels",
             "--exportFetchSize", "--importBatchSize", "--preScript", "--postScript");
 
@@ -259,6 +259,7 @@ final class Ili2dbCli {
                 case "--preScript" -> writing && !creating;
                 case "--postScript" -> writing || schema;
                 case "--logtime" -> options.containsKey("--log");
+                case "--t_id_Name", "--nameByTopic" -> creating && profile != Profile.ILI2DUCKDB;
                 case "--gpkgMultiGeomPerTable" -> creating && profile == Profile.ILI2GPKG;
                 case "--oneGeomPerTable" -> creating && profile == Profile.ILI2PG;
                 case "--disableValidation" -> writing || export;
@@ -387,6 +388,7 @@ final class Ili2dbCli {
         var enums = new DbEnumOptions(enabled("--createEnumColAsItfCode"), enabled("--createEnumTxtCol"),
                 enabled("--beautifyEnumDispName"), lookup);
         return new CreateSchema(schema, Optional.empty(), inheritance, transformations,
-                enabled("--strokeArcs"), enums, !enabled("--sqlEnableNull"));
+                enabled("--strokeArcs"), enums, !enabled("--sqlEnableNull"),
+                new SqlNames.Options(options.getOrDefault("--t_id_Name", Ili2dbLayout.ID_COLUMN), enabled("--nameByTopic")));
     }
 }

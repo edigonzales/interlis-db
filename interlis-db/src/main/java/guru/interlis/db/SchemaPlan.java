@@ -45,7 +45,7 @@ import java.util.stream.Stream;
 import static guru.interlis.db.DbMapping.metaText;
 
 /** Immutable SQL definitions and metadata for the tables to create. */
-record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, String> viewNames,
+record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> modelFiles, Map<String, String> viewNames,
                   List<DbMapping.Table> addedTables, List<DbInheritance.Declaration> addedVirtualClasses,
                   List<DbMapping.EmbeddedAssociation> addedAssociations,
                   List<DbMapping.CompositionColumn> addedCompositionColumns,
@@ -135,7 +135,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
             }
             for (var secondary : table.secondaryGeometries()) {
                 addProperties(properties, geometries, mapping, table, secondary.table(), secondary.column());
-                properties.add(new ColumnProperty(secondary.table(), null, Ili2dbLayout.ID_COLUMN,
+                properties.add(new ColumnProperty(secondary.table(), null, names.options().rowId(),
                         Ili2dbLayout.PREFIX + "foreignKey", table.name()));
             }
             for (var collection : table.directCollections()) {
@@ -161,7 +161,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
             properties.add(new ColumnProperty(child.name(), null, composition.ownerColumn(),
                     Ili2dbLayout.PREFIX + "foreignKey", parent.name()));
         }
-        return new SchemaPlan(mapping, sources.modelFiles(), DbViews.declarations(mapping.plan(), names), addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
+        return new SchemaPlan(mapping, names.options(), sources.modelFiles(), DbViews.declarations(mapping.plan(), names), addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
                 splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations,
                 enumLookups, Map.copyOf(uniqueKeys), Map.copyOf(columnChecks),
                 schemaOptions.contains(SchemaOption.META_INFO) ? DbMetaInfo.plan(mapping, token) : List.of(),
@@ -412,7 +412,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
             }
         }
         for (var table : addedTables) {
-            table.baseTable().ifPresent(base -> keys.add(new ForeignKey(table.name(), Ili2dbLayout.ID_COLUMN,
+            table.baseTable().ifPresent(base -> keys.add(new ForeignKey(table.name(), names.rowId(),
                     mapping.table(base).name(), false)));
             if (mapping.hasBasketColumn()) {
                 keys.add(new ForeignKey(table.name(), Ili2dbLayout.BASKET_COLUMN, Ili2dbLayout.BASKET));
@@ -420,7 +420,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
             table.columnBindings().filter(column -> column.kind() == DbMapping.Kind.REFERENCE)
                     .forEach(column -> keys.add(new ForeignKey(table.name(), column.name(), mapping.table(column.targetRelation()).name())));
             for (var geometry : table.secondaryGeometries()) {
-                keys.add(new ForeignKey(geometry.table(), Ili2dbLayout.ID_COLUMN, table.name(), false));
+                keys.add(new ForeignKey(geometry.table(), names.rowId(), table.name(), false));
                 if (mapping.hasBasketColumn()) {
                     keys.add(new ForeignKey(geometry.table(), Ili2dbLayout.BASKET_COLUMN, Ili2dbLayout.BASKET));
                 }
@@ -452,6 +452,33 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
         return List.copyOf(keys);
     }
 
+    /** Reverse columns are allocated when the parent visits the structure attribute. */
+    Map<Integer, List<String>> ownerPositions(DbMapping.Table child) {
+        var positions = new HashMap<Integer, List<String>>();
+        for (var owner : mapping.compositionsForChild(child.object().symbol())) {
+            var edge = owner.composition();
+            var parent = mapping.table(edge.parent());
+            int position = child.columns().size();
+            if (parent == child) {
+                // Smart1 can fold a class into the table of its own base structure.
+                var fields = mapping.inheritance().relations().stream().filter(r -> r.object().equals(child.object()))
+                        .findFirst().orElseThrow().contributors().stream()
+                        .flatMap(type -> DbMapping.attributes(type).stream()).map(AttributeSlot::symbol).toList();
+                int slot = fields.indexOf(edge.slot().symbol());
+                for (int i = 0; i < child.columns().size(); i++) {
+                    if (fields.indexOf(child.columns().get(i).slot().symbol()) > slot) {
+                        position = i;
+                        break;
+                    }
+                }
+            } else if (mapping.tables().indexOf(parent) < mapping.tables().indexOf(child)) {
+                position = -1; // The child table does not yet have its technical columns.
+            }
+            positions.computeIfAbsent(position, unused -> new ArrayList<>()).add(owner.ownerColumn());
+        }
+        return positions;
+    }
+
     List<String> linkOwnerColumns(DbMapping.Table table) {
         return mapping.associations().stream().filter(link -> link.linkTable() && link.object().symbol().equals(table.object().symbol()))
                 .map(link -> table.column(link.ownerRole().slot().symbol()).name()).toList();
@@ -463,7 +490,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
     }
 
     SchemaPlan withModelFiles(List<ModelFile> files) {
-        return new SchemaPlan(mapping, files, viewNames, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
+        return new SchemaPlan(mapping, names, files, viewNames, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
                 geometryColumns, splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations, enumLookups,
                 uniqueKeys, columnChecks, metaInformation, sqlNotNull, requiredColumns);
     }
@@ -643,6 +670,11 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
             return qualifiedName(mapping, symbol(mapping, new SymbolRef(snapshot, alias.targetDomain())));
         }
         return inherited;
+    }
+
+    String documentation(SymbolRef ref) {
+        var doc = symbol(mapping, ref).header().documentation();
+        return doc.isEmpty() ? null : doc.text();
     }
 
     String displayName(DbMapping.Table table) {

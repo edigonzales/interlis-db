@@ -22,6 +22,26 @@ final class SqlNames {
     private static final int REVERSE_PARENT_LENGTH = (REVERSE_LENGTH - 5) / 2 - 2;
     private static final Set<String> KEYWORDS = readKeywords();
 
+    record Options(String rowId, boolean byTopic) {
+        // BASKET and DATASET always exist, even if application tables have no basket column.
+        private static final Set<String> RESERVED = Set.of(
+                Ili2dbLayout.T_ILI_TID, Ili2dbLayout.T_BASKET, Ili2dbLayout.T_TYPE, Ili2dbLayout.T_SEQ,
+                Ili2dbLayout.T_DATASET_NAME, Ili2dbLayout.T_LAST_CHANGE, Ili2dbLayout.T_CREATE_DATE, Ili2dbLayout.T_USER,
+                "dataset", "topic", "attachmentkey", "domains", "datasetname");
+
+        static final Options DEFAULT = new Options(Ili2dbLayout.ID_COLUMN, false);
+
+        Options {
+            if (!rowId.matches("[a-zA-Z_][a-zA-Z0-9_]{0,59}")
+                    || KEYWORDS.contains(rowId.toUpperCase(Locale.ROOT)) || RESERVED.contains(Ili2dbLayout.foldedName(rowId))) {
+                throw new DbException("Invalid --t_id_Name " + rowId);
+            }
+        }
+    }
+
+    private final Options options;
+    Options options() { return options; }
+
     private final Set<String> tables = new HashSet<>();
     private final Map<String, Set<String>> columns = new HashMap<>();
     private final Map<String, Map<String, String>> referenceCheckNames = new HashMap<>();
@@ -30,11 +50,16 @@ final class SqlNames {
     private final Map<String, String> storedStrategies;
 
     SqlNames() {
-        this(Map.of(), Set.of(), Map.of(), Map.of(), Map.of());
+        this(Options.DEFAULT);
+    }
+
+    SqlNames(Options options) {
+        this(Map.of(), Set.of(), Map.of(), Map.of(), Map.of(), options);
     }
 
     SqlNames(Map<String, String> storedClasses, Set<String> relations, Map<String, Set<String>> storedColumns,
-             Map<ReferenceMapping, String> storedReferences, Map<String, String> storedStrategies) {
+             Map<ReferenceMapping, String> storedReferences, Map<String, String> storedStrategies, Options options) {
+        this.options = options;
         this.storedClasses = Map.copyOf(storedClasses);
         this.storedReferences = Map.copyOf(storedReferences);
         this.storedStrategies = Map.copyOf(storedStrategies);
@@ -71,7 +96,8 @@ final class SqlNames {
 
     private String table(String model, String topic, String className, String attribute) {
         int classLength = attribute == null ? NAME_LENGTH : NAME_LENGTH - 5;
-        String preferred = preferred(tableStem(className, classLength, attribute));
+        String scope = options.byTopic() && topic != null ? shorten(topic, classLength / 4 + 2) + "_" : "";
+        String preferred = preferred(scope + tableStem(className, classLength - scope.length(), attribute));
         if (tables.add(preferred)) {
             return preferred;
         }

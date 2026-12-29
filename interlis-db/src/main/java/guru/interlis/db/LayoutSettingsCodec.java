@@ -29,7 +29,7 @@ final class LayoutSettingsCodec {
                     boolean multiSrs, Optional<DbCrsPair.Models> srsModels, boolean createGeometryIndexes, boolean sqlEnableNull,
                     DbInheritance.Profile inheritance, boolean strokeArcs,
                     Set<Ili2dbLayout.AttributeTransformation> transformations, DbEnumOptions enumOptions,
-                    Set<Ili2dbLayout.SchemaOption> schemaOptions, String rowIdColumn) {
+                    Set<Ili2dbLayout.SchemaOption> schemaOptions, String rowIdColumn, boolean nameByTopic) {
         CrsDefaults crs(String model) {
             return new CrsDefaults(defaultEpsg, modelEpsg(modelEpsgAssignments, model));
         }
@@ -67,12 +67,14 @@ final class LayoutSettingsCodec {
     static Settings forPlan(SchemaPlan plan, boolean indexes) {
         return new Settings(plan.splitGeometries(), plan.defaultEpsg(), null, false, plan.multiSrs(),
                 plan.mapping().crsPair().map(DbCrsPair::assignment), indexes, !plan.sqlNotNull(), plan.mapping().profile(),
-                plan.strokeArcs(), plan.transformations(), plan.enumOptions(), plan.schemaOptions(), T_ID);
+                plan.strokeArcs(), plan.transformations(), plan.enumOptions(), plan.schemaOptions(), plan.names().rowId(), plan.names().byTopic());
     }
 
     static Map<String, String> encode(Settings plan, Format format) {
         var rows = new LinkedHashMap<String, String>();
         rows.put(PREFIX + "sender", SCHEMA_SENDER);
+        if (!T_ID.equalsIgnoreCase(plan.rowIdColumn())) rows.put(Ili2dbLayout.ID_COLUMN_SETTING, plan.rowIdColumn());
+        if (plan.nameByTopic()) rows.put(PREFIX + "nameOptimization", "topic");
         if (plan.sqlEnableNull()) rows.put(PREFIX + "SqlNull", "enable");
         rows.put(PREFIX + "defaultSrsAuthority", "EPSG");
         if (plan.defaultEpsg() != 0) rows.put(PREFIX + "defaultSrsCode", Integer.toString(plan.defaultEpsg()));
@@ -115,6 +117,7 @@ final class LayoutSettingsCodec {
         if (!SCHEMA_SENDER.equals(sender) && !isSender(sender, tool + "-5.5.1") && !isSender(sender, tool + "-5.5.2")) {
             throw unsupported("expected a supported schema created by interlis-db or " + tool + " 5.5.1 or 5.5.2");
         }
+        boolean byTopic = "topic".equals(settings.get(PREFIX + "nameOptimization"));
         String rowIdColumn = settings.getOrDefault(Ili2dbLayout.ID_COLUMN_SETTING, T_ID);
         if (rowIdColumn == null || rowIdColumn.isBlank() || rowIdColumn.indexOf(0) >= 0) {
             throw new DbException("Invalid SETTINGS.colName_T_ID");
@@ -176,14 +179,14 @@ final class LayoutSettingsCodec {
         DbScalarText.checkProfile(enabled, enumOptions, defaults);
         if (Ili2dbLayout.MULTIPLE_GEOMETRIES.equals(geometryLayout)) {
             return new Settings(false, defaultEpsg, modelEpsg, referenceEpsgHeader, multiSrs, srsModels, indexes,
-                    sqlEnableNull, inheritance, strokeArcs, defaults, enumOptions, enabled, rowIdColumn);
+                    sqlEnableNull, inheritance, strokeArcs, defaults, enumOptions, enabled, rowIdColumn, byTopic);
         }
         if (geometryLayout != null && !Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout)) {
             throw unsupported("SETTINGS.geomAttrPerTable=" + geometryLayout);
         }
         return new Settings(format.splitByDefault() || Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout), defaultEpsg, modelEpsg,
                 referenceEpsgHeader, multiSrs, srsModels, indexes, sqlEnableNull, inheritance, strokeArcs,
-                defaults, enumOptions, enabled, rowIdColumn);
+                defaults, enumOptions, enabled, rowIdColumn, byTopic);
     }
 
     private static boolean optionalSetting(Map<String, String> settings, String key, String supported) {

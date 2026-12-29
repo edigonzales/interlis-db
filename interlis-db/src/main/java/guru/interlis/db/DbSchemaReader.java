@@ -19,6 +19,7 @@ import guru.interlis.model.EnumerationType;
 import guru.interlis.model.LanguageVersion;
 import guru.interlis.model.SymbolKind;
 import guru.interlis.model.SymbolRef;
+import guru.interlis.model.TextType;
 import guru.interlis.transfer.AttributeSlot;
 import guru.interlis.transfer.TransferPlan;
 
@@ -218,7 +219,15 @@ final class DbSchemaReader {
             for (var contributor : relation.contributors()) {
                 var defaults = settings.crs(plan.model(contributor.model()).orElseThrow().name().declared().last());
                 for (var attr : DbMapping.storageAttributes(plan, settings.inheritance(), relation, contributor)) {
-                    String path = attr.name().declared().toString();
+                    String storedPath = attr.name().declared().toString();
+                    // Earlier interlis-db versions recorded a copied text field under its base path.
+                    if (attr.member().overridden() && !attrNames.hasOwner(storedPath, parent.name())
+                            && DbStructureShape.type(plan, attr) instanceof TextType) {
+                        var base = DbMapping.baseAttribute(plan, attr.attribute());
+                        var basePath = DbDomains.name(plan, new SymbolRef(plan.snapshotId(), base.id()));
+                        if (attrNames.hasOwner(basePath, parent.name())) storedPath = basePath;
+                    }
+                    String path = storedPath;
                     var transformation = transformations.attributes().get(path);
                     if (transformation == Ili2dbLayout.AttributeTransformation.CATALOGUE_REFERENCE) {
                         var binding = DbCatalogueReference.describe(plan, attr)
@@ -331,7 +340,16 @@ final class DbSchemaReader {
                             : Optional.<Composition>empty();
                     if (composition.isPresent()) {
                         var binding = composition.orElseThrow();
-                        for (var root : DbMapping.compositionRoots(layout, binding)) {
+                        var rootsForOwner = new LinkedHashSet<>(DbMapping.compositionRoots(layout, binding));
+                        if (settings.inheritance() == DbInheritance.Profile.SMART2) {
+                            // Only Smart2 copies fields below a concrete branch root. Earlier versions
+                            // allocated additional owner columns on those descendant tables.
+                            for (var type : layout.referenceTables(binding.child())) {
+                                var table = catalog.get(type);
+                                if (table != null && attrNames.hasOwner(path, table.name())) rootsForOwner.add(type);
+                            }
+                        }
+                        for (var root : rootsForOwner) {
                             var child = catalog.get(root);
                             if (child == null) throw unsupported("structure storage at " + path);
                             var mapping = attrNames.take(path, child.name(), parent.name());
@@ -420,7 +438,7 @@ final class DbSchemaReader {
                 && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS);
         var writes = CatalogFacts.referenceWrites(db, tables, catalog, token);
         var mapping = new DbMapping(plan, version, tables, compositions, associations, crsPair, requestedRoots,
-                layout, settings.schemaOptions(), writes);
+                layout, settings.schemaOptions(), writes, enumerations);
         if (mandatoryChecks) {
             for (var table : tables) {
                 var physical = catalog.get(table.object().symbol()).columns();

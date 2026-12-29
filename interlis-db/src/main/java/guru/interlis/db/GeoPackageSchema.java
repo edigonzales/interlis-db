@@ -64,10 +64,7 @@ final class GeoPackageSchema {
              var transaction = connection.createStatement()) {
             transaction.execute("BEGIN IMMEDIATE");
             try (var db = new GeoPackageBackend().session(connection, BackendProfile.Access.CREATE)) {
-                bootstrap(transaction, token);
-                if (plan.splitGeometries()) {
-                    transaction.execute("CREATE UNIQUE INDEX uk_gc_table_name ON gpkg_geometry_columns (table_name)");
-                }
+                bootstrap(transaction, plan.splitGeometries(), token);
                 checkSrs(connection, plan, token);
                 SchemaSql.apply(connection, plan, new SchemaDialect.GeoPackage(plan.enumOptions()), true,
                         createGeometryIndexes, token);
@@ -88,10 +85,11 @@ final class GeoPackageSchema {
         registerContents(db.connection(), plan, false, createGeometryIndexes, token);
     }
 
-    private static void bootstrap(Statement statement, CancellationToken token) throws IOException, SQLException {
+    private static void bootstrap(Statement statement, boolean singleGeometry, CancellationToken token) throws IOException, SQLException {
         try (var resource = GeoPackageSchema.class.getResourceAsStream("bootstrap-gpkg.sql")) {
             if (resource == null) throw new IOException("Missing GeoPackage bootstrap resource");
-            String script = new String(resource.readAllBytes(), StandardCharsets.UTF_8);
+            String script = new String(resource.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("/* geometry uniqueness */", singleGeometry ? "CONSTRAINT uk_gc_table_name UNIQUE (table_name)," : "");
             for (String sql : script.split(";\\R")) {
                 token.throwIfCancellationRequested();
                 if (!sql.isBlank()) statement.execute(sql);
@@ -120,12 +118,12 @@ final class GeoPackageSchema {
             throws SQLException {
         try (var attributes = connection.prepareStatement("""
                  INSERT INTO gpkg_contents (table_name, data_type, identifier, description)
-                 VALUES (?, 'attributes', ?, NULL)
+                 VALUES (?, 'attributes', ?, ?)
                  """);
              var feature = connection.prepareStatement("""
                  INSERT INTO gpkg_contents
                      (table_name, data_type, identifier, description, min_x, min_y, max_x, max_y, srs_id)
-                 VALUES (?, 'features', ?, NULL, ?, ?, ?, ?, ?)
+                 VALUES (?, 'features', ?, ?, ?, ?, ?, ?, ?)
                  """);
              var geometry = connection.prepareStatement("""
                  INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m)
@@ -154,18 +152,22 @@ final class GeoPackageSchema {
                 token.throwIfCancellationRequested();
                 if (lookup.create()) registerAttributes(attributes, lookup.table());
             }
+            var descriptions = new java.util.HashMap<String, String>();
+            for (var table : plan.addedTables()) {
+                descriptions.put(table.name(), plan.documentation(table.object().symbol()));
+            }
             for (String table : plan.addedStorageTables()) {
                 token.throwIfCancellationRequested();
                 var geometries = plan.geometryColumns().get(table);
                 if (geometries == null) {
-                    registerAttributes(attributes, table);
+                    registerAttributes(attributes, table, descriptions.get(table));
                 } else {
-                    registerFeature(feature, table, geometries.getFirst());
+                    registerFeature(feature, table, geometries.getFirst(), descriptions.get(table));
                     for (var spatial : geometries) {
                         token.throwIfCancellationRequested();
                         var column = spatial.column();
                         registerGeometry(geometry, table, column);
-                        if (createGeometryIndexes) GeoPackageRtree.create(connection, table, column.name());
+                        if (createGeometryIndexes) GeoPackageRtree.create(connection, table, column.name(), plan.names().rowId());
                         var kind = column.kind();
                         if (column.geometryEncoding() == DbMapping.GeometryEncoding.STANDARD
                                 && (kind == DbMapping.Kind.POLYLINE || kind == DbMapping.Kind.SURFACE
@@ -182,20 +184,26 @@ final class GeoPackageSchema {
     }
 
     private static void registerAttributes(PreparedStatement statement, String table) throws SQLException {
+        registerAttributes(statement, table, null);
+    }
+
+    private static void registerAttributes(PreparedStatement statement, String table, String description) throws SQLException {
         statement.setString(1, table);
         statement.setString(2, table);
+        statement.setString(3, description);
         statement.executeUpdate();
     }
 
-    private static void registerFeature(PreparedStatement contents, String table, SchemaPlan.GeometryColumn spatial)
+    private static void registerFeature(PreparedStatement contents, String table, SchemaPlan.GeometryColumn spatial, String description)
             throws SQLException {
         contents.setString(1, table);
         contents.setString(2, table);
-        contents.setObject(3, spatial.minX());
-        contents.setObject(4, spatial.minY());
-        contents.setObject(5, spatial.maxX());
-        contents.setObject(6, spatial.maxY());
-        contents.setInt(7, spatial.column().srsId());
+        contents.setString(3, description);
+        contents.setObject(4, spatial.minX());
+        contents.setObject(5, spatial.minY());
+        contents.setObject(6, spatial.maxX());
+        contents.setObject(7, spatial.maxY());
+        contents.setInt(8, spatial.column().srsId());
         contents.executeUpdate();
     }
 

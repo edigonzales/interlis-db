@@ -50,7 +50,7 @@ final class ModelExtensionStorageTest {
         assertCliSuccess(db, "import", fixture.original, "original", fixture.originalInput);
 
         try (var sql = db.connect()) {
-            var before = DbSchemaCatalog.read(sql, db.postgis(), db.schema());
+            var before = DbSchemaCatalog.physical(sql, db.postgis(), db.schema());
             var ids = fixture.originalIds(db, sql);
             var badLibrary = Files.writeString(work.resolve("conflicting-library.ili"),
                     Files.readString(fixture.sharedSource).replace("TEXT*20", "TEXT*21"));
@@ -66,7 +66,7 @@ final class ModelExtensionStorageTest {
             assertTrue(result.diagnostics().contains("would change existing table detail for " + fixture.added + ".Data."),
                     result::diagnostics);
             assertTrue(result.diagnostics().contains("requires a structure owner column"), result::diagnostics);
-            before.assertSameAs(DbSchemaCatalog.read(sql, db.postgis(), db.schema()));
+            before.assertSameAs(DbSchemaCatalog.physical(sql, db.postgis(), db.schema()));
             assertEquals(ids, fixture.originalIds(db, sql));
             fixture.assertOwnedDetails(db, sql, fixture.original, "report", "fixture");
             Path output = work.resolve("original.xtf");

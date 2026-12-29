@@ -12,7 +12,6 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import static guru.interlis.db.Database.quote;
-import static guru.interlis.db.Ili2dbLayout.ID_COLUMN;
 
 /** The GeoPackage RTree extension on a SQLite connection. */
 final class GeoPackageRtree {
@@ -21,10 +20,10 @@ final class GeoPackageRtree {
 
     private GeoPackageRtree() { }
 
-    static void create(Connection connection, String table, String column) throws SQLException {
+    static void create(Connection connection, String table, String column, String rowId) throws SQLException {
         try (var statement = connection.createStatement()) {
             statement.execute(createIndex(indexName(table, column)));
-            for (String trigger : new TreeMap<>(triggers(table, column, ID_COLUMN)).values()) statement.execute(trigger);
+            for (String trigger : new TreeMap<>(triggers(table, column, rowId)).values()) statement.execute(trigger);
         }
         try (var registration = connection.prepareStatement("""
                 INSERT INTO gpkg_extensions (table_name, column_name, extension_name, definition, scope)

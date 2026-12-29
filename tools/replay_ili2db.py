@@ -13,6 +13,8 @@ from pathlib import Path
 audit = Path(__file__).resolve().parents[1] / "docs/development/audit-2026-12-28"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("sources", type=Path, help="ili2db checkout at 4607cc3 with test/data")
+parser.add_argument("--verify-physical", action="store_true",
+                    help="include the stage I option cases and check both exports and exact catalog differences")
 parser.add_argument("--cross-export", action="store_true", help="export each schema with both installations")
 parser.add_argument("--schema-matrix", action="store_true", help="measure both installed ZIP pairs via Gradle and Testcontainers")
 parser.add_argument("reference", nargs="?", type=Path, help="unpacked reference jar")
@@ -22,6 +24,8 @@ parser.add_argument("--workers", type=int, default=3)
 args = parser.parse_args()
 work = args.work.resolve()
 root = args.sources.resolve()
+if args.verify_physical:
+    args.cross_export = True
 if args.cross_export and not args.schema_matrix:
     parser.error("--cross-export requires --schema-matrix")
 if args.workers < 1 or (args.schema_matrix and (args.reference or args.candidate)) or (
@@ -234,12 +238,41 @@ def replay(name, function, columns):
             yield row
 
 
+physical = audit.parent / "parity-i"
+
+
+def option_cases():
+    if args.verify_physical:
+        with (physical / "options.csv").open(encoding="utf-8") as stream:
+            yield from csv.DictReader(stream)
+
+
+def verify_catalogs(rows):
+    # Share identical differences across cases without hiding names, positions or SQL.
+    cases = {}
+    for index, row in enumerate(rows):
+        if row["Ref"] == row["DB"] == "OK":
+            for line in (work / f"case{index}/differences.txt").read_text(encoding="utf-8").splitlines():
+                cases.setdefault(line, []).append(str(index))
+    with (work / "differences.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(["Differenz", "Fälle"])
+        for line, indexes in sorted(cases.items()):
+            writer.writerow([line, " ".join(indexes)])
+    for actual, baseline in [("comparison.csv", "schema.csv"), ("differences.csv", "differences.csv")]:
+        if (work / actual).read_bytes() != (physical / baseline).read_bytes():
+            raise SystemExit(f"Physical comparison changed: compare {work / actual} with {physical / baseline}")
+
+
 def verify_cross_exports():
     def key(row):
         return row["Backend"], row["Profil"], row["ILI"]
 
     with (audit.parent / "parity-g/schema.csv").open(encoding="utf-8") as stream:
         expected = {key(row): row["Ref"] for row in csv.DictReader(stream)}
+    for case in option_cases():
+        for tool in ("ili2pg", "ili2gpkg"):
+            expected[tool, case["Profil"], case["ILI"]] = "OK"
     with (work / "comparison.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     if len(rows) != len(expected) or {key(row) for row in rows} != expected.keys():
@@ -257,6 +290,8 @@ def verify_cross_exports():
             for check in checks:
                 if row[check] != "OK":
                     raise SystemExit(f"{check} failed: {case}")
+    if args.verify_physical:
+        verify_catalogs(rows)
 
 
 if args.schema_matrix:
@@ -266,6 +301,11 @@ if args.schema_matrix:
             source = (root / row["ILI"]).resolve(strict=True)
             for profile, flags in profiles.items():
                 jobs.write("\t".join([profile, row["ILI"], row["Modell"], str(source), *flags]) + "\n")
+        models = {row["ILI"]: row["Modell"] for row in inputs("schema")}
+        for case in option_cases():
+            ili = case["ILI"]
+            source = (root / ili).resolve(strict=True)
+            jobs.write("\t".join([case["Profil"], ili, models[ili], str(source), *case["Optionen"].split()]) + "\n")
     subprocess.run([str(project / "gradlew"), "--include-build", "../interlis-transfer",
                     "--include-build", "../interlis-validator", ":interlis-db:dbInteropTest",
                     "--tests", "*SchemaReplayTest", "--rerun"], cwd=project, check=True,

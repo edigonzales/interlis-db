@@ -8,6 +8,7 @@ import guru.interlis.model.BlackboxKind;
 import guru.interlis.model.BlackboxType;
 import guru.interlis.model.CardinalityUpper;
 import guru.interlis.model.ClassSymbol;
+import guru.interlis.model.StructureSymbol;
 import guru.interlis.model.ClassValueType;
 import guru.interlis.model.CollectionKind;
 import guru.interlis.model.CollectionType;
@@ -392,6 +393,7 @@ final class DbMapping {
     private final Map<Table, List<Table>> hierarchies;
     private final Map<SymbolRef, Map<SymbolRef, SymbolRef>> extendedFields;
     private final Map<SymbolRef, Map<String, String>> extendedEnumLabels;
+    private final Map<SymbolRef, DbEnumeration> extendedEnumIds;
     private final List<Composition> compositions;
     private final Map<SymbolRef, List<Composition>> byParent;
     private final List<CompositionColumn> compositionColumns;
@@ -403,7 +405,8 @@ final class DbMapping {
 
     DbMapping(TransferPlan plan, LanguageVersion version, List<Table> tables, List<CompositionColumn> compositionColumns,
               List<EmbeddedAssociation> associations, Optional<DbCrsPair> crsPair, List<SymbolRef> selectedModels,
-              DbInheritance inheritance, Set<Ili2dbLayout.SchemaOption> schemaOptions, Map<Column, ReferenceBinding.Forward> writes) {
+              DbInheritance inheritance, Set<Ili2dbLayout.SchemaOption> schemaOptions, Map<Column, ReferenceBinding.Forward> writes,
+              Map<String, DbEnumeration> enumerations) {
         this.plan = plan;
         this.schemaOptions = Set.copyOf(schemaOptions);
         this.inheritance = inheritance;
@@ -462,14 +465,22 @@ final class DbMapping {
         singleCollections = Map.copyOf(singles);
         var extensions = new HashMap<SymbolRef, Map<SymbolRef, SymbolRef>>();
         var labels = new HashMap<SymbolRef, Map<String, String>>();
+        var ids = new HashMap<SymbolRef, DbEnumeration>();
         boolean hasEnumText = tables.stream().flatMap(table -> table.columns().stream())
                 .anyMatch(column -> column.kind() == Kind.ENUMERATION && column.enumText().isPresent());
         for (var binding : storage.values()) {
             var fields = new HashMap<SymbolRef, SymbolRef>();
             for (var slot : binding.object().slots()) {
                 if (slot instanceof AttributeSlot attribute && !attribute.attribute().transientAttribute()) {
-                    if (hasEnumText && attribute.attribute().overrides().isPresent() && inlineEnumeration(plan, attribute)) {
-                        labels.computeIfAbsent(slot.symbol(), unused -> DbEnumText.modelLabels(plan, attribute));
+                    if (attribute.attribute().overrides().isPresent()
+                            && plan.type(attribute.effectiveType()).known().orElseThrow() instanceof EnumerationType) {
+                        if (hasEnumText) labels.computeIfAbsent(slot.symbol(), unused -> DbEnumText.modelLabels(plan, attribute));
+                        if (!enumerations.isEmpty() && !inlineEnumeration(plan, attribute)) {
+                            var definition = DbEnumLookup.name(plan, DbEnumeration.definition(plan, attribute));
+                            var encoding = enumerations.get(definition);
+                            if (encoding == null) throw new DbException("Missing enumeration lookup for " + definition);
+                            ids.put(slot.symbol(), encoding);
+                        }
                     }
                     for (var base = attribute.attribute(); base.overrides().isPresent();) {
                         var ref = new SymbolRef(plan.snapshotId(), base.overrides().orElseThrow());
@@ -482,6 +493,7 @@ final class DbMapping {
         }
         extendedFields = Map.copyOf(extensions);
         extendedEnumLabels = Map.copyOf(labels);
+        extendedEnumIds = Map.copyOf(ids);
         this.compositionColumns = List.copyOf(compositionColumns);
         compositions = this.compositionColumns.stream().map(CompositionColumn::composition).distinct().toList();
         byParent = indexCompositions(this.compositions, Composition::parent);
@@ -712,6 +724,13 @@ final class DbMapping {
         return extendedEnumLabels.getOrDefault(slot, Map.of());
     }
 
+    // A shared Smart1 column can use a different lookup partition for each concrete class.
+    Column effectiveEnumeration(Column column, SymbolRef effective) {
+        if (column.enumeration().isEmpty() || column.slot().symbol().equals(effective)) return column;
+        var encoding = extendedEnumIds.get(effective);
+        return encoding == null ? column : column.withEnumeration(encoding);
+    }
+
     void checkEnumLookupIds(DbEnumOptions options) {
         if (options.lookup() != DbEnumOptions.Lookup.WITH_ID) return;
         for (var binding : storage.values()) {
@@ -721,7 +740,8 @@ final class DbMapping {
             if (fields.isEmpty()) continue;
             for (var table : binding.rows()) {
                 for (var column : table.columns()) {
-                    if (column.kind() == Kind.ENUMERATION && fields.containsKey(column.slot().symbol())) {
+                    if (column.kind() == Kind.ENUMERATION && fields.containsKey(column.slot().symbol())
+                            && inlineEnumeration(plan, (AttributeSlot) column.slot())) {
                         throw unsupported("enumeration lookup IDs for a shared column " + table.name() + "." + column.name()
                                 + " at " + object.name().declared());
                     }
@@ -1050,7 +1070,7 @@ final class DbMapping {
         }
         var version = plan.model(plan.rootModels().getFirst()).orElseThrow().languageVersion();
         var mapping = new DbMapping(plan, version, tables, compositions, associations, crsPair, plan.rootModels(),
-                inheritance, schemaOptions, Map.of());
+                inheritance, schemaOptions, Map.of(), Map.of());
         mapping.checkEnumLookupIds(enumOptions);
         return mapping;
     }
@@ -1328,7 +1348,7 @@ final class DbMapping {
         if (type instanceof TextType text) return text.textKind() == TextKind.TEXT;
         Kind kind = scalarKind(type);
         if (kind == Kind.ENUMERATION) {
-            if (enumOptions.itfCodes() || !inlineEnumeration(plan, attribute) && !enumOptions.equals(DbEnumOptions.DEFAULT)) return false;
+            if (enumOptions.itfCodes()) return false;
         } else if (type instanceof CoordinateType || type instanceof ReferenceType) {
             var original = baseAttribute(plan, attribute.attribute());
             var owner = plan.object(new SymbolRef(plan.snapshotId(), original.header().owner().orElseThrow())).orElseThrow();
@@ -1351,7 +1371,7 @@ final class DbMapping {
         return !base.transientAttribute() && supportedTopic && owner.slots().stream()
                 .anyMatch(slot -> {
                     if (!(slot instanceof AttributeSlot original) || !original.attribute().id().equals(base.id())) return false;
-                    if (kind == Kind.ENUMERATION) return enumOptions.equals(DbEnumOptions.DEFAULT) || inlineEnumeration(plan, original);
+                    if (kind == Kind.ENUMERATION) return scalarKind(plan.type(original.effectiveType()).known().orElseThrow()) == Kind.ENUMERATION;
                     var originalType = plan.type(original.effectiveType()).known().orElseThrow();
                     return sameNumericStorage(originalType, type);
                 });
@@ -1412,7 +1432,7 @@ final class DbMapping {
                 && !enumeration.treeValues();
     }
 
-    private static AttributeSymbol baseAttribute(TransferPlan plan, AttributeSymbol attribute) {
+    static AttributeSymbol baseAttribute(TransferPlan plan, AttributeSymbol attribute) {
         while (attribute.overrides().isPresent()) {
             var ref = new SymbolRef(plan.snapshotId(), attribute.overrides().orElseThrow());
             attribute = (AttributeSymbol) plan.symbol(ref).known().orElseThrow();
@@ -1437,8 +1457,9 @@ final class DbMapping {
                                                 DbInheritance.Relation relation, ObjectDescriptor contributor) {
         var table = relation.object();
         var attributes = attributes(contributor);
-        if (profile != DbInheritance.Profile.NEW_CLASS && table.kind() == SymbolKind.CLASS) {
-            return copiedClassAttributes(plan, relation, contributor, attributes);
+        if (profile != DbInheritance.Profile.NEW_CLASS && (table.kind() == SymbolKind.CLASS
+                || profile == DbInheritance.Profile.SMART2 && table.kind() == SymbolKind.STRUCTURE)) {
+            attributes = copiedAttributes(plan, relation, contributor, attributes);
         }
         if (table.equals(contributor)) return attributes;
         if (profile != DbInheritance.Profile.NEW_CLASS && table.kind() == SymbolKind.STRUCTURE
@@ -1461,7 +1482,7 @@ final class DbMapping {
                 ? effective.orElse(attribute) : attribute).toList();
     }
 
-    private static List<AttributeSlot> copiedClassAttributes(TransferPlan plan, DbInheritance.Relation relation,
+    private static List<AttributeSlot> copiedAttributes(TransferPlan plan, DbInheritance.Relation relation,
                                                            ObjectDescriptor contributor, List<AttributeSlot> attributes) {
         var fields = new HashMap<SymbolId, AttributeSlot>();
         for (var attribute : attributes) fields.put(attribute.attribute().id(), attribute);
@@ -1481,13 +1502,14 @@ final class DbMapping {
         }
         if (!changed) return attributes;
         // A copied override keeps its position in the class that declares it.
-        var declaration = (ClassSymbol) plan.symbol(contributor.symbol()).known().orElseThrow();
-        return declaration.members().stream().map(fields::get).filter(attribute -> attribute != null).toList();
+        var declaration = plan.symbol(contributor.symbol()).known().orElseThrow();
+        var members = declaration instanceof ClassSymbol cls ? cls.members() : ((StructureSymbol) declaration).members();
+        return members.stream().map(fields::get).filter(attribute -> attribute != null).toList();
     }
 
     private static boolean copiedOverride(TransferPlan plan, AttributeSlot override) {
         var type = plan.type(override.effectiveType()).known().orElseThrow();
-        return type instanceof NumericType || type instanceof EnumerationType;
+        return type instanceof NumericType || type instanceof EnumerationType || type instanceof TextType;
     }
 
     static List<AssociationRole> describeRoles(TransferPlan plan, ObjectDescriptor association) {

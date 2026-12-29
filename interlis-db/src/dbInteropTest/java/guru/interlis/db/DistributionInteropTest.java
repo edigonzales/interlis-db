@@ -107,6 +107,98 @@ final class DistributionInteropTest {
         }
     }
 
+    @Test void geoPackageMappingOptions() throws Exception { mappingOptions(false); }
+    @Test void postgisMappingOptions() throws Exception { mappingOptions(true); }
+
+    private void mappingOptions(boolean pg) throws Exception {
+        name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
+        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "mapping");
+        var tools = List.of("reference", "replacement");
+        for (var dist : tools) unpack(dist);
+        for (var file : List.of("Assoc1.ili", "Assoc1b.xtf", "Enum23b.ili", "Enum23b.xtf",
+                "MultiPoint2.ili", "Inheritance1.ili", "Docu23.ili")) {
+            try (var input = getClass().getResourceAsStream("/ili2db-5.5.2/" + file)) {
+                Files.copy(java.util.Objects.requireNonNull(input), work.resolve(file));
+            }
+        }
+        for (var creator : tools) {
+            var peer = creator.equals("reference") ? "replacement" : "reference";
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "Assoc1", "--nameByTopic",
+                    "--t_id_Name", "RowKey", "--createBasketCol", "--createTidCol", "--createFk",
+                    "--createFkIdx", "Assoc1.ili");
+            run(peer, 0, "--import", "--models", "Assoc1", "--importTid", "--importBid", "--dataset", "data", "Assoc1b.xtf");
+            try (var sql = db.connect()) {
+                var table = db.table("test_classa1");
+                if (!pg) execute(sql, "PRAGMA foreign_keys=ON");
+                assertEquals("2", scalar(sql, "SELECT count(distinct RowKey) FROM " + table));
+                var before = DbSchemaCatalog.physical(sql, pg, db.schema);
+                assertThrows(java.sql.SQLException.class, () -> execute(sql,
+                        "UPDATE " + table + " SET t_basket=-1"));
+                assertEquals("0", scalar(sql, "SELECT count(*) FROM " + table + " WHERE t_basket=-1"));
+                before.assertSameAs(DbSchemaCatalog.physical(sql, pg, db.schema));
+            }
+            for (var reader : tools) {
+                run(reader, 0, "--export", "--models", "Assoc1", "--dataset", "data", "--exportTid", "out.xtf");
+                assertOutput(true);
+            }
+            reset();
+
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "Enum23b",
+                    "--createEnumTabsWithId", "Enum23b.ili");
+            run(peer, 0, "--import", "--models", "Enum23b", "Enum23b.xtf");
+            try (var sql = db.connect()) {
+                for (var suffix : List.of("a", "b")) {
+                    assertEquals("Enum23b.Enum1" + suffix, scalar(sql, "SELECT e.thisclass FROM "
+                            + db.table("classa1") + " c JOIN " + db.table("enum1")
+                            + " e ON c.attr1" + suffix + "=e.t_id WHERE c.t_type='classa2'"));
+                }
+            }
+            for (var reader : tools) {
+                run(reader, 0, "--export", "--models", "Enum23b", "out.xtf");
+                var basket = child(readDataSection(work.resolve("out.xtf"), 23), "Enum23b.TestA");
+                assertEquals("Test2.Test2a", child(child(basket, "Enum23b.TestA.ClassA2"), "attr1a").getTextContent());
+            }
+            reset();
+
+            for (boolean coalesce : List.of(false, true)) {
+                run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "MultiPoint2", "--sqlEnableNull",
+                        coalesce ? "--noSmartMapping" : "--coalesceMultiPoint",
+                        coalesce ? "--coalesceMultiPoint" : "--noSmartMapping", "MultiPoint2.ili");
+                try (var sql = db.connect()) {
+                    var facts = DbSchemaCatalog.physical(sql, pg, db.schema);
+                    assertEquals(coalesce, facts.relations().get("columns").stream().anyMatch(row ->
+                            row.get(0).equals("classa1") && row.get(2).equals("geom")));
+                }
+                run(peer, 0, "--export", "--models", "MultiPoint2", "out.xtf");
+                reset();
+            }
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "Inheritance1",
+                    "--smart2Inheritance", "--sqlEnableNull", "Inheritance1.ili");
+            run(peer, 0, "--export", "--models", "Inheritance1", "out.xtf");
+            if (creator.equals("replacement")) {
+                // Before stage I, Smart2 kept the base path and added owner columns below concrete descendants.
+                try (var sql = db.connect()) {
+                    var attributes = db.table("t_ili2db_attrname");
+                    execute(sql, "UPDATE " + attributes + " SET iliname='Inheritance1.TestA.ClassA3.attrA3'"
+                            + " WHERE colowner='classa3b' AND sqlname='attra3'");
+                    execute(sql, "ALTER TABLE " + db.table("structc3bb")
+                            + " ADD COLUMN classc3a_s3 " + (pg ? "BIGINT" : "INTEGER"));
+                    execute(sql, "INSERT INTO " + attributes + " (iliname, sqlname, colowner, target) VALUES"
+                            + " ('Inheritance1.TestC.ClassC3.s3','classc3a_s3','structc3bb','classc3a')");
+                }
+                run(creator, 0, "--export", "--models", "Inheritance1", "out.xtf");
+            }
+            reset();
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "Docu23", "Docu23.ili");
+            try (var sql = db.connect()) {
+                assertEquals("Docu of 'ClassA'", scalar(sql, pg
+                        ? "SELECT obj_description('" + db.schema + ".classa'::regclass)"
+                        : "SELECT description FROM gpkg_contents WHERE table_name='classa'"));
+            }
+            reset();
+        }
+    }
+
     private void schema(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
         db = new TestDatabase(work, pg ? POSTGIS.container() : null, "catalog");
@@ -122,7 +214,8 @@ final class DistributionInteropTest {
             try (var sql = db.connect()) {
                 var facts = DbSchemaCatalog.physical(sql, pg, db.schema);
                 assertTrue(facts.relations().get("columns").stream().anyMatch(row ->
-                        row.get(0).equals("structc2") && row.get(2).equals("classc1a_s1ax")));
+                        row.get(0).equals("structc2") && row.get(1).equals(pg ? "1" : "0")
+                                && row.get(2).equals("classc1a_s1ax")));
                 assertPhysicalChecks(sql);
             }
             reset();

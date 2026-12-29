@@ -59,33 +59,33 @@ Ein Eintrag belegt mindestens einen Fall im angegebenen Profil. Der [Korpus](../
 | `--createDatasetCol` | ja | [Test][unit] | offen | offen |
 | `--createStdCols` | ja | Code | offen | offen |
 | `--createImportTabs` | ja | Test | belegt | [Austausch][proc] |
-| `--t_id_Name` | fehlt | offen | offen | offen |
+| `--t_id_Name` | ja | Test | belegt | [Schema][physical] |
 | `--idSeqMin` | fehlt | offen | offen | offen |
 | `--idSeqMax` | fehlt | offen | offen | offen |
 | `--noSmartMapping` | ja | Test | belegt | [Korpus][corpus] |
-| `--smart1Inheritance` | ja | Code | offen | offen |
-| `--smart2Inheritance` | ja | [Test][unit] | offen | offen |
+| `--smart1Inheritance` | ja | Test | belegt | [Schema][physical] |
+| `--smart2Inheritance` | ja | Test | belegt | [Schema][physical] |
 | `--coalesceCatalogueRef` | ja | Code | offen | offen |
 | `--coalesceMultiSurface` | ja | [Test][unit] | offen | offen |
 | `--coalesceMultiLine` | ja | Code | offen | offen |
-| `--coalesceMultiPoint` | ja | Code | offen | offen |
-| `--coalesceArray` | ja | Code | offen | offen |
+| `--coalesceMultiPoint` | ja | Test | belegt | [Schema][physical] |
+| `--coalesceArray` | ja | Test | belegt | [Schema][physical] |
 | `--coalesceJson` | ja | Code | offen | offen |
 | `--expandStruct` | ja | Code | offen | offen |
 | `--expandMultilingual` | ja | Code | offen | offen |
 | `--expandLocalised` | ja | Code | offen | offen |
 | `--disableNameOptimization` | fehlt | offen | offen | offen |
-| `--nameByTopic` | fehlt | offen | offen | offen |
+| `--nameByTopic` | ja | Test | belegt | [Schema][physical] |
 | `--nameLang` | fehlt | offen | offen | offen |
 | `--maxNameLength` | fehlt | offen | offen | offen |
 | `--sqlEnableNull` | ja | Test | belegt | [Korpus][corpus] |
 | `--sqlColsAsText` | ja | Code | offen | offen |
 | `--sqlExtRefCols` | ja | Code | offen | offen |
-| `--createFk` | ja | [Test][unit] | offen | offen |
-| `--createFkIdx` | ja | [Test][unit] | offen | offen |
+| `--createFk` | ja | Test | belegt | [Schema][physical] |
+| `--createFkIdx` | ja | Test | belegt | [Schema][physical] |
 | `--createGeomIdx` | ja | Code | offen | offen |
-| `--createTypeDiscriminator` | ja | Code | offen | offen |
-| `--createTypeConstraint` | ja | Code | offen | offen |
+| `--createTypeDiscriminator` | ja | Test | belegt | [Schema][physical] |
+| `--createTypeConstraint` | ja | Test | belegt | [Schema][physical] |
 | `--createUnique` | ja | Code | offen | offen |
 | `--createNumChecks` | ja | Code | offen | offen |
 | `--createTextChecks` | ja | Code | offen | offen |
@@ -95,15 +95,15 @@ Ein Eintrag belegt mindestens einen Fall im angegebenen Profil. Der [Korpus](../
 | `--createNlsTab` | fehlt | offen | offen | offen |
 | `--iliMetaAttrs` | fehlt | offen | offen | offen |
 | `--createSingleEnumTab` | ja | Code | offen | offen |
-| `--createEnumTabs` | ja | [Test][unit] | offen | offen |
-| `--createEnumTabsWithId` | ja | Code | offen | offen |
-| `--createEnumTxtCol` | ja | [Test][unit] | offen | offen |
+| `--createEnumTabs` | ja | Test | belegt | [Schema][physical] |
+| `--createEnumTabsWithId` | ja | Test | belegt | [Schema][physical] |
+| `--createEnumTxtCol` | ja | Test | belegt | [Schema][physical] |
 | `--createEnumColAsItfCode` | ja | Code | offen | offen |
 | `--beautifyEnumDispName` | ja | Code | offen | offen |
 | `--defaultSrsAuth` | ja | Test | belegt | [Korpus][corpus] |
 | `--defaultSrsCode` | ja | Test | belegt | [Korpus][corpus] |
 | `--modelSrsCode` | fehlt | offen | offen | offen |
-| `--multiSrs` | ja | Code | offen | offen |
+| `--multiSrs` | ja | Test | belegt | [Schema][physical] |
 | `--domains` | fehlt | offen | offen | offen |
 | `--altSrsModel` | fehlt | offen | offen | offen |
 | `--strokeArcs` | ja | Test | belegt | [DuckDB][duck] |
@@ -137,3 +137,5 @@ Ein Eintrag belegt mindestens einen Fall im angegebenen Profil. Der [Korpus](../
 [sql]: ../../interlis-db/src/dbTest/java/guru/interlis/db/CompatibilityStorageTest.java
 [duck]: ../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DuckDbDistributionInteropTest.java
 [corpus]: ../development/parity-f/README.md
+
+[physical]: ../development/parity-i/README.md

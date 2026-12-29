@@ -1,0 +1,13 @@
+Profil,ILI,Optionen
+Topic,test/data/Assoc23/Assoc1.ili,--nameByTopic
+RowKey,test/data/Assoc23/Assoc1.ili,--t_id_Name RowKey --createTidCol --createFk --createFkIdx
+TopicKey,test/data/Assoc23/Assoc1.ili,--nameByTopic --t_id_Name pkid --noSmartMapping --sqlEnableNull
+Smart2,test/data/Inheritance/Inheritance1.ili,--smart2Inheritance --sqlEnableNull
+EnumLabels,test/data/Enum23/Enum23b.ili,--createEnumTabs --createEnumTxtCol
+EnumIDs,test/data/Enum23/Enum23b.ili,--smart1Inheritance --createEnumTabsWithId
+MultiPoint,test/data/MultiPoint/MultiPoint2.ili,--noSmartMapping --coalesceMultiPoint --sqlEnableNull
+Structures,test/data/MultiPoint/MultiPoint2.ili,--coalesceMultiPoint --noSmartMapping --sqlEnableNull
+Arrays,test/data/Array/Array23.ili,--noSmartMapping --coalesceArray --sqlEnableNull
+MultiSrs,test/data/Crs/CrsCoord23.ili,--noSmartMapping --defaultSrsCode 2056 --multiSrs --sqlEnableNull
+Discriminator,test/data/Assoc23/Assoc1.ili,--createTypeConstraint --createTypeDiscriminator
+ViewTid,test/data/View/View23.ili,--defaultSrsCode 2056 --createTidCol

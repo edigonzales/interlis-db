@@ -2,6 +2,8 @@
 
 Ausgangsstand 28. Dezember 2026 mit [Fortschreibung bis Etappe B](../development/refactoring-plan.md) · interlis-db `353d769` · interlis-transfer `71c81e6` · [Audit und Gegenproben](../development/audit-2026-12-28.md)
 
+**Etappe I.** Die [Kompatibilitätsprofile](compatibility.md#optionen-und-transaktionen) für GeoPackage und PostGIS unterstützen nun `--nameByTopic` und `--t_id_Name` bei der Anlage. Die [Katalogmessung](../development/parity-i/README.md) ergänzt die Nachweise der Optionen.
+
 **Etappe F.** Für die kompatiblen Starter gelten jetzt der [Nachweis pro Optionsname](ili2db-process.md) und der [Vergleich über 81 ILI- und 89 XTF-Dateien](../development/parity-f/README.md). Die historische Bewertung der nativen CLI unten bleibt getrennt.
 
 **Stand nach Etappe E.** Der [Prozessvergleich](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DistributionInteropTest.java) prüft unveränderte Aufrufe mit beiden entpackten Distributionen. Für Assoc1 sind Schemaanlage, Import, Update, Export, Prüfung, fehlerhafte Referenzen und Werkzeugwechsel abgedeckt. Rounding24 ergänzt die Speicherprüfung. Die [Anleitung für beide Starter](compatibility.md) führt die unterstützten Optionen und Grenzen auf.

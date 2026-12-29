@@ -5,3 +5,4 @@ Die Mischfälle verwenden Assoc23/AssocUpdate1, Inheritance/RefAttr1, Oid23/Oid1
 Enum23b.ili und Enum23b.xtf stammen aus Enum23, Inheritance1.ili aus Inheritance.
 AssocNtoN_OR.ili und AssocNtoN_OR.xtf stammen aus Assoc23, MultiPoint2.ili aus MultiPoint.
 View/View23.ili stammt aus View und enthält im Gegensatz zu MetaInfo/View23 eine übertragbare Projektion.
+Docu23.ili stammt aus Documentation.

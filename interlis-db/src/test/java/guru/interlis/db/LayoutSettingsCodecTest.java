@@ -29,13 +29,13 @@ final class LayoutSettingsCodecTest {
                 for (var lookup : DbEnumOptions.Lookup.values()) {
                     var settings = new Settings(gpkg, 2056, null, false, true,
                             Optional.of(new DbCrsPair.Models("Original", "Alternate")), true, true, profile, true,
-                            transformations, new DbEnumOptions(true, true, true, lookup), options, "t_id");
+                            transformations, new DbEnumOptions(true, true, true, lookup), options, "rowkey", true);
                     assertRoundTrip(settings, gpkg);
                 }
             }
             for (var flags : List.of(Set.<SchemaOption>of(), Set.of(SchemaOption.SCALAR_TEXT))) {
                 assertRoundTrip(new Settings(!gpkg, 21781, null, false, false, Optional.empty(), false, false,
-                        DbInheritance.Profile.NEW_CLASS, false, Set.of(), DbEnumOptions.DEFAULT, flags, "t_id"), gpkg);
+                        DbInheritance.Profile.NEW_CLASS, false, Set.of(), DbEnumOptions.DEFAULT, flags, "t_id", false), gpkg);
             }
         }
     }

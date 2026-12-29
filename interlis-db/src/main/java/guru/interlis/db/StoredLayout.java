@@ -184,7 +184,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
         return decoded;
     }
 
-    static SqlNames namesForExtension(Database db, List<String> models, DbInheritance.Profile profile) throws SQLException {
+    static SqlNames namesForExtension(Database db, List<String> models, DbInheritance.Profile profile, boolean byTopic) throws SQLException {
         checkSystemTables(db);
         var relations = new HashSet<String>();
         var metadata = db.connection().getMetaData();
@@ -244,7 +244,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
                 }
             }
         }
-        return new SqlNames(classes, relations, columns, references, strategies);
+        return new SqlNames(classes, relations, columns, references, strategies, new SqlNames.Options(Ili2dbLayout.ID_COLUMN, byTopic));
     }
 
     static Map<String, List<AttributeName>> readReferenceNames(Database db, CancellationToken token) throws SQLException {
@@ -424,6 +424,11 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
                 throw new DbException("Ambiguous ATTRNAME mapping for " + path);
             }
             alternatives.add(name);
+        }
+
+        boolean hasOwner(String path, String owner) {
+            return mappings.getOrDefault(path, List.of()).stream()
+                    .anyMatch(value -> key(db, value.owner()).equals(key(db, owner)));
         }
 
         AttributeName take(String path, String owner, String target) {

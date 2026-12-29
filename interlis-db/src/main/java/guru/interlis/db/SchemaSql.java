@@ -1,6 +1,7 @@
 package guru.interlis.db;
 
 import guru.interlis.execution.CancellationToken;
+import guru.interlis.model.SymbolKind;
 import guru.interlis.transfer.AttributeSlot;
 
 import java.sql.Connection;
@@ -26,7 +27,6 @@ import static guru.interlis.db.Ili2dbLayout.DATASET;
 import static guru.interlis.db.Ili2dbLayout.DATASET_KEY;
 import static guru.interlis.db.Ili2dbLayout.DATASET_NAME_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.EMBEDDED;
-import static guru.interlis.db.Ili2dbLayout.ID_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.IMPORT_BASKET;
 import static guru.interlis.db.Ili2dbLayout.IMPORT_RUN;
 import static guru.interlis.db.Ili2dbLayout.INHERITANCE;
@@ -63,6 +63,7 @@ final class SchemaSql {
 
     private static List<String> ddl(SchemaPlan plan, SchemaDialect dialect, boolean newSchema, boolean createGeometryIndexes) {
         var commands = new ArrayList<String>();
+        String rowId = plan.names().rowId();
         boolean createForeignKeys = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.FOREIGN_KEY);
         boolean createForeignKeyIndexes = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.FOREIGN_KEY_INDEX);
         boolean createDatasetColumn = plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.DATASET_COLUMN);
@@ -76,11 +77,13 @@ final class SchemaSql {
                 ? keys.stream().collect(Collectors.groupingBy(SchemaPlan.ForeignKey::table)) : Map.of();
         if (newSchema) dialect.addAllocator(commands);
         for (var lookup : plan.enumLookups()) {
-            if (lookup.create()) commands.add(enumTable(lookup, dialect));
+            if (lookup.create()) commands.add(enumTable(lookup, dialect, rowId));
         }
         for (var table : plan.addedTables()) {
             var columns = new ArrayList<String>();
-            columns.add(dialect.primaryId() + (table.subtype() ? "" : dialect.sequenceDefault()));
+            var owners = plan.ownerPositions(table);
+            addOwners(columns, owners, -1, dialect);
+            columns.add(dialect.primaryId(rowId) + (table.subtype() ? "" : dialect.sequenceDefault()));
             if (createBasketColumn) columns.add(basketColumn);
             if (createDatasetColumn) columns.add(datasetColumn);
             if (table.hasDiscriminator()) {
@@ -100,16 +103,14 @@ final class SchemaSql {
                 columns.add(SEQ_COLUMN + " " + dialect.idType());
             }
             var required = plan.requiredColumns().getOrDefault(table.name(), Set.of());
-            for (var column : table.columns()) {
+            for (int i = 0; i < table.columns().size(); i++) {
+                addOwners(columns, owners, i, dialect);
+                var column = table.columns().get(i);
                 addColumnDefinitions(columns, column, dialect, required, plan.schemaOptions());
                 column.positionColumn().ifPresent(position -> columns.add(quote(position) + " " + dialect.idType()));
             }
             columns.addAll(auditColumns);
-            for (var composition : plan.addedCompositionColumns()) {
-                if (composition.childRoot().equals(table.object().symbol())) {
-                    columns.add(quote(composition.ownerColumn()) + " " + dialect.idType());
-                }
-            }
+            addOwners(columns, owners, table.columns().size(), dialect);
             if (createForeignKeys) {
                 for (String owner : plan.linkOwnerColumns(table)) columns.add("UNIQUE (" + quote(owner) + ")");
             }
@@ -121,7 +122,7 @@ final class SchemaSql {
             for (var geometry : table.secondaryGeometries()) {
                 var column = geometry.column();
                 var requiredGeometry = plan.requiredColumns().getOrDefault(geometry.table(), Set.of());
-                commands.add(dialect.create(geometry.table(), dialect.primaryId()
+                commands.add(dialect.create(geometry.table(), dialect.primaryId(rowId)
                         + (createBasketColumn ? ", " + basketColumn : "") + ", "
                         + (createDatasetColumn ? datasetColumn + ", " : "")
                         + quote(column.name()) + " " + dialect.columnType(column, 0)
@@ -131,7 +132,7 @@ final class SchemaSql {
             }
             for (var collection : table.directCollections()) {
                 var collectionColumns = new ArrayList<String>();
-                collectionColumns.add(dialect.primaryId() + dialect.sequenceDefault());
+                collectionColumns.add(dialect.primaryId(rowId) + dialect.sequenceDefault());
                 if (createBasketColumn) collectionColumns.add(basketColumn);
                 if (createDatasetColumn) collectionColumns.add(datasetColumn);
                 collectionColumns.add(SEQ_COLUMN + " " + dialect.idType());
@@ -147,12 +148,12 @@ final class SchemaSql {
             }
         }
         if (createGeometryIndexes) dialect.addSpatialIndexes(commands, plan);
-        if (newSchema) commands.addAll(metadataDdl(dialect, inlineKeys.getOrDefault(BASKET, List.of())));
+        if (newSchema) commands.addAll(metadataDdl(dialect, rowId, inlineKeys.getOrDefault(BASKET, List.of())));
         if (newSchema && plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.IMPORT_TABS)) {
-            commands.add(dialect.create(IMPORT_RUN, dialect.primaryId() + ", dataset " + dialect.idType()
+            commands.add(dialect.create(IMPORT_RUN, dialect.primaryId(rowId) + ", dataset " + dialect.idType()
                     + " NOT NULL, importDate " + dialect.timestamp() + " NOT NULL, importUser " + dialect.text(40)
                     + " NOT NULL, importFile " + dialect.text(200)));
-            commands.add(dialect.create(IMPORT_BASKET, dialect.primaryId() + ", importrun " + dialect.idType()
+            commands.add(dialect.create(IMPORT_BASKET, dialect.primaryId(rowId) + ", importrun " + dialect.idType()
                     + " NOT NULL, basket " + dialect.idType() + " NOT NULL, objectCount INTEGER",
                     inlineKeys.getOrDefault(IMPORT_BASKET, List.of())));
             if (createForeignKeyIndexes) {
@@ -188,16 +189,20 @@ final class SchemaSql {
         return List.copyOf(commands);
     }
 
-    private static List<String> metadataDdl(SchemaDialect d, List<SchemaPlan.ForeignKey> basketKeys) {
+    private static void addOwners(List<String> columns, Map<Integer, List<String>> owners, int position, SchemaDialect dialect) {
+        for (var name : owners.getOrDefault(position, List.of())) columns.add(quote(name) + " " + dialect.idType());
+    }
+
+    private static List<String> metadataDdl(SchemaDialect d, String rowId, List<SchemaPlan.ForeignKey> basketKeys) {
         String t200 = d.text(200);
         String t255 = d.text(255);
         String t1024 = d.text(1024);
         String t8000 = d.text(8000);
         var ddl = new ArrayList<>(List.of(
-                d.create(BASKET, d.primaryId() + ", dataset " + d.idType() + ", topic " + t200
+                d.create(BASKET, d.primaryId(rowId) + ", dataset " + d.idType() + ", topic " + t200
                         + " NOT NULL, " + TID_COLUMN + " " + t200 + ", attachmentKey " + t200 + " NOT NULL, domains " + t1024,
                         basketKeys),
-                d.create(DATASET, d.primaryId() + ", datasetName " + t200
+                d.create(DATASET, d.primaryId(rowId) + ", datasetName " + t200
                         + d.uniqueConstraint(DATASET_KEY, "datasetName")),
                 d.create(INHERITANCE, "thisClass " + t1024 + d.primary() + ", baseClass " + t1024),
                 d.create(SETTINGS, "tag " + d.text(60) + d.primary() + ", setting " + t8000),
@@ -296,9 +301,9 @@ final class SchemaSql {
                 row(inheritance, name, baseClass(plan, table.object()));
                 row(transformations, name, INHERITANCE_TAG, plan.mapping().inheritance().strategy(table.object().symbol()).value);
                 if (base.isPresent()) {
-                    row(colProps, table.name(), null, ID_COLUMN, PREFIX + "foreignKey",
+                    row(colProps, table.name(), null, plan.names().rowId(), PREFIX + "foreignKey",
                             base.orElseThrow().name());
-                } else {
+                } else if (table.object().kind() != SymbolKind.VIEW) {
                     row(tableProps, table.name(), PREFIX + "tableKind", plan.tableKind(table));
                 }
                 if (table.hasDiscriminator()) {
@@ -376,7 +381,7 @@ final class SchemaSql {
                 .map(relation -> mapping.table(relation).name()).orElse(null);
     }
 
-    private static String enumTable(DbEnumLookup lookup, SchemaDialect dialect) {
+    private static String enumTable(DbEnumLookup lookup, SchemaDialect dialect, String rowId) {
         String code = "iliCode " + dialect.text(1024) + " NOT NULL";
         String sequence = "seq INTEGER, inactive BOOLEAN NOT NULL";
         String label = ", dispName " + dialect.text(250) + " NOT NULL, description TEXT";
@@ -384,7 +389,7 @@ final class SchemaSql {
         String columns = switch (dialect.enumOptions().lookup()) {
             case SINGLE -> definition + ", " + sequence + ", " + code + ", itfCode INTEGER NOT NULL";
             case PER_DEFINITION -> "itfCode INTEGER" + dialect.primary() + ", " + code + ", " + sequence;
-            case WITH_ID -> dialect.primaryId() + dialect.sequenceDefault() + ", " + definition
+            case WITH_ID -> dialect.primaryId(rowId) + dialect.sequenceDefault() + ", " + definition
                     + ", itfCode INTEGER NOT NULL, " + code + ", " + sequence;
             case NONE -> throw new IllegalStateException("No enumeration lookup table was planned");
         };

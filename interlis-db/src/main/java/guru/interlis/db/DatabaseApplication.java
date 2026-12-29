@@ -82,7 +82,7 @@ final class DatabaseApplication {
         var sources = SchemaSources.read(roots, options.file(), options.modelFiles(), cancellation);
         var target = request.target();
         var plan = SchemaPlan.plan(sources, target.profile(), options.splitGeometries(), options.defaultEpsg(),
-                options.multiSrs(), create.srsModels(), new SqlNames(), create.inheritance(), create.transformations(),
+                options.multiSrs(), create.srsModels(), new SqlNames(create.names()), create.inheritance(), create.transformations(),
                 create.strokeArcs(), create.enumOptions(), options.schemaOptions(), create.sqlNotNull(), cancellation);
         if (initial != null) {
             target.profile().validate(Access.IMPORT, plan.mapping(), false);

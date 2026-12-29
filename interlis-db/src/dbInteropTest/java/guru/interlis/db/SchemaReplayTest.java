@@ -3,11 +3,13 @@ package guru.interlis.db;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -93,8 +95,8 @@ final class SchemaReplayTest {
             } else results.add(null);
             if (!db.postgis) Files.deleteIfExists(db.file);
         }
-        row.add(diff(results.get(0), results.get(1)));
-        row.add(diff(results.get(0), results.get(2)));
+        row.add(diff(results.get(0), results.get(1), directory.resolve("repeat.txt")));
+        row.add(diff(results.get(0), results.get(2), directory.resolve("differences.txt")));
         row.addAll(exports);
         return String.join(",", row) + "\n";
     }
@@ -112,12 +114,25 @@ final class SchemaReplayTest {
         }
     }
 
-    private static String diff(DbSchemaCatalog left, DbSchemaCatalog right) {
+    private static String render(List<String> row) {
+        return row.stream().map(value -> value == null ? "NULL" : "'" + value.replace("'", "''")
+                .replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n") + "'").toList().toString();
+    }
+
+    private static String diff(DbSchemaCatalog left, DbSchemaCatalog right, Path report) throws IOException {
         if (left == null) return right == null ? "" : "nur rechts erfolgreich";
         if (right == null) return "nur links erfolgreich";
         var changed = new TreeSet<>(left.relations().keySet());
         changed.addAll(right.relations().keySet());
         changed.removeIf(key -> Objects.equals(left.relations().get(key), right.relations().get(key)));
+        var lines = new TreeSet<String>();
+        for (var key : changed) {
+            var reference = left.relations().getOrDefault(key, Set.of());
+            var replacement = right.relations().getOrDefault(key, Set.of());
+            for (var row : reference) if (!replacement.contains(row)) lines.add(key + " - " + render(row));
+            for (var row : replacement) if (!reference.contains(row)) lines.add(key + " + " + render(row));
+        }
+        Files.write(report, lines);
         return changed.isEmpty() ? "gleich" : String.join("|", changed);
     }
 }

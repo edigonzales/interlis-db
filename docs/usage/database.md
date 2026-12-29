@@ -305,7 +305,9 @@ Für skalare Aufzählungen mit benannter Domäne trägt die Schemaanlage
 in `T_ILI2DB_COLUMN_PROP` die Domäne je konkreter Klasse ein. Bei
 `Enum23b` teilen sich ClassA1 und ClassA2 die Spalte `attr1a`. Für ClassA1
 gilt Enum1, für ClassA2 die per `EXTENDED` verfeinerte Domäne Enum1a.
-Bestehende Datenbanken werden dabei nicht umgeschrieben.
+Bei `--createEnumTabsWithId` bestimmt bei einer solchen benannten Domäne
+der konkrete Typ die Lookup-Zeilen in der gemeinsamen Tabelle. Die Zuordnung
+verwendet `thisClass` und `iliCode`. Bestehende IDs bleiben unverändert.
 
 Mit `--create-single-enum-tab` werden die Aufzählungswerte und
 ihre Metadaten in `T_ILI2DB_ENUM` abgelegt, entsprechend ili2db
@@ -706,8 +708,10 @@ Ein Datensatz kann leer sein. Baskets ohne Objekte sind zulässig.
 Referenzschemata mit einem technischen Primärschlüssel aus `--t_id_Name`.
 Der Spaltenname stammt aus `T_ILI2DB_SETTINGS`. Die Spalte muss der einzige
 numerische Primärschlüssel der betroffenen Tabellen sein. GeoPackage
-verwendet weiterhin den Zähler `T_Id` in `T_KEY_OBJECT`. Eigene Schemata
+verwendet weiterhin den Zähler `T_Id` in `T_KEY_OBJECT`. Die native Neuanlage
 und `schemaimport --add-models` verwenden den Standardnamen `T_Id`.
+Die [kompatiblen Starter](compatibility.md#optionen-und-transaktionen)
+erlauben für GeoPackage und PostGIS auch die Wahl bei der Neuanlage.
 
 Der Transfer liest auch Referenzschemata ohne `--sqlEnableNull`. Bei direkt
 gespeicherten Pflichtwerten setzt die Datenbank die vorhandenen `NOT NULL`-

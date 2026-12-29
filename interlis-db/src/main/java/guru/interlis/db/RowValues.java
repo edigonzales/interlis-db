@@ -79,8 +79,13 @@ final class RowValues {
                 index += layout.width(column);
                 continue;
             }
+            var binding = column;
+            if (column.enumeration().isPresent()) {
+                var slot = column.slot().symbol();
+                binding = mapping.effectiveEnumeration(column, mapping.extendedFields(actual).getOrDefault(slot, slot));
+            }
             var value = checkGeometrySelection(rows, index, column, ownerTid, selection)
-                    ? readValue(rows, index, column, ownerTid) : null;
+                    ? readValue(rows, index, binding, ownerTid) : null;
             value = wrapSingleCollection(mapping, column, value);
             if (value != null && values.putIfAbsent(column.slot().symbol(), value) != null) {
                 throw new DbException("Multiple stored values for " + column.slot().name().declared() + " of object " + ownerTid);

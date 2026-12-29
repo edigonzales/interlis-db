@@ -14,6 +14,7 @@ final class PostgisSchema {
 
     static void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException {
         SchemaSql.apply(db.connection(), plan, postgresDialect(db, plan, token), false, indexes, token);
+        comments(db, plan, token);
     }
 
     static void create(Database db, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token) throws SQLException {
@@ -29,6 +30,25 @@ final class PostgisSchema {
             throw failure;
         }
         SchemaSql.apply(db.connection(), plan, dialect, true, createGeometryIndexes, token);
+        comments(db, plan, token);
+    }
+
+    private static void comments(Database db, SchemaPlan plan, CancellationToken token) throws SQLException {
+        try (var statement = db.connection().createStatement()) {
+            for (var table : plan.addedTables()) {
+                token.throwIfCancellationRequested();
+                var name = db.table(table.name());
+                String doc = plan.documentation(table.object().symbol());
+                if (doc != null) statement.execute("COMMENT ON TABLE " + name + " IS " + statement.enquoteLiteral(doc));
+                for (var column : table.columns()) {
+                    var text = plan.documentation(column.slot().symbol());
+                    if (text != null && column.physicalNames().contains(column.name())) {
+                        statement.execute("COMMENT ON COLUMN " + name + "." + quote(column.name())
+                                + " IS " + statement.enquoteLiteral(text));
+                    }
+                }
+            }
+        }
     }
 
     private static SchemaDialect postgresDialect(Database db, SchemaPlan plan, CancellationToken token) throws SQLException {

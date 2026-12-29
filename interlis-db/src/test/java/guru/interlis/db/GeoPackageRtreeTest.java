@@ -59,7 +59,7 @@ final class GeoPackageRtreeTest {
                         table_name TEXT, column_name TEXT, extension_name TEXT, definition TEXT, scope TEXT
                     )
                     """);
-            GeoPackageRtree.create(connection, "points", "geom");
+            GeoPackageRtree.create(connection, "points", "geom", "T_Id");
             try (var insert = connection.prepareStatement("INSERT INTO points VALUES (?, ?)")) {
                 insert.setInt(1, 1);
                 insert.setBytes(2, point);
