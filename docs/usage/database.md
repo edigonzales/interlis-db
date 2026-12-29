@@ -300,6 +300,13 @@ Standardlabel Unterstriche durch Leerzeichen. Explizite Anzeigenamen aus
 dem Modell haben Vorrang. Der Export liest den Fachwert aus der Hauptspalte.
 Bei Inline-Aufzählungen mit `EXTENDED` liefert der konkrete Typ das
 Label, auch wenn die Klassen eine gemeinsame `_txt`-Spalte verwenden.
+
+Für skalare Aufzählungen mit benannter Domäne trägt die Schemaanlage
+in `T_ILI2DB_COLUMN_PROP` die Domäne je konkreter Klasse ein. Bei
+`Enum23b` teilen sich ClassA1 und ClassA2 die Spalte `attr1a`. Für ClassA1
+gilt Enum1, für ClassA2 die per `EXTENDED` verfeinerte Domäne Enum1a.
+Bestehende Datenbanken werden dabei nicht umgeschrieben.
+
 Mit `--create-single-enum-tab` werden die Aufzählungswerte und
 ihre Metadaten in `T_ILI2DB_ENUM` abgelegt, entsprechend ili2db
 `--createSingleEnumTab`. Die Tabelle führt jede Definition mit ihrer

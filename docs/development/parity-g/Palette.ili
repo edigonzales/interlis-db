@@ -1,0 +1,16 @@
+INTERLIS 2.4;
+MODEL Palette AT "mailto:ce@eisenhutinformatik.ch" VERSION "1" =
+ TOPIC TestA =
+   DOMAIN
+     RGB = (Rot, Blau, Gruen);
+     RGB2 EXTENDS RGB = (Blau (Hell, Dunkel));
+   CLASS Auto =
+     !!@ili2db.mapping=ARRAY
+     Farben: LIST OF RGB;
+   END Auto;
+   CLASS Bus EXTENDS Auto =
+     !!@ili2db.mapping=ARRAY
+     Farben (EXTENDED): LIST OF RGB2;
+   END Bus;
+ END TestA;
+END Palette.

@@ -1,6 +1,7 @@
 """Replay the two immutable audit manifests with isolated 5.5.2 installations (JDK 25)."""
 import argparse
 import csv
+import os
 import re
 import shutil
 import sqlite3
@@ -12,15 +13,18 @@ from pathlib import Path
 audit = Path(__file__).resolve().parents[1] / "docs/development/audit-2026-12-28"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("sources", type=Path, help="ili2db checkout at 4607cc3 with test/data")
-parser.add_argument("reference", type=Path, help="unpacked reference jar")
-parser.add_argument("candidate", type=Path, help="unpacked replacement jar")
+parser.add_argument("--schema-matrix", action="store_true", help="measure both installed ZIP pairs via Gradle and Testcontainers")
+parser.add_argument("reference", nargs="?", type=Path, help="unpacked reference jar")
+parser.add_argument("candidate", nargs="?", type=Path, help="unpacked replacement jar")
 parser.add_argument("work", type=Path, help="new, private directory for this run")
 parser.add_argument("--workers", type=int, default=3)
 args = parser.parse_args()
 work = args.work.resolve()
-work.mkdir(parents=True)
 root = args.sources.resolve()
-ref, new = args.reference.resolve(strict=True), args.candidate.resolve(strict=True)
+if args.workers < 1 or (args.schema_matrix and (args.reference or args.candidate)) or (
+        not args.schema_matrix and not (args.reference and args.candidate)):
+    parser.error("use SOURCES REFERENCE CANDIDATE WORK or --schema-matrix SOURCES WORK with positive workers")
+work.mkdir(parents=True)
 profiles = {"Standard": [], "Profil": ["--noSmartMapping", "--sqlEnableNull",
                                       "--defaultSrsAuth", "EPSG", "--defaultSrsCode", "2056"]}
 
@@ -227,6 +231,20 @@ def replay(name, function, columns):
             yield row
 
 
+if args.schema_matrix:
+    project = audit.parents[2]
+    with (work / "jobs.tsv").open("w", encoding="utf-8") as jobs:
+        for row in inputs("schema"):
+            source = (root / row["ILI"]).resolve(strict=True)
+            for profile, flags in profiles.items():
+                jobs.write("\t".join([profile, row["ILI"], row["Modell"], str(source), *flags]) + "\n")
+    subprocess.run([str(project / "gradlew"), "--include-build", "../interlis-transfer",
+                    "--include-build", "../interlis-validator", ":interlis-db:dbInteropTest",
+                    "--tests", "*SchemaReplayTest", "--rerun"], cwd=project, check=True,
+                   env=dict(os.environ, ILI2DB_SCHEMA_REPLAY=str(work), ILI2DB_WORKERS=str(args.workers)))
+    raise SystemExit
+
+ref, new = args.reference.resolve(strict=True), args.candidate.resolve(strict=True)
 with ThreadPoolExecutor(args.workers) as pool:
     schemas = {(row["Profil"], row["ILI"]): row for row in replay(
         "schema", schema, "Profil ILI Modell Ref DB ExportRef ExportDB Gegenexport CLASSNAME ATTRNAME SpaltenUndSchluessel DDL RefFehler DBFehler Negativvergleich")}

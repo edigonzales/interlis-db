@@ -1,0 +1,102 @@
+package guru.interlis.db;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.TreeSet;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Optional corpus measurement driven by tools/replay_ili2db.py. Differences are evidence, not assertions. */
+@EnabledIfEnvironmentVariable(named = "ILI2DB_SCHEMA_REPLAY", matches = ".+")
+final class SchemaReplayTest {
+    private final Path work = Path.of(System.getenv("ILI2DB_SCHEMA_REPLAY"));
+    private final PostgisTestServer server = new PostgisTestServer();
+
+    @Test void measure() throws Exception {
+        var inputs = Files.readAllLines(work.resolve("jobs.tsv"));
+        try (server; var pool = Executors.newFixedThreadPool(Integer.parseInt(System.getenv("ILI2DB_WORKERS")));
+             var output = Files.newBufferedWriter(work.resolve("comparison.csv"))) {
+            output.write("Backend,Profil,ILI,Ref,Ref2,DB,Referenzvariation,Unterschiede\n");
+            var jobs = new ArrayList<Callable<String>>();
+            for (var backend : List.of("ili2pg", "ili2gpkg")) {
+                var name = backend + "-" + System.getProperty("ili2db.reference.version");
+                Files.createDirectory(work.resolve(backend));
+                for (var dist : List.of("reference", "replacement")) {
+                    DistributionInteropTest.unpack(work.resolve(backend), name, dist);
+                }
+                for (var input : inputs) {
+                    int index = jobs.size();
+                    jobs.add(() -> compare(index, backend, name, input.split("\\t")));
+                }
+            }
+            var futures = jobs.stream().map(pool::submit).toList();
+            for (var future : futures) {
+                output.write(future.get());
+                output.flush();
+            }
+        }
+    }
+
+    private String compare(int index, String backend, String name, String[] job) throws Exception {
+        var directory = Files.createDirectory(work.resolve("case" + index));
+        var pg = backend.equals("ili2pg") ? server.container() : null;
+        var db = new TestDatabase(directory, pg, "case" + index);
+        var results = new ArrayList<DbSchemaCatalog>();
+        var row = new ArrayList<>(List.of(backend, job[0], job[1]));
+        for (var dist : List.of("reference", "reference", "replacement")) {
+            var log = directory.resolve(results.size() + ".log");
+            var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    "-Xmx384m", "-XX:TieredStopAtLevel=1", "--enable-native-access=ALL-UNNAMED",
+                    "-Duser.home=" + directory, "-jar", work.resolve(backend).resolve(dist).resolve(name + ".jar").toString(),
+                    "--schemaimport"));
+            command.addAll(db.referenceOptions());
+            command.addAll(List.of("--modeldir", Path.of(job[3]).getParent().toString(), "--models", job[2]));
+            command.addAll(List.of(job).subList(4, job.length));
+            command.add(job[3]);
+            int exit = launch(directory, log, command);
+            row.add(exit == 0 ? "OK" : "Fehler");
+            if (db.postgis || exit == 0) {
+                try (var sql = db.connect()) {
+                    results.add(exit == 0 ? DbSchemaCatalog.physical(sql, db.postgis, db.schema) : null);
+                    // Only the private container and the generated schema of this task are used.
+                    if (db.postgis) DbTestSupport.execute(sql, "drop schema if exists " + db.schema + " cascade");
+                }
+            } else results.add(null);
+            if (!db.postgis) Files.deleteIfExists(db.file);
+        }
+        row.add(diff(results.get(0), results.get(1)));
+        row.add(diff(results.get(0), results.get(2)));
+        return String.join(",", row) + "\n";
+    }
+
+    private static int launch(Path directory, Path log, List<String> command) throws Exception {
+        var process = new ProcessBuilder(command).directory(directory.toFile())
+                .redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        try {
+            assertTrue(process.waitFor(90, TimeUnit.SECONDS), log.toString());
+            int code = process.exitValue();
+            assertTrue(code == 0 || code == 1 && !Files.readString(log).contains("Exception in thread"), log.toString());
+            return code;
+        } finally {
+            process.destroyForcibly();
+        }
+    }
+
+    private static String diff(DbSchemaCatalog left, DbSchemaCatalog right) {
+        if (left == null) return right == null ? "" : "nur rechts erfolgreich";
+        if (right == null) return "nur links erfolgreich";
+        var changed = new TreeSet<>(left.relations().keySet());
+        changed.addAll(right.relations().keySet());
+        changed.removeIf(key -> Objects.equals(left.relations().get(key), right.relations().get(key)));
+        return changed.isEmpty() ? "gleich" : String.join("|", changed);
+    }
+}

@@ -104,6 +104,43 @@ record DbSchemaCatalog(Map<String, Set<List<String>>> relations) {
         return new DbSchemaCatalog(catalog);
     }
 
+    /** Keep physical key order and constraints visible alongside the legacy semantic comparison. */
+    static DbSchemaCatalog physical(Connection sql, boolean postgis, String schema) throws SQLException {
+        var catalog = new LinkedHashMap<>(read(sql, postgis, schema).relations());
+        if (postgis) {
+            catalog.put("constraints", rows(sql, """
+                    select t.relname, c.contype, replace(pg_get_constraintdef(c.oid), '%1$s.', '<schema>.')
+                    from pg_constraint c join pg_class t on t.oid=c.conrelid
+                    join pg_namespace n on n.oid=t.relnamespace where n.nspname='%1$s'
+                    """.formatted(schema)));
+            catalog.put("indexes", rows(sql, """
+                    select tablename, indexname, replace(indexdef, '%1$s.', '<schema>.')
+                    from pg_indexes where schemaname='%1$s'
+                    """.formatted(schema)));
+        } else {
+            catalog.put("primary order", rows(sql, """
+                    select lower(s.name), t.pk, lower(t.name) from sqlite_schema s
+                    join pragma_table_info(s.name) t where s.type='table' and t.pk>0
+                    """));
+            catalog.put("indexes", rows(sql, """
+                    select lower(s.name), lower(i.name), i.origin, i."unique", i.partial,
+                           c.seqno, lower(c.name), c.desc, c.coll, c.key
+                    from sqlite_schema s join pragma_index_list(s.name) i join pragma_index_xinfo(i.name) c
+                    where s.type='table'
+                    """));
+            catalog.put("foreign keys", rows(sql, """
+                    select lower(s.name), f.* from sqlite_schema s join pragma_foreign_key_list(s.name) f
+                    where s.type='table'
+                    """));
+            // SQLite has no CHECK pragma. Keep the source separate from structured differences.
+            catalog.put("rule SQL", rows(sql, """
+                    select type, name, sql from sqlite_schema where type in ('trigger','index')
+                    or (type='table' and instr(upper(sql),'CHECK')>0)
+                    """));
+        }
+        return new DbSchemaCatalog(catalog);
+    }
+
     DbSchemaCatalog expectGeoPackageGeometryExtension(String table, String column, String geometryType) {
         // ili2gpkg 5.5.2 omits the extension rows required by GeoPackage for non-linear types.
         var expected = new LinkedHashMap<>(relations);

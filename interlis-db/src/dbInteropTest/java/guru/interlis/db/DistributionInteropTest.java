@@ -48,6 +48,83 @@ final class DistributionInteropTest {
     @Test void geoPackage() throws Exception { compare(false); }
     @Test void postgis() throws Exception { compare(true); }
 
+    @Test void geoPackageSchema() throws Exception { schema(false); }
+    @Test void postgisSchema() throws Exception { schema(true); }
+
+    private void schema(boolean pg) throws Exception {
+        name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
+        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "catalog");
+        var tools = List.of("reference", "replacement");
+        for (var dist : tools) unpack(dist);
+        for (var file : List.of("Inheritance1.ili", "Enum23b.ili", "Enum23b.xtf")) {
+            try (var input = getClass().getResourceAsStream("/ili2db-5.5.2/" + file)) {
+                Files.copy(java.util.Objects.requireNonNull(input), work.resolve(file));
+            }
+        }
+        for (var creator : tools) {
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "Inheritance1", "Inheritance1.ili");
+            try (var sql = db.connect()) {
+                var facts = DbSchemaCatalog.physical(sql, pg, db.schema);
+                assertTrue(facts.relations().get("columns").stream().anyMatch(row ->
+                        row.get(0).equals("structc2") && row.get(2).equals("classc1a_s1ax")));
+                assertPhysicalChecks(sql);
+            }
+            reset();
+        }
+        for (boolean smart : List.of(true, false)) {
+            for (var creator : tools) {
+                for (var writer : tools) {
+                    var options = new ArrayList<>(List.of("--schemaimport", "--modeldir", ".", "--models", "Enum23b"));
+                    if (!smart) options.addAll(List.of("--noSmartMapping", "--sqlEnableNull",
+                            "--defaultSrsAuth", "EPSG", "--defaultSrsCode", "2056"));
+                    options.add("Enum23b.ili");
+                    run(creator, 0, options.toArray(String[]::new));
+                    try (var sql = db.connect()) {
+                        var props = DbSchemaCatalog.physical(sql, pg, db.schema).relations().get("column_prop");
+                        var domains = props.stream().filter(row -> row.get(3).equals("ch.ehi.ili2db.enumDomain"))
+                                .collect(Collectors.toSet());
+                        var expected = new java.util.HashSet<List<String>>();
+                        for (var type : List.of("classa1", "classa2")) {
+                            for (var suffix : List.of("", "a", "b")) {
+                                expected.add(List.of("classa1", type, "attr1" + suffix, "ch.ehi.ili2db.enumDomain",
+                                        "Enum23b.Enum1" + (type.equals("classa2") ? suffix : "")));
+                            }
+                        }
+                        assertEquals(expected, domains);
+                    }
+                    run(writer, 0, "--import", "--models", "Enum23b", "Enum23b.xtf");
+                    for (var reader : tools) {
+                        run(reader, 0, "--export", "--models", "Enum23b", "out.xtf");
+                        var basket = child(readDataSection(work.resolve("out.xtf"), 23), "Enum23b.TestA");
+                        for (var field : List.of("attr1a", "attr1b")) {
+                            assertEquals("Test2", child(child(basket, "Enum23b.TestA.ClassA1"), field).getTextContent());
+                            assertEquals("Test2.Test2a", child(child(basket, "Enum23b.TestA.ClassA2"), field).getTextContent());
+                        }
+                    }
+                    reset();
+                }
+            }
+        }
+        assertEquals(reference, replacement);
+    }
+
+    private void assertPhysicalChecks(java.sql.Connection sql) throws Exception {
+        var table = db.table("probe");
+        execute(sql, "CREATE TABLE " + table + " (a INTEGER, b INTEGER, PRIMARY KEY(a,b), CHECK(a>0))");
+        var before = DbSchemaCatalog.physical(sql, db.postgis, db.schema).relations();
+        assertThrows(java.sql.SQLException.class, () -> execute(sql, "INSERT INTO " + table + " VALUES (0,1)"));
+        execute(sql, "DROP TABLE " + table);
+        execute(sql, "CREATE TABLE " + table + " (a INTEGER, b INTEGER, PRIMARY KEY(b,a), CHECK(a>0))");
+        var reversed = DbSchemaCatalog.physical(sql, db.postgis, db.schema).relations();
+        assertNotEquals(before.get("indexes"), reversed.get("indexes"));
+        execute(sql, "DROP TABLE " + table);
+        execute(sql, "CREATE TABLE " + table + " (b INTEGER, a INTEGER, PRIMARY KEY(b,a))");
+        var changed = DbSchemaCatalog.physical(sql, db.postgis, db.schema).relations();
+        assertNotEquals(reversed.get("columns"), changed.get("columns"));
+        String rules = db.postgis ? "constraints" : "rule SQL";
+        assertNotEquals(reversed.get(rules), changed.get(rules));
+    }
+
     @Test void operationsAndLocalConfiguration() throws Exception {
         name = "ili2gpkg-" + System.getProperty("ili2db.reference.version");
         db = new TestDatabase(work, null, "local");

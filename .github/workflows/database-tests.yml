@@ -26,7 +26,7 @@ jobs:
       - name: Verify modules and installed DuckDB distributions
         run: |
           ./gradlew -PduckdbSpatial=true check :interlis-db:dbTest :interlis-db:distZip \
-            :interlis-db:dbInteropTest --tests '*DuckDbDistributionInteropTest'
+            :interlis-db:dbInteropTest --tests '*DistributionInteropTest'
       - name: Retain test reports
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

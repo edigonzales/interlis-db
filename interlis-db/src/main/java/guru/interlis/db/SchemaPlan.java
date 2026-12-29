@@ -4,6 +4,7 @@ import guru.interlis.db.Ili2dbLayout.AttributeTransformation;
 import guru.interlis.db.Ili2dbLayout.SchemaOption;
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.model.AlignmentType;
+import guru.interlis.model.AttributeSymbol;
 import guru.interlis.model.CollectionType;
 import guru.interlis.model.ConstraintSymbol;
 import guru.interlis.model.DecimalLiteral;
@@ -570,7 +571,10 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
                 domain = DbEnumeration.alignmentName(alignment.alignment());
             }
             if (domain != null) {
-                if (mapping.profile() == DbInheritance.Profile.NEW_CLASS && !DbTextExpansion.isLocalisationBase(owner.object())) {
+                boolean scalarEnum = column.kind() == DbMapping.Kind.ENUMERATION
+                        && !(DbStructureShape.type(mapping.plan(), attribute) instanceof CollectionType);
+                if (!scalarEnum && mapping.profile() == DbInheritance.Profile.NEW_CLASS
+                        && !DbTextExpansion.isLocalisationBase(owner.object())) {
                     property(properties, table, owner.name(), column, "enumDomain", domain);
                     if (DbStructureShape.type(mapping.plan(), attribute) instanceof CollectionType) {
                         for (var storage : mapping.objectStorage()) {
@@ -584,7 +588,9 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
                     for (var type : mapping.objectStorage()) {
                         if (type.rows().contains(owner) && !type.object().modifiers().contains(guru.interlis.model.Modifier.ABSTRACT)
                                 && mapping.applies(column, type.object().symbol())) {
-                            property(properties, table, type.discriminator(), column, "enumDomain", domain);
+                            String resolved = scalarEnum
+                                    ? enumDomain(mapping, type.object().symbol(), attribute, domain) : domain;
+                            property(properties, table, type.discriminator(), column, "enumDomain", resolved);
                         }
                     }
                 }
@@ -606,6 +612,18 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
         }
         String caption = metaText(attribute.attribute(), "ili2db.dispName");
         if (caption != null) property(properties, table, subtype, column, "dispName", caption);
+    }
+
+    // A shared scalar column can carry a different named domain for each concrete class.
+    private static String enumDomain(DbMapping mapping, SymbolRef owner, AttributeSlot attribute, String inherited) {
+        var override = mapping.extendedFields(owner).get(attribute.symbol());
+        if (override == null) return inherited;
+        var field = (AttributeSymbol) symbol(mapping, override);
+        var snapshot = mapping.plan().snapshotId();
+        if (type(mapping, new TypeRef(snapshot, field.declaredType())) instanceof DomainReferenceType alias) {
+            return qualifiedName(mapping, symbol(mapping, new SymbolRef(snapshot, alias.targetDomain())));
+        }
+        return inherited;
     }
 
     String displayName(DbMapping.Table table) {

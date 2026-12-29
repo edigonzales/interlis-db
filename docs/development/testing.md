@@ -12,6 +12,8 @@ Die lokale Validator-API und die passende Version des Transfer-SDK werden gemein
 
 Der Test entpackt je Anbieter beide ZIPs unter demselben relativen Installationspfad. Er prüft Programmstatus, Kanäle, Daten, Logs und Werkzeugwechsel. Die Fixtures mit Lizenz liegen unter `interlis-db/src/dbInteropTest/resources/ili2db-5.5.2`. Die Referenzarchive bleiben getrennt von den gleichnamigen Build-Ergebnissen in `build/distributions`. Mehrere Gradle-Aufrufe im selben Projekt nacheinander ausführen, damit sie sich die JARs und Ergebnisdateien nicht während des Tests ersetzen.
 
+Der [Schemavergleich aus Etappe G](parity-g/README.md) prüft beide installierten Distributionen mit 81 Modellen pro Profil auf GeoPackage und PostGIS.
+
 ## Aufbau der Datenbanktests
 
 Die Testquellen liegen unter `interlis-db/src/`.
