@@ -2,7 +2,7 @@
 
 Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db-5.5.2.md). Hier gelten die [kompatiblen Starter](compatibility.md) für INTERLIS 2.3 und 2.4. Der [Vergleich vollständiger Aufträge](../development/parity-m/README.md) zeigt die getesteten Kombinationen und Laufzeitvoraussetzungen. Für DuckDB gelten das [separate Inventar mit 112 Namen](ili2duckdb-5.5.2.md) und die [Freigabe für ausgewählte Jobs](../development/parity-n/README.md).
 
-**97 Namen sind in mindestens einem Profil verwendbar, 23 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 88 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 95 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus. Bei den beiden Sequenzgrenzen gilt die Ausnahme nur für GeoPackage.
+**102 Namen sind in mindestens einem Profil verwendbar, 18 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 93 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 100 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus. Bei den beiden Sequenzgrenzen gilt die Ausnahme nur für GeoPackage.
 
 * Die Spalten G und P stehen für ili2gpkg und ili2pg. Ein Link bezeichnet den Prozessvergleich mit mindestens einem geprüften Aufruf. „Aus“ ist eine bewusste Ausnahme mit Fehlerstatus 1, „–“ gehört nicht zum Parser des jeweiligen Originals. Der ausführliche [Versuchsbericht](../development/parity-l/README.md) nennt die geprüften Kombinationen und Gegenbeispiele.
 * Die Vorgabe beschreibt die Referenz ohne den Schalter. Die letzte Spalte nennt die Wirkung im geprüften Profil bzw. die Referenzwirkung und den Grund der Ausnahme. Für alle ausgeschlossenen Schreibweisen gilt, dass interlis-db die Arbeit vor dem Öffnen der Datenbank abbricht.
@@ -73,10 +73,10 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--expandStruct[=B]` | [L][ops] | [L][ops] | ein | Aktiviert die Expansion geeigneter Strukturwerte in Spalten. SQL-Nachweis über structTrafo. |
 | `--expandMultilingual[=B]` | [L][ops] | [L][ops] | ein | Expandiert unterstützte mehrsprachige Werte in Sprachspalten. |
 | `--expandLocalised[=B]` | [L][ops] | [L][ops] | ein | Expandiert unterstützte lokalisierte Werte. |
-| `--disableNameOptimization[=B]` | Aus | Aus | aus | Verwendet die unoptimierte SQL-Namensbildung. Der Ersatz hat dafür keinen durchgängigen Namensplan. Abweichende Tabellen- und Spaltennamen wären für SQL-Verbraucher inkompatibel. |
+| `--disableNameOptimization[=B]` | [Q][names] | [Q][names] | aus | Qualifiziert Tabellen mit Modell und gegebenenfalls Thema. |
 | `--nameByTopic[=B]` | [Schema][physical] | [Schema][physical] | aus | Stellt den Topic-Namen bei der Tabellenbildung voran. |
-| `--nameLang SPRACHE` | Aus | Aus | keine Wahl | Bestimmt die Sprache für SQL-Namen. Es fehlt die lokalisierte Namensbildung. Bestehende SQL-Abfragen würden andere Bezeichner erhalten. |
-| `--maxNameLength LÄNGE` | Aus | Aus | 60 | Setzt die Grenze für die SQL-Namensverkürzung. Die Kollisionsregeln sind auf das Standardprofil ausgelegt. Der INI-Standardwert 60 wird geprüft. |
+| `--nameLang SPRACHE` | [Q][names] | [Q][names] | keine Wahl | Wählt SQL-Namen in der Reihenfolge der Sprachen, etwa `de;it`. Die INTERLIS-Pfade bleiben kanonisch. |
+| `--maxNameLength LÄNGE` | [Q][names] | [Q][names] | 60 | Verkürzt SQL-Namen. Unterstützt werden Längen von 16 bis 60, geprüft mit 20 und 60. |
 | `--sqlEnableNull[=B]` | [L][ops] | [L][ops] | aus | Unterdrückt die Erzeugung obligatorischer NOT-NULL-Spalten. |
 | `--sqlColsAsText[=B]` | [L][ops] | [L][ops] | aus | Speichert unterstützte Skalare als Text. Mit `--createEnumTabs` für Enum-Codes geprüft. Weitere Kombinationen sind eingeschränkt. |
 | `--sqlExtRefCols[=B]` | [L][ops] | [L][ops] | aus | Speichert unterstützte externe Referenzen als Text. |
@@ -91,8 +91,8 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--createDateTimeChecks[=B]` | [L][ops] | [L][ops] | aus | Erzeugt die unterstützten Zeit- und Datumsprüfungen. |
 | `--createMandatoryChecks[=B]` | [L][ops] | [L][ops] | aus | Aktiviert Pflichtprüfungen im unterstützten newClass-Profil. |
 | `--createMetaInfo[=B]` | [L][ops] | [L][ops] | aus | Speichert zusätzliche Modellmetadaten. |
-| `--createNlsTab[=B]` | Aus | Aus | aus | Erzeugt eine Tabelle für lokalisierte Bezeichnungen. Die Pflege der Übersetzungszeilen fehlt. NLS-Verbraucher benötigen weiterhin das Original. |
-| `--iliMetaAttrs DATEI` | Aus | Aus | keine Datei | Überlagert Modellattribute aus einer externen Datei. Einträge können OIDs und Namen ändern. Ohne vollständige Auswertung wird die Datei abgelehnt. |
+| `--createNlsTab[=B]` | [Q][names] | [Q][names] | aus | Legt T_ILI2DB_NLS an und ergänzt die Bezeichnungen bei weiteren Modellen. |
+| `--iliMetaAttrs DATEI` | [Q][names] | [Q][names] | keine Datei | Liest lokale Abschnitte mit skalaren Metadaten. Inline-Werte haben Vorrang. Externe Änderungen von CRS, ili2db.mapping oder ili2db.oid sind ausgenommen. |
 | `--createSingleEnumTab[=B]` | [L][ops] | [L][ops] | aus | Erzeugt eine gemeinsame Enumerationstabelle. |
 | `--createEnumTabs[=B]` | [Schema][physical] | [Schema][physical] | aus | Erzeugt Tabellen je Enumeration. |
 | `--createEnumTabsWithId[=B]` | [Schema][physical] | [Schema][physical] | aus | Erzeugt Enumerationstabellen mit technischen Schlüsseln. |
@@ -136,3 +136,5 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 [physical]: ../development/parity-i/README.md
 [transfer]: ../development/parity-j/README.md
 [mutation]: ../development/parity-k/README.md
+
+[names]: ../development/testing.md#etappe-q

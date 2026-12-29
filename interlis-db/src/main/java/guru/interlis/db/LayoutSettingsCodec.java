@@ -29,7 +29,7 @@ final class LayoutSettingsCodec {
                     boolean multiSrs, Optional<DbCrsPair.Models> srsModels, boolean createGeometryIndexes, boolean sqlEnableNull,
                     DbInheritance.Profile inheritance, boolean strokeArcs,
                     Set<Ili2dbLayout.AttributeTransformation> transformations, DbEnumOptions enumOptions,
-                    Set<Ili2dbLayout.SchemaOption> schemaOptions, String rowIdColumn, boolean nameByTopic) {
+                    Set<Ili2dbLayout.SchemaOption> schemaOptions, String rowIdColumn, boolean nameByTopic, SqlNames.Naming naming) {
         CrsDefaults crs(String model) {
             return new CrsDefaults(defaultEpsg, modelEpsg(modelEpsgAssignments, model));
         }
@@ -67,7 +67,7 @@ final class LayoutSettingsCodec {
     static Settings forPlan(SchemaPlan plan, boolean indexes) {
         return new Settings(plan.splitGeometries(), plan.defaultEpsg(), null, false, plan.multiSrs(),
                 plan.mapping().crsPair().map(DbCrsPair::assignment), indexes, !plan.sqlNotNull(), plan.mapping().profile(),
-                plan.strokeArcs(), plan.transformations(), plan.enumOptions(), plan.schemaOptions(), plan.names().rowId(), plan.names().byTopic());
+                plan.strokeArcs(), plan.transformations(), plan.enumOptions(), plan.schemaOptions(), plan.names().rowId(), plan.names().byTopic(), plan.names().naming());
     }
 
     static Map<String, String> encode(Settings plan, Format format) {
@@ -78,7 +78,10 @@ final class LayoutSettingsCodec {
         if (plan.sqlEnableNull()) rows.put(PREFIX + "SqlNull", "enable");
         rows.put(PREFIX + "defaultSrsAuthority", "EPSG");
         if (plan.defaultEpsg() != 0) rows.put(PREFIX + "defaultSrsCode", Integer.toString(plan.defaultEpsg()));
-        rows.put(PREFIX + "maxSqlNameLength", "60");
+        rows.put(PREFIX + "maxSqlNameLength", Integer.toString(plan.naming().length()));
+        if (plan.naming().qualified()) rows.put(PREFIX + "nameOptimization", "disable");
+        if (!plan.naming().languages().isEmpty()) rows.put(PREFIX + "nameLanguage", String.join(";", plan.naming().languages()));
+        if (plan.naming().nls()) rows.put(PREFIX + "createNlsTab", "True");
         if (plan.enumOptions().itfCodes()) rows.put(Ili2dbLayout.ENUM_ITF_CODE, "yes");
         if (plan.enumOptions().textColumns()) rows.put(Ili2dbLayout.ENUM_TEXT_COLUMN, "addTxtCol");
         if (plan.enumOptions().beautify()) rows.put(Ili2dbLayout.ENUM_BEAUTIFY, "underscore");
@@ -117,6 +120,11 @@ final class LayoutSettingsCodec {
         if (!SCHEMA_SENDER.equals(sender) && !isSender(sender, tool + "-5.5.1") && !isSender(sender, tool + "-5.5.2")) {
             throw unsupported("expected a supported schema created by interlis-db or " + tool + " 5.5.1 or 5.5.2");
         }
+        int length;
+        try { length = Integer.parseInt(settings.getOrDefault(PREFIX + "maxSqlNameLength", "60")); }
+        catch (NumberFormatException e) { throw new DbException("Invalid SETTINGS.maxSqlNameLength"); }
+        var naming = new SqlNames.Naming(length, "disable".equals(settings.get(PREFIX + "nameOptimization")),
+                Ili2dbCli.list(settings.get(PREFIX + "nameLanguage")), optionalSetting(settings, PREFIX + "createNlsTab", "True"));
         boolean byTopic = "topic".equals(settings.get(PREFIX + "nameOptimization"));
         String rowIdColumn = settings.getOrDefault(Ili2dbLayout.ID_COLUMN_SETTING, T_ID);
         if (rowIdColumn == null || rowIdColumn.isBlank() || rowIdColumn.indexOf(0) >= 0) {
@@ -179,14 +187,14 @@ final class LayoutSettingsCodec {
         DbScalarText.checkProfile(enabled, enumOptions, defaults);
         if (Ili2dbLayout.MULTIPLE_GEOMETRIES.equals(geometryLayout)) {
             return new Settings(false, defaultEpsg, modelEpsg, referenceEpsgHeader, multiSrs, srsModels, indexes,
-                    sqlEnableNull, inheritance, strokeArcs, defaults, enumOptions, enabled, rowIdColumn, byTopic);
+                    sqlEnableNull, inheritance, strokeArcs, defaults, enumOptions, enabled, rowIdColumn, byTopic, naming);
         }
         if (geometryLayout != null && !Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout)) {
             throw unsupported("SETTINGS.geomAttrPerTable=" + geometryLayout);
         }
         return new Settings(format.splitByDefault() || Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout), defaultEpsg, modelEpsg,
                 referenceEpsgHeader, multiSrs, srsModels, indexes, sqlEnableNull, inheritance, strokeArcs,
-                defaults, enumOptions, enabled, rowIdColumn, byTopic);
+                defaults, enumOptions, enabled, rowIdColumn, byTopic, naming);
     }
 
     private static boolean optionalSetting(Map<String, String> settings, String key, String supported) {

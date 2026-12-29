@@ -181,10 +181,17 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
         if (decoded.schemaOptions().contains(Ili2dbLayout.SchemaOption.META_INFO)) {
             requireMetadataColumns(db, foldedName(Ili2dbLayout.META_ATTRS), "ilielement", "attr_name", "attr_value");
         }
+        if (decoded.naming().nls()) {
+            String nls = foldedName(Ili2dbLayout.NLS);
+            CatalogFacts.requireColumns(db, nls, CatalogFacts.physicalColumns(db, nls), Map.of(
+                    "ilielement", Kind.TEXT, "lang", Kind.TEXT, "uivariant", Kind.TEXT, "label", Kind.TEXT,
+                    "mnemonic", Kind.TEXT, "tooltip", Kind.TEXT, "descr", Kind.TEXT, "symbol", Kind.BINARY));
+        }
         return decoded;
     }
 
-    static SqlNames namesForExtension(Database db, List<String> models, DbInheritance.Profile profile, boolean byTopic) throws SQLException {
+    static SqlNames namesForExtension(Database db, List<String> models, DbInheritance.Profile profile, boolean byTopic,
+                                      SqlNames.Naming naming) throws SQLException {
         checkSystemTables(db);
         var relations = new HashSet<String>();
         var metadata = db.connection().getMetaData();
@@ -244,7 +251,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
                 }
             }
         }
-        return new SqlNames(classes, relations, columns, references, strategies, new SqlNames.Options(Ili2dbLayout.ID_COLUMN, byTopic));
+        return new SqlNames(classes, relations, columns, references, strategies, new SqlNames.Options(Ili2dbLayout.ID_COLUMN, byTopic, naming));
     }
 
     static Map<String, List<AttributeName>> readReferenceNames(Database db, CancellationToken token) throws SQLException {

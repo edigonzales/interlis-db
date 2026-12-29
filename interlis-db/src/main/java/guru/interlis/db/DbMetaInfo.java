@@ -10,6 +10,7 @@ import guru.interlis.model.EnumElementSymbol;
 import guru.interlis.model.ModelKind;
 import guru.interlis.model.ModelSymbol;
 import guru.interlis.model.OidRule;
+import guru.interlis.model.QualifiedName;
 import guru.interlis.model.RoleSymbol;
 import guru.interlis.model.SemanticGraph;
 import guru.interlis.model.Symbol;
@@ -32,9 +33,11 @@ final class DbMetaInfo {
 
     private DbMetaInfo() { }
 
-    static List<Row> plan(DbMapping mapping, CancellationToken token) {
-        var plan = mapping.plan();
+    static List<Row> plan(DbMapping mapping, TransferPlan plan, CancellationToken token) {
         var graph = plan.schema().semanticGraph();
+        // The expanded label graph can have a different snapshot. Join by full model and topic path.
+        var storedTopics = mapping.plan().topics().stream().collect(Collectors.toMap(
+                topic -> topic.name().declared(), topic -> topic.symbol()));
         var rows = new ArrayList<Row>();
         for (var symbol : graph.declarationsInOrder()) {
             token.throwIfCancellationRequested();
@@ -46,7 +49,7 @@ final class DbMetaInfo {
                     model.options().language().ifPresent(value -> attributes.put(PREFIX + "lang", value.value()));
                     model.translation().ifPresent(value -> attributes.put(PREFIX + "translationOf", value.sourceModel()));
                 }
-                case TopicSymbol topic -> topicAttributes(mapping, topic, attributes);
+                case TopicSymbol topic -> topicAttributes(mapping, plan, topic, storedTopics, attributes);
                 case AttributeSymbol attribute -> putCardinality(attributes, "attr", attributeCardinality(plan, attribute));
                 case RoleSymbol role -> {
                     putCardinality(attributes, "assoc", role.cardinality());
@@ -59,14 +62,15 @@ final class DbMetaInfo {
                 default -> { }
             }
             if (!attributes.isEmpty()) {
-                String element = SchemaPlan.qualifiedName(mapping, symbol);
+                // META_ATTRS preserves translated declarations. NLS instead keys by original path and language.
+                String element = DbLabels.path(graph, symbol);
                 attributes.forEach((key, value) -> rows.add(new Row(element, key, value)));
             }
         }
         return List.copyOf(rows);
     }
 
-    private static boolean dataModel(SemanticGraph graph, Symbol symbol) {
+    static boolean dataModel(SemanticGraph graph, Symbol symbol) {
         while (!(symbol instanceof ModelSymbol)) {
             if (symbol.owner().isEmpty()) return false;
             symbol = graph.symbol(symbol.owner().orElseThrow()).orElseThrow();
@@ -74,18 +78,28 @@ final class DbMetaInfo {
         return ((ModelSymbol) symbol).modelKind() == ModelKind.NORMAL && !symbol.name().value().equals("INTERLIS");
     }
 
-    private static void topicAttributes(DbMapping mapping, TopicSymbol topic, Map<String, String> attributes) {
-        var plan = mapping.plan();
+    private static void topicAttributes(DbMapping mapping, TransferPlan plan, TopicSymbol topic,
+                                        Map<QualifiedName, SymbolRef> storedTopics, Map<String, String> attributes) {
         var ref = new SymbolRef(plan.snapshotId(), topic.id());
         plan.topic(ref).ifPresent(declaration -> {
-            String classes = mapping.objectStorage().stream().filter(type -> type.object().transferable()
+            var stored = storedTopics.get(declaration.name().declared());
+            String classes = stored == null || !plan.canonicalSymbol(ref).equals(ref)
+                    ? plan.objects().stream().filter(type -> type.transferable() && type.topic().filter(ref::equals).isPresent())
+                    .filter(type -> {
+                        var original = plan.object(type.name().canonical()).orElseThrow().name().declared();
+                        return mapping.objectStorage().stream().anyMatch(binding -> !mapping.isEmbeddedLink(binding.root())
+                                && binding.object().name().declared().equals(original));
+                    })
+                    .map(type -> type.name().declared().last().toLowerCase(java.util.Locale.ROOT))
+                    .distinct().sorted().collect(Collectors.joining(" "))
+                    : mapping.objectStorage().stream().filter(type -> type.object().transferable()
                             && !mapping.isEmbeddedLink(type.root())
-                            && type.object().topic().filter(parent -> mapping.includesTopic(ref, parent)).isPresent())
+                            && type.object().topic().filter(parent -> mapping.includesTopic(stored, parent)).isPresent())
                     .map(DbMapping.ObjectStorage::discriminator).distinct().sorted().collect(Collectors.joining(" "));
             attributes.put(PREFIX + "topicClasses", classes);
             declaration.oidRules().stream().filter(OidRule::basket).findFirst().flatMap(OidRule::domain)
                     .flatMap(plan.schema().semanticGraph()::symbol)
-                    .ifPresent(domain -> attributes.put(PREFIX + "bidDomain", SchemaPlan.qualifiedName(mapping, domain)));
+                    .ifPresent(domain -> attributes.put(PREFIX + "bidDomain", DbLabels.path(plan.schema().semanticGraph(), domain)));
         });
     }
 

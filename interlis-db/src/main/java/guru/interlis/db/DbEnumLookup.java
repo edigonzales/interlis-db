@@ -263,14 +263,16 @@ record DbEnumLookup(String table, Optional<String> mappedName, boolean create, L
         if (names.hasClass(path)) return names.storedClass(path);
         String model = model(plan, declaration).name().value();
         var parent = plan.symbol(new SymbolRef(plan.snapshotId(), declaration.owner().orElseThrow())).known().orElseThrow();
-        String local = declaration.name().value();
+        String local = names.local(path, declaration.name().value());
+        model = names.local(model, model);
+        String owner = names.local(name(plan, parent), parent.name().value());
         String table;
         if (declaration instanceof DomainSymbol) {
-            table = names.table(model, parent instanceof ModelSymbol ? null : parent.name().value(), local);
+            table = names.table(model, parent instanceof ModelSymbol ? null : owner, local);
         } else {
             var object = plan.object(new SymbolRef(plan.snapshotId(), parent.id())).orElseThrow();
-            String topic = object.topic().map(id -> plan.topic(id).orElseThrow().name().declared().last()).orElse(null);
-            table = names.secondaryTable(model, topic, parent.name().value(), local);
+            String topic = object.topic().map(id -> names.local(plan.topic(id).orElseThrow().name().declared())).orElse(null);
+            table = names.secondaryTable(model, topic, owner, local);
         }
         if (Ili2dbLayout.reservedLookup(table)) {
             throw DbMapping.unsupported("enumeration " + path + " maps to technical table " + table);

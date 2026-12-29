@@ -24,7 +24,10 @@ final class MetaConfigExport {
         result.put("defaultSrsAuth", "EPSG");
         result.put("multiSrs", layout.multiSrs());
         result.put("nameByTopic", layout.nameByTopic());
-        result.put("maxNameLength", 60);
+        result.put("maxNameLength", layout.naming().length());
+        result.put("disableNameOptimization", layout.naming().qualified());
+        result.put("createNlsTab", layout.naming().nls());
+        if (!layout.naming().languages().isEmpty()) result.put("nameLang", String.join(";", layout.naming().languages()));
         result.put("sqlEnableNull", layout.sqlEnableNull());
         result.put("createGeomIdx", layout.createGeometryIndexes());
         result.put("strokeArcs", layout.strokeArcs());
@@ -52,7 +55,7 @@ final class MetaConfigExport {
                 result.put("expandStruct", layout.transformations().contains(EXPANDED_STRUCTURE));
             }
         }
-        for (var key : List.of("ILIGML20", "createNlsTab", "disableAreaValidation", "disableNameOptimization",
+        for (var key : List.of("ILIGML20", "disableAreaValidation",
                 "disableRounding", "exportTid", "forceTypeValidation", "importBid", "importTid", "keepAreaRef",
                 "skipGeometryErrors", "skipReferenceErrors", "ver3-translation")) result.put(key, false);
         result.put("disableBoundaryRecoding", true);

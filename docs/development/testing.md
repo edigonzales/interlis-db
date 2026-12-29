@@ -1047,3 +1047,30 @@ Der Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API führte 
 Die Methoden `mappingGeoPackage` und `mappingPostgis` im selben Prozessvergleich prüfen die erweiterten n:m-Links, eindeutige Geometrien je CRS, Enum-Tabellen mit Textspalten und beide Leser des übersetzten Modells. Ein manipulierter Originalkatalog muss scheitern und die publizierte XTF-Datei unverändert lassen. Die beiden `profile`-Tests prüfen die zehn Referenzanlagen aus der Ausgangsmessung mit der passenden Auswahl und den zugehörigen Optionen.
 
 Nach dem Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API prüft der Leser das Layout erst nach der Erkennung ungenutzter, nur namentlich reservierter Strukturen. Ein zusätzlicher Test deckt eindeutige Schlüssel über verschiedene Domänen mit je einer Bindung ab. Die Modellliste im XTF-2.3-Header der kompatiblen Starter ist unabhängig von der Anzahl gelieferter Körbe. Der native Export behält seine bisherige Auswahl.
+
+## Etappe Q
+
+Die Methoden `namingGeoPackage`, `namingPostgis`, `languageGeoPackage` und `languagePostgis` in [SchemaExchangeDistributionInteropTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/SchemaExchangeDistributionInteropTest.java) prüfen die Starter gegen 5.5.2. Die Messung nach N bleibt als Ausgangspunkt erhalten.
+
+| Gegenprobe | Prüfung |
+|---|---|
+| `plain` | Qualifizierter Tabellenname, Import mit dem anderen Werkzeug, SQL-Wert und Originalexport |
+| `limited` | Namenslänge 20 und eindeutige Indizes pro CRS einschliesslich der PostGIS-Ausdrücke |
+| `transnames` | Sprachreihenfolgen `de;it` und `fr;de`, kanonische Pfade, physische Fremdschlüssel und SQL-Join über die n:m-Tabelle |
+| `nls` | 125 Übersetzungen und 90 Metaattribute, beide Leser, reservierte Namen ohne leere Subtyptabellen |
+| `LongNames` | Gleiche Präfixe, Schlüsselwort, Vorrang der Inline-Beschriftung, externe Beschriftung und Ergänzung mit geerbten Einstellungen |
+
+Die [Einschränkungen](../usage/compatibility.md#sql-namen-und-übersetzungen) gelten für beide Starter. Der Optionsnachweis zählt verwendbare Namen und macht keine Zusage für beliebige Kombinationen.
+
+Im Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API wurde die spätere Nutzung reservierter Namen geprüft. Der Zusatzfall `UseStruct23` erfordert eine weitere Eigentümerspalte in `struct`. Die Erweiterung muss mit unverändertem Katalog abbrechen. Eine physische Tabelle ohne zugehörige Vererbungszeile gilt weiterhin als Fehler.
+
+Die Zuordnung der Topics verwendet den vollständigen Modell- und Topic-Pfad. Bei zwei Review-Hinweisen entscheidet der Originalvergleich. META_ATTRS enthält übersetzte Deklarationspfade, NLS verwendet den Originalpfad mit Sprache. 5.5.2 lässt `mnemonic`, `tooltip` und `symbol` bei der Anlage leer. Der Vergleich liest alle acht NLS-Spalten.
+
+Der gemeinsame Lauf für O bis Q verwendet JDK 25 und lokale SDKs. Die zwölf Methoden der Prozessreihe und die 124 ausgewählten Datenbanktests bestanden ohne Auslassungen. Die vollständige Freigabesuite mit allen historischen Varianten wurde für diese Änderung nicht wiederholt.
+
+```sh
+./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator -PduckdbSpatial=true \
+  :interlis-db:check \
+  :interlis-db:dbInteropTest --tests '*SchemaExchangeDistributionInteropTest' \
+  :interlis-db:dbTest --tests '*TranslationStorageTest' --tests '*ModelExtensionStorageTest' --tests '*HierarchyProfileTest'
+```

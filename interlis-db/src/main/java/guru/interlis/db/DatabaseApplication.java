@@ -108,7 +108,8 @@ final class DatabaseApplication {
         var settings = StoredLayout.readSettings(db, request.models());
         if (!duck) Ili2dbSchemaOptions.checkStored(create, settings);
         if (schema.file() == null) return; // A combined import may use only %ILI_FROM_DB.
-        var sources = SchemaSources.read(request.models(), schema.file(), schema.modelFiles(), cancellation);
+        var sources = SchemaSources.read(request.models(), schema.file(), schema.modelFiles(), create.metadata(),
+                settings.naming(), cancellation);
         var additions = StoredLayout.newModelFiles(db, sources.modelFiles(), cancellation);
         if (additions.isEmpty()) return;
         if (duck) throw new DbException("Cannot add models to an existing DuckDB layout");
@@ -133,7 +134,8 @@ final class DatabaseApplication {
         var options = create.schema();
         if (options.file() == null) throw new DbException("Local model not found: " + request.models());
         var roots = create.srsModels().map(DbCrsPair.Models::names).orElse(request.models());
-        var sources = SchemaSources.read(roots, options.file(), options.modelFiles(), cancellation);
+        var sources = SchemaSources.read(roots, options.file(), options.modelFiles(), create.metadata(),
+                create.names().naming(), cancellation);
         var target = request.target();
         var plan = SchemaPlan.plan(sources, target.profile(), options.splitGeometries(), options.defaultEpsg(),
                 options.multiSrs(), create.srsModels(), new SqlNames(create.names()), create.inheritance(), create.transformations(),
@@ -169,7 +171,8 @@ final class DatabaseApplication {
                 || !settings.schemaOptions().containsAll(options.schemaOptions())) {
             throw new DbException("Schema options conflict with the existing ili2db SETTINGS");
         }
-        var sources = SchemaSources.read(request.models(), options.file(), options.modelFiles(), cancellation);
+        var sources = SchemaSources.read(request.models(), options.file(), options.modelFiles(), List.of(),
+                settings.naming(), cancellation);
         applyAddition(db, settings, sources, request.models());
     }
 

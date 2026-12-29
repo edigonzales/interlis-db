@@ -897,10 +897,10 @@ final class DbMapping {
             throw unsupported("deferred generic domains require --multi-srs");
         }
         var rules = MappingRules.describe(plan, objects, profile, object -> {
-            String topic = object.topic().flatMap(plan::topic).map(value -> value.name().declared().last()).orElse(null);
-            String declaredModel = plan.model(object.model()).orElseThrow().name().declared().last();
+            String topic = object.topic().flatMap(plan::topic).map(value -> allocator.local(value.name().declared())).orElse(null);
+            String declaredModel = allocator.local(plan.model(object.model()).orElseThrow().name().declared());
             String name = allocator.mappedTable(object.name().declared().toString(), declaredModel, topic,
-                    object.name().declared().last());
+                    allocator.local(object.name().declared()));
             if (backend.names().reservedTable(name)) {
                 throw unsupported("type " + object.name().declared() + " maps to technical table " + name);
             }
@@ -931,7 +931,7 @@ final class DbMapping {
             }
             for (var contributor : relation.contributors()) {
                 for (var attribute : storageAttributes(plan, profile, relation, contributor)) {
-                    String attributeName = attribute.name().declared().last();
+                    String attributeName = allocator.local(attribute.name().declared());
                     var catalogue = transformations.contains(AttributeTransformation.CATALOGUE_REFERENCE)
                             ? DbCatalogueReference.describe(plan, attribute)
                             : Optional.<DbCatalogueReference>empty();
@@ -987,9 +987,9 @@ final class DbMapping {
                             schemaOptions, enumOptions, crs);
                     if (directCollection.isPresent() && !directCollection.orElseThrow().inline()) {
                         var collection = directCollection.orElseThrow();
-                        String helper = allocator.secondaryTable(plan.model(object.model()).orElseThrow().name().declared().last(),
-                                object.topic().flatMap(plan::topic).map(topic -> topic.name().declared().last()).orElse(null),
-                                object.name().declared().last(), attributeName);
+                        String helper = allocator.secondaryTable(allocator.local(plan.model(object.model()).orElseThrow().name().declared()),
+                                object.topic().flatMap(plan::topic).map(topic -> allocator.local(topic.name().declared())).orElse(null),
+                                allocator.local(object.name().declared()), attributeName);
                         if (backend.names().reservedTable(helper)) {
                             throw unsupported("direct collection " + attribute.name().declared() + " maps to technical table " + helper);
                         }
@@ -1053,9 +1053,9 @@ final class DbMapping {
                         }
                         String storageName = multiSrs && binding.kind().geometry() ? attributeName + "_" + binding.epsgCode() : attributeName;
                         boolean split = splitGeometries && geometrySeen && binding.kind().geometry();
-                        String owner = split ? allocator.secondaryTable(plan.model(object.model()).orElseThrow().name().declared().last(),
-                                object.topic().flatMap(plan::topic).map(topic -> topic.name().declared().last()).orElse(null),
-                                object.name().declared().last(), storageName) : name;
+                        String owner = split ? allocator.secondaryTable(allocator.local(plan.model(object.model()).orElseThrow().name().declared()),
+                                object.topic().flatMap(plan::topic).map(topic -> allocator.local(topic.name().declared())).orElse(null),
+                                allocator.local(object.name().declared()), storageName) : name;
                         if (split && backend.names().reservedTable(owner)) {
                             throw unsupported("geometry " + attribute.name().declared() + " maps to technical table " + owner);
                         }
@@ -1103,7 +1103,7 @@ final class DbMapping {
         var alternatives = referenceAlternatives(inheritance, references, ordered, options);
         var result = new ArrayList<Column>();
         for (var reference : alternatives) {
-            String field = reference.slot().name().declared().last();
+            String field = allocator.local(reference.slot().name().declared());
             String name = alternatives.size() > 1 ? allocator.polymorphicColumn(owner, field, names.get(reference.targetRelation()))
                     : reference.slot() instanceof RoleSlot ? allocator.roleColumn(owner, field) : allocator.column(owner, field);
             checkColumnName(reference.slot(), name, false, discriminator, backend);

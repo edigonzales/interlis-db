@@ -14,6 +14,7 @@ import guru.interlis.compiler.ResolutionFingerprint;
 import guru.interlis.compiler.ResolutionProblem;
 import guru.interlis.compiler.ResolutionReason;
 import guru.interlis.compiler.SourceSet;
+import guru.interlis.compiler.SemanticOverlays;
 import guru.interlis.compiler.TranslationBinding;
 import guru.interlis.diagnostics.DiagnosticId;
 import guru.interlis.diagnostics.DiagnosticLanguage;
@@ -53,6 +54,11 @@ final class DbModelSources {
 
     static Compiled compile(List<String> models, Collection<SourceText> input, String description,
                                 boolean originalWireModels, CancellationToken token) {
+        return compile(models, input, description, originalWireModels, SemanticOverlays.empty(), token);
+    }
+
+    static Compiled compile(List<String> models, Collection<SourceText> input, String description,
+                            boolean originalWireModels, SemanticOverlays overlays, CancellationToken token) {
         var parser = SyntaxServices.create();
         var sources = new LinkedHashMap<SourceId, SourceText>();
         var syntax = new LinkedHashMap<SourceId, SyntaxSnapshot>();
@@ -113,7 +119,10 @@ final class DbModelSources {
         var selectors = selected.stream().map(name -> (ModelSelector) new ModelSelector.ByName(name, Optional.empty(),
                 Optional.empty())).toList();
         var sourceSet = SourceSet.of(sources, imports, List.of(), ResolutionFingerprint.none(), translations);
-        var request = new CompilationRequest(selectors, sourceSet, CompilerOptions.defaults());
+        var defaults = CompilerOptions.defaults();
+        var options = new CompilerOptions(defaults.semanticProfile(), defaults.allowedLanguages(),
+                defaults.warningPolicy(), defaults.budget(), overlays);
+        var request = new CompilationRequest(selectors, sourceSet, options);
         var outcome = CompilerEngines.create().compile(request, new AnalysisReuse(Optional.empty(), syntax), token);
         String target = description + " for " + String.join(", ", models);
         var formatter = new DiagnosticMessageFormatter();

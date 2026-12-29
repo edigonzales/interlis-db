@@ -22,8 +22,8 @@ final class DbViews {
                 String name = view.name().value();
                 String path = topic.name().declared() + "." + name;
                 if (!allocator.hasClass(path)) {
-                    result.put(path, allocator.table(plan.model(topic.model()).orElseThrow().name().declared().last(),
-                            topic.name().declared().last(), name));
+                    result.put(path, allocator.table(allocator.local(plan.model(topic.model()).orElseThrow().name().declared()),
+                            allocator.local(topic.name().declared()), allocator.local(path, name)));
                 }
             }
         }

@@ -129,3 +129,13 @@ java -jar ili2duckdb-5.5.2.jar --export --dbfile places.duckdb --dbschema survey
 ### Geprüfte Sonderfälle der Abbildung
 
 Die [Gegenproben](../development/testing.md#etappe-p) enthalten verfeinerte Rollen in vererbten n:m-Assoziationen, Textspalten mit Enum-Tabellen sowie übersetzte Modelle mit reservierten Strukturnamen. Bei `--createUnique --multiSrs` gilt die Eindeutigkeit je CRS. PostGIS verwendet dafür den Binärwert der Geometrie. Mehrere unabhängig wählbare CRS-Domänen im selben Schlüssel sind nicht unterstützt.
+
+### SQL-Namen und Übersetzungen
+
+Bei GeoPackage und PostGIS verwendet `--disableNameOptimization` Modell und gegebenenfalls Thema als Präfix. `--maxNameLength 20` kürzt Namen nach der Referenzregel. Das geprüfte Profil akzeptiert 16 bis 60 Zeichen. Die Begrenzung betrifft die erzeugten Namen, technische Bezeichner und angehängte Kollisionsnummern können länger sein. Bei einer Ergänzung erbt der Starter die gespeicherten Einstellungen. Widersprechende explizite Angaben führen zum Abbruch.
+
+`--nameLang 'de;it'` bevorzugt deutsche Namen und sucht fehlende Übersetzungen auf Italienisch. Die Pfade in CLASSNAME und ATTRNAME bleiben auf das Originalmodell bezogen. Beim Import und Export gelten die gespeicherten SQL-Namen. `--createNlsTab` schreibt die Beschriftungen einschliesslich der verschachtelten Enum-Elemente in T_ILI2DB_NLS. Eine weitere Übersetzung in derselben ILI-Datei kann Beschriftungen beitragen, ohne das Speichermodell zu erweitern.
+
+`--iliMetaAttrs datei.toml` unterstützt lokale UTF-8-Dateien mit Modellpfaden als Abschnitten und einzelnen Textwerten. Zum Beispiel kann der Abschnitt `["Simple23.TestA.ClassA1"]` die Zeile `ili2db.dispName="Haus"` enthalten. Eine Deklaration im Modell hat Vorrang. Das Profil unterstützt keine externen Änderungen von `CRS`, `ili2db.mapping` oder `ili2db.oid`. Beim erneuten Aufruf bleiben bestehende Einträge erhalten. Die externe Datei wird nicht im Modelltext gespeichert.
+
+Eine Reservierung in CLASSNAME ersetzt keine physische Tabelle. Benötigt ein Zusatzmodell die nachträgliche Materialisierung eines reservierten Strukturtyps oder neue Eigentümerspalten in einer bestehenden Tabelle, bricht der Starter vor der Änderung ab. Im GeoPackage-Vergleich mit `UseStruct23` meldete das Original Erfolg und hinterlegte `item_info` in ATTRNAME, obwohl die Spalte in `struct` fehlte. Der Ersatz vermeidet diesen inkonsistenten Zustand.

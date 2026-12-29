@@ -59,6 +59,7 @@ final class SchemaSql {
         writeMetadata(connection, plan, dialect, newSchema, createGeometryIndexes, token);
         writeEnumLookups(connection, plan, dialect, newSchema, token);
         writeMetaInformation(connection, plan, dialect, newSchema, token);
+        if (plan.names().naming().nls()) writeLabels(connection, plan, dialect, newSchema, token);
     }
 
     private static List<String> ddl(SchemaPlan plan, SchemaDialect dialect, boolean newSchema, boolean createGeometryIndexes) {
@@ -96,7 +97,7 @@ final class SchemaSql {
                         constraint = " CONSTRAINT " + quote(typeCheckName(table.name())) + " " + typeCheck(types);
                     }
                 }
-                columns.add(TYPE_COLUMN + " " + dialect.text(60) + " NOT NULL" + constraint);
+                columns.add(TYPE_COLUMN + " " + dialect.text(plan.names().naming().length()) + " NOT NULL" + constraint);
             }
             if (table.hasTidColumn()) {
                 columns.add(TID_COLUMN + " " + dialect.tidType(table.uuidIdentity()));
@@ -164,6 +165,12 @@ final class SchemaSql {
                 commands.add(dialect.index(IMPORT_BASKET, "basket"));
             }
         }
+        if (newSchema && plan.names().naming().nls()) {
+            commands.add(dialect.create(Ili2dbLayout.NLS, "ilielement " + dialect.text(255) + " NOT NULL, lang "
+                    + dialect.text(20) + ", uivariant " + dialect.text(30) + ", label " + dialect.text(70)
+                    + ", mnemonic " + dialect.text(20) + ", tooltip " + dialect.text(200) + ", descr TEXT, symbol "
+                    + dialect.binaryType()));
+        }
         if (newSchema && plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.META_INFO)) {
             commands.add(dialect.create(META_ATTRS, "ilielement " + dialect.text(255) + " NOT NULL, attr_name "
                     + dialect.text(1024) + " NOT NULL, attr_value " + dialect.text(8000) + " NOT NULL"));
@@ -228,6 +235,29 @@ final class SchemaSql {
         return ddl;
     }
 
+    private static void writeLabels(Connection connection, SchemaPlan plan, SchemaDialect dialect, boolean newSchema,
+                                    CancellationToken token) throws SQLException {
+        String table = dialect.table(Ili2dbLayout.NLS);
+        // 5.5.2 leaves mnemonic, tooltip and symbol null on creation. Preserve edited rows on extension.
+        String query = "INSERT INTO " + table + " (ilielement, lang, uivariant, label, descr) "
+                + (newSchema ? "VALUES (?, ?, 'ili', ?, ?)" : "SELECT ?, ?, 'ili', ?, ? WHERE NOT EXISTS (SELECT 1 FROM "
+                + table + " WHERE ilielement = ? AND COALESCE(lang, '') = ? AND uivariant = 'ili')");
+        try (var statement = connection.prepareStatement(query)) {
+            for (var row : plan.labels()) {
+                token.throwIfCancellationRequested();
+                statement.setString(1, row.element());
+                statement.setString(2, row.language());
+                statement.setString(3, row.label());
+                statement.setString(4, row.description());
+                if (!newSchema) {
+                    statement.setString(5, row.element());
+                    statement.setString(6, row.language() == null ? "" : row.language());
+                }
+                statement.executeUpdate();
+            }
+        }
+    }
+
     private static void writeMetaInformation(Connection connection, SchemaPlan plan, SchemaDialect dialect, boolean newSchema,
                                              CancellationToken token) throws SQLException {
         if (plan.metaInformation().isEmpty()) return;
@@ -276,6 +306,9 @@ final class SchemaSql {
                 for (var entry : LayoutSettingsCodec.encode(profile, d.format).entrySet()) {
                     row(settings, entry.getKey(), entry.getValue());
                 }
+            }
+            for (var entry : plan.reservedStructures().entrySet()) {
+                row(classes, entry.getKey(), entry.getValue());
             }
             for (var view : plan.viewNames().entrySet()) {
                 row(classes, view.getKey(), view.getValue());

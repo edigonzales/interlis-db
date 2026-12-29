@@ -42,6 +42,7 @@ final class Ili2dbLayout {
     static final String ATTRNAME = "T_ILI2DB_ATTRNAME";
     static final String COLUMN_PROP = "T_ILI2DB_COLUMN_PROP";
     static final String TABLE_PROP = "T_ILI2DB_TABLE_PROP";
+    static final String NLS = "T_ILI2DB_NLS";
     static final String META_ATTRS = "T_ILI2DB_META_ATTRS";
     static final String ENUM = "T_ILI2DB_ENUM";
     static final String KEY_OBJECT = "T_KEY_OBJECT";
@@ -187,7 +188,7 @@ final class Ili2dbLayout {
 
     /** The input name has already been normalized by the name allocator. */
     static boolean reservedTable(String name) {
-        return name.equalsIgnoreCase(ENUM) || name.equalsIgnoreCase(META_ATTRS)
+        return name.equalsIgnoreCase(ENUM) || name.equalsIgnoreCase(META_ATTRS) || name.equalsIgnoreCase(NLS)
                 || name.equalsIgnoreCase(IMPORT_RUN) || name.equalsIgnoreCase(IMPORT_BASKET)
                 || METADATA_TABLES.stream().anyMatch(name::equalsIgnoreCase);
     }

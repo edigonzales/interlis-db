@@ -1,12 +1,12 @@
 # Vom Stand nach N zum Drop-in-Replacement für ili2db
 
-**Stand 29. Dezember 2026 · interlis-db `9168f4c` · Referenz 5.5.2**
+**Ausgangsmessung vom 29. Dezember 2026 · interlis-db `9168f4c` · Referenz 5.5.2**
 
-Für die [geprüften Aufträge](parity-m/README.md) ist der Austausch unter Java 25 möglich. Eine pauschale Ablösung von ili2gpkg und ili2pg wäre verfrüht. **Als Nächstes soll Etappe O das erneute Ausführen und Ergänzen bestehender Schemata ermöglichen.** Damit entfällt ein nachgewiesener Abbruch in bestehenden Jobs auf beiden Datenbanken.
+**O bis Q sind umgesetzt.** Die [Mischtests](testing.md#etappe-o) prüfen die elf vorher gescheiterten Fälle je Datenbank und den Rückwechsel auf ili2db. Der [Optionsnachweis](../usage/ili2db-process.md) umfasst jetzt 102 von 120 Namen, davon 93 von 112 für GeoPackage und 100 von 118 für PostGIS. Als Nächstes folgt R für CRS und Domänen. Die [geprüften Aufträge](parity-m/README.md) setzen Java 25 voraus. Eine pauschale Ablösung von ili2gpkg und ili2pg wäre verfrüht.
 
 Der Massstab ist ein vollständiger Auftrag. Wir tauschen das entpackte Verzeichnis am selben Pfad aus. Argumente, Konfiguration, Arbeitsverzeichnis, Laufzeit und Datenbank bleiben gleich. Das Original muss danach ohne Migration wieder übernehmen können. GeoPackage und PostGIS haben für INTERLIS 2.3 und 2.4 gleichen Vorrang. DuckDB behält seine bisherigen Tests und folgt bei der Erweiterung zuletzt.
 
-## Was belegt ist
+## Ausgangslage nach N
 
 | Nachweis | GeoPackage | PostGIS | Aussage |
 |---|---:|---:|---|
@@ -97,7 +97,7 @@ Unter `test/data` des Referenz-Tags liegen 128 ILI- und 139 XTF-Dateien. 47 bzw.
 
 ## Was bewusst ausserhalb des nächsten Ausbaus bleibt
 
-Die [Optionsmatrix](../usage/ili2db-process.md) zählt 120 verschiedene Namen, davon 97 mit mindestens einem Prozessnachweis auf einem der beiden Anbieter. Von den 23 nirgends abgedeckten Namen behandeln Q bis T vierzehn. Für die übrigen neun schlage ich folgende Grenzen vor.
+Von den 120 Namen der [Optionsmatrix](../usage/ili2db-process.md) sind nach Q noch 18 auf beiden Datenbanken ausgenommen. R bis T behandeln davon neun. Für die übrigen neun schlage ich folgende Grenzen vor.
 
 | Bereich | Optionen | Begründung |
 |---|---|---|

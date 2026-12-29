@@ -35,10 +35,12 @@ sealed interface DatabaseCommand {
 
     record CreateSchema(Schema schema, Optional<DbCrsPair.Models> srsModels, DbInheritance.Profile inheritance,
                         Set<AttributeTransformation> transformations, boolean strokeArcs, DbEnumOptions enumOptions,
-                        boolean sqlNotNull, SqlNames.Options names, Set<String> specified) implements DatabaseCommand {
+                        boolean sqlNotNull, SqlNames.Options names, List<JobConfig.Entry> metadata,
+                        Set<String> specified) implements DatabaseCommand {
         public CreateSchema {
             transformations = Set.copyOf(transformations);
             specified = Set.copyOf(specified);
+            metadata = List.copyOf(metadata);
         }
     }
 

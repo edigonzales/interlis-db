@@ -1,5 +1,8 @@
 package guru.interlis.db;
 
+import guru.interlis.model.QualifiedName;
+import guru.interlis.transfer.TransferPlan;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -7,22 +10,49 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Allocates names in declaration order for the default ili2db 5.5.2 mapping. */
+/** Allocates names in declaration order for the ili2db 5.5.2 mapping. */
 final class SqlNames {
     record ReferenceMapping(String path, String owner, String target) { }
 
-    private static final int NAME_LENGTH = 60;
-    private static final int MODEL_LENGTH = 14;
-    private static final int TOPIC_LENGTH = 17;
-    private static final int REVERSE_LENGTH = NAME_LENGTH - 6;
-    private static final int REVERSE_PARENT_LENGTH = (REVERSE_LENGTH - 5) / 2 - 2;
+    record Naming(int length, boolean qualified, List<String> languages, boolean nls) {
+        static final Naming DEFAULT = new Naming(60, false, List.of(), false);
+
+        Naming {
+            languages = List.copyOf(languages);
+            if (length < 16 || length > 60) throw new DbException("--maxNameLength must be between 16 and 60");
+            if (languages.stream().anyMatch(lang -> !lang.matches("[a-zA-Z][a-zA-Z0-9_-]{0,19}"))) {
+                throw new DbException("Invalid --nameLang");
+            }
+        }
+    }
+
+    private final int length;
+    private final int reverseLength;
+    private final int parentLength;
+    private Map<String, String> translations = Map.of();
+
+    void localize(TransferPlan plan) {
+        translations = DbLabels.names(plan, options.naming().languages());
+    }
+
+    String local(QualifiedName path) {
+        return local(path.toString(), path.last());
+    }
+
+    String local(String path, String fallback) {
+        return translations.getOrDefault(path, fallback);
+    }
+
     private static final Set<String> KEYWORDS = readKeywords();
 
-    record Options(String rowId, boolean byTopic) {
+    record Options(String rowId, boolean byTopic, Naming naming) {
+        Options(String rowId, boolean byTopic) { this(rowId, byTopic, Naming.DEFAULT); }
+
         // BASKET and DATASET always exist, even if application tables have no basket column.
         private static final Set<String> RESERVED = Set.of(
                 Ili2dbLayout.T_ILI_TID, Ili2dbLayout.T_BASKET, Ili2dbLayout.T_TYPE, Ili2dbLayout.T_SEQ,
@@ -45,6 +75,7 @@ final class SqlNames {
     private final Set<String> tables = new HashSet<>();
     private final Map<String, Set<String>> columns = new HashMap<>();
     private final Map<String, Map<String, String>> referenceCheckNames = new HashMap<>();
+    private final Set<String> storedRelations;
     private final Map<String, String> storedClasses;
     private final Map<ReferenceMapping, String> storedReferences;
     private final Map<String, String> storedStrategies;
@@ -60,6 +91,10 @@ final class SqlNames {
     SqlNames(Map<String, String> storedClasses, Set<String> relations, Map<String, Set<String>> storedColumns,
              Map<ReferenceMapping, String> storedReferences, Map<String, String> storedStrategies, Options options) {
         this.options = options;
+        length = options.naming().length();
+        reverseLength = length - 6;
+        parentLength = (reverseLength - 5) / 2 - 2;
+        this.storedRelations = Set.copyOf(relations);
         this.storedClasses = Map.copyOf(storedClasses);
         this.storedReferences = Map.copyOf(storedReferences);
         this.storedStrategies = Map.copyOf(storedStrategies);
@@ -71,6 +106,10 @@ final class SqlNames {
     boolean hasClass(String name) { return storedClasses.containsKey(name); }
 
     String storedClass(String name) { return storedClasses.get(name); }
+
+    boolean nameOnly(String path) {
+        return hasClass(path) && !storedRelations.contains(Ili2dbLayout.foldedName(storedClass(path)));
+    }
 
     String storedStrategy(String name) { return storedStrategies.get(name); }
 
@@ -95,24 +134,20 @@ final class SqlNames {
     }
 
     private String table(String model, String topic, String className, String attribute) {
-        int classLength = attribute == null ? NAME_LENGTH : NAME_LENGTH - 5;
-        String scope = options.byTopic() && topic != null ? shorten(topic, classLength / 4 + 2) + "_" : "";
-        String preferred = preferred(scope + tableStem(className, classLength - scope.length(), attribute));
-        if (tables.add(preferred)) {
-            return preferred;
-        }
+        int classLength = attribute == null ? length : length - 5;
         String prefix = (topic == null ? shorten(model, classLength / 2 - 2)
-                : shorten(model, attribute == null ? MODEL_LENGTH : classLength / 4 - 1)
-                        + shorten(topic, attribute == null ? TOPIC_LENGTH : classLength / 4 + 2)) + "_";
-        String qualified = (prefix + tableStem(className, classLength - prefix.length(), attribute))
-                .toLowerCase(Locale.ROOT);
-        if (tables.add(qualified)) {
-            return qualified;
+                : shorten(model, classLength / 4 - 1) + shorten(topic, classLength / 4 + 2)) + "_";
+        String qualified = preferred(prefix + tableStem(className, classLength - prefix.length(), attribute));
+        if (!options.naming().qualified()) {
+            String scope = options.byTopic() && topic != null ? shorten(topic, classLength / 4 + 2) + "_" : "";
+            String preferred = preferred(scope + tableStem(className, classLength - scope.length(), attribute));
+            if (tables.add(preferred)) return preferred;
         }
+        if (tables.add(qualified)) return qualified;
         for (int suffix = 1; ; suffix++) {
             String candidate = qualified + suffix;
-            // Legacy table lookups truncate the suffix beyond 60 characters, repeating a tried name.
-            if (candidate.length() > NAME_LENGTH) {
+            // Legacy table lookups truncate the suffix beyond the configured limit, repeating a tried name.
+            if (candidate.length() > length) {
                 throw new DbException("No ili2db 5.5.2 table name available for "
                         + model + "." + topic + "." + className);
             }
@@ -155,17 +190,17 @@ final class SqlNames {
     }
 
     String roleColumn(String table, String role) {
-        return allocateColumn(table, preferred(shorten(role, NAME_LENGTH - 6)));
+        return allocateColumn(table, preferred(shorten(role, length - 6)));
     }
 
     String reverseColumn(String child, String parent, String attribute) {
-        String prefix = shorten(parent, REVERSE_PARENT_LENGTH) + "_";
-        return allocateColumn(child, preferred(prefix + shorten(attribute, REVERSE_LENGTH - prefix.length())));
+        String prefix = shorten(parent, parentLength) + "_";
+        return allocateColumn(child, preferred(prefix + shorten(attribute, reverseLength - prefix.length())));
     }
 
     String polymorphicColumn(String table, String field, String target) {
-        String prefix = shorten(field, REVERSE_PARENT_LENGTH) + "_";
-        return allocateColumn(table, preferred(prefix + shorten(target, REVERSE_LENGTH - prefix.length())));
+        String prefix = shorten(field, parentLength) + "_";
+        return allocateColumn(table, preferred(prefix + shorten(target, reverseLength - prefix.length())));
     }
 
     private String allocateColumn(String table, String base) {
@@ -178,15 +213,15 @@ final class SqlNames {
         return candidate;
     }
 
-    private static String preferred(String name) {
-        String candidate = shorten(name, NAME_LENGTH);
+    private String preferred(String name) {
+        String candidate = shorten(name, length);
         while (KEYWORDS.contains(candidate.toUpperCase(Locale.ROOT))) {
             candidate = "a" + candidate;
         }
-        return candidate.substring(0, Math.min(candidate.length(), NAME_LENGTH)).toLowerCase(Locale.ROOT);
+        return candidate.substring(0, Math.min(candidate.length(), length)).toLowerCase(Locale.ROOT);
     }
 
-    private static String shorten(String name, int length) {
+    static String shorten(String name, int length) {
         int excess = name.length() - length;
         if (excess <= 0) {
             return name;

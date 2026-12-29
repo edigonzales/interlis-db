@@ -145,6 +145,33 @@ final class OptionContractTest {
         assertEquals(List.of("UPDATE item SET label='first\r\n\r\nlast'"), ExecutionOptions.resolve(options, new ArrayList<>()).before());
     }
 
+    @Test void namingPolicyAndExternalAttributeBoundaries() throws Exception {
+        var model = Files.writeString(work.resolve("Places.ili"),
+                "INTERLIS 2.3; MODEL Places (en) AT \"https://example.org\" VERSION \"1\" = END Places.");
+        var config = Files.writeString(work.resolve("names.ini"),
+                "[ch.ehi.ili2db]\nmaxNameLength=20\nnameLang=fr;de\ncreateNlsTab=true\n");
+        var target = work.resolve("places.gpkg");
+        var request = Ili2dbCli.parse(Profile.ILI2GPKG, "--schemaimport", "--metaConfig", config.toString(),
+                "--nameLang", "de;it", "--disableNameOptimization", "--dbfile", target.toString(), model.toString())
+                .resolve(CancellationToken.none());
+        var create = ((DatabaseCommand.EnsureSchema) request.command()).create();
+        assertEquals(new SqlNames.Naming(20, true, List.of("de", "it"), true), create.names().naming());
+        for (var length : List.of("0", "x", "2147483648")) {
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--schemaimport",
+                    "--maxNameLength", length, "--dbfile", target.toString(), model.toString())
+                    .resolve(CancellationToken.none()));
+        }
+        var metadata = work.resolve("attributes.toml");
+        for (var text : List.of("CRS=EPSG:2056", "ili2db.mapping=JSON", "ili2db.oid=INTERLIS.UUIDOID", "a=one\na=two")) {
+            Files.writeString(metadata, "[Places]\n" + text);
+            var log = new StringWriter();
+            assertEquals(1, Ili2dbCli.run(Profile.ILI2GPKG, new String[]{"--schemaimport", "--dbfile", target.toString(),
+                    "--iliMetaAttrs", metadata.toString(), model.toString()}, new PrintWriter(log), CancellationToken.none()));
+            assertTrue(log.toString().contains("External layout") || log.toString().contains("repeated"), log::toString);
+            assertFalse(Files.exists(target));
+        }
+    }
+
     @Test void configurationAndJobBoundaries() throws Exception {
         var base = Files.writeString(work.resolve("base.ini"), "[ch.ehi.ili2db]\nmodels=Other\ncreateTidCol=true\n");
         var meta = Files.writeString(work.resolve("meta.ini"), "[CONFIGURATION]\nbaseConfig=" + base

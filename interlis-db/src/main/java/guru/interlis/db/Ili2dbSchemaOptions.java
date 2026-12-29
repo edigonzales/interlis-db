@@ -23,6 +23,10 @@ final class Ili2dbSchemaOptions {
                 case "--createGeomIdx" -> schema.createGeometryIndexes() == stored.createGeometryIndexes();
                 case "--strokeArcs" -> create.strokeArcs() == stored.strokeArcs();
                 case "--t_id_Name" -> create.names().rowId().equalsIgnoreCase(stored.rowIdColumn());
+                case "--disableNameOptimization" -> create.names().naming().qualified() == stored.naming().qualified();
+                case "--maxNameLength" -> create.names().naming().length() == stored.naming().length();
+                case "--nameLang" -> create.names().naming().languages().equals(stored.naming().languages());
+                case "--createNlsTab" -> create.names().naming().nls() == stored.naming().nls();
                 case "--nameByTopic" -> create.names().byTopic() == stored.nameByTopic();
                 case "--smart1Inheritance", "--smart2Inheritance", "--noSmartMapping" -> create.inheritance() == stored.inheritance();
                 case "--createEnumTabs", "--createEnumTabsWithId", "--createSingleEnumTab" ->

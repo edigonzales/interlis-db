@@ -186,7 +186,8 @@ final class SchemaExchangeDistributionInteropTest {
             translated(original);
             if (!original) {
                 try (var sql = db.connect()) {
-                    execute(sql, "DELETE FROM " + db.table("t_ili2db_inheritance") + " WHERE thisclass='Basis.Struct2'");
+                    // A physical table without the corresponding inheritance entry is not a reservation.
+                    execute(sql, "CREATE TABLE " + db.table("struct2") + " (t_id BIGINT PRIMARY KEY)");
                 }
                 var dest = work.resolve("protected.xtf");
                 Files.writeString(dest, "keep");
@@ -286,5 +287,128 @@ final class SchemaExchangeDistributionInteropTest {
                 }
             }
         }
+    }
+
+    @Test void namingGeoPackage() throws Exception { naming(false); }
+    @Test void namingPostgis() throws Exception { naming(true); }
+
+    private void naming(boolean pg) throws Exception {
+        setup(pg, "naming", "Simple23.ili", "Simple23a.xtf", "UniqueIndex24.ili", "EnumOk.ili", "EnumOka.xtf",
+                "LongNames.ili", "LongNames.toml");
+        var expected = new HashMap<String, Set<List<String>>>();
+        for (boolean original : List.of(true, false)) {
+            db = db.peer("plain" + original);
+            run(original, 0, "--schemaimport", "--models", "Simple23", "--disableNameOptimization", "Simple23.ili");
+            compareNames(expected, "plain", original);
+            run(!original, 0, "--import", "--models", "Simple23", "Simple23a.xtf");
+            try (var sql = db.connect()) {
+                assertEquals("gugus", scalar(sql, "SELECT attr1 FROM " + db.table("simple23testa_classa1")));
+            }
+            run(true, 0, "--export", "--models", "Simple23", "plain" + sequence + ".xtf");
+
+            db = db.peer("limited" + original);
+            uniqueIndexes(original, "--maxNameLength", "20");
+            compareNames(expected, "limited", original);
+
+            db = db.peer("custom" + original);
+            run(original, 0, "--schemaimport", "--disableNameOptimization", "--maxNameLength", "20",
+                    "--createMetaInfo", "--createNlsTab", "--iliMetaAttrs", "LongNames.toml", "LongNames.ili");
+            compareNames(expected, "custom", original);
+            try (var sql = db.connect()) {
+                assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("loesdata_longtbtnmes")
+                        + " WHERE characteristicvalone = characteristicvaltwo OR aname IS NULL"));
+                var nls = db.table("t_ili2db_nls");
+                assertEquals("Inline", scalar(sql, "SELECT label FROM " + nls + " WHERE ilielement='LongNames.Data.LongAttributeNames'"));
+                assertEquals("Name des Hauses", scalar(sql, "SELECT label FROM " + nls + " WHERE ilielement LIKE '%.Name'"));
+            }
+            run(false, 0, "--schemaimport", "Simple23.ili");
+            try (var sql = db.connect()) {
+                assertEquals("1", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_nls") + " WHERE ilielement='Simple23'"));
+                assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("si23testa_classa1")));
+            }
+            var prior = catalog();
+            assertTrue(run(false, 1, "--schemaimport", "--maxNameLength", "40", "Simple23.ili").contains("conflicts"));
+            assertEquals(prior, catalog());
+        }
+    }
+
+    @Test void languageGeoPackage() throws Exception { languages(false); }
+    @Test void languagePostgis() throws Exception { languages(true); }
+
+    private void languages(boolean pg) throws Exception {
+        setup(pg, "languages", "EnumOk.ili", "EnumOka.xtf", "UseStruct23.ili");
+        var expected = new HashMap<String, Set<List<String>>>();
+        List<List<String>> labels = null;
+        List<List<String>> meta = null;
+        for (var lang : List.of("de;it", "fr;de", "")) {
+            for (boolean original : List.of(true, false)) {
+                db = db.peer("language" + sequence);
+                var args = new ArrayList<>(List.of("--schemaimport", "--models", lang.isEmpty() ? "EnumOkA;EnumOkB"
+                        : "BasisC;TranslatedBasisB;EnumOkX;EnumOkA;EnumOkB", "--noSmartMapping", "--createFk",
+                        "--createTidCol", "--createBasketCol"));
+                args.addAll(lang.isEmpty() ? List.of("--createNlsTab", "--createMetaInfo") : List.of("--nameLang", lang));
+                args.add("EnumOk.ili");
+                run(original, 0, args.toArray(String[]::new));
+                compareNames(expected, lang, original);
+                if (lang.isEmpty()) {
+                    try (var sql = db.connect()) {
+                        var rows = DbSchemaCatalog.orderedRows(sql, "SELECT ilielement, lang, uivariant, label, mnemonic, tooltip, descr, symbol FROM "
+                                + db.table("t_ili2db_nls") + " ORDER BY ilielement, lang, uivariant");
+                        assertEquals(125, rows.size());
+                        var metadata = DbSchemaCatalog.orderedRows(sql, "SELECT ilielement, attr_name, attr_value FROM "
+                                + db.table("t_ili2db_meta_attrs") + " ORDER BY ilielement, attr_name, attr_value");
+                        if (original) { labels = rows; meta = metadata; }
+                        else { assertEquals(labels, rows); assertEquals(meta, metadata); }
+                    }
+                    // The new owner would require a new column on an existing root structure.
+                    var prior = catalog();
+                    assertTrue(run(false, 1, "--schemaimport", "--models", "UseStruct23", "UseStruct23.ili")
+                            .contains("structure owner column"));
+                    assertEquals(prior, catalog());
+                }
+                if (lang.equals("fr;de")) {
+                    try (var sql = db.connect()) {
+                        assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("classb") + " WHERE attrb IS NULL"));
+                    }
+                    continue;
+                }
+                translated(!original);
+                String suffix = lang.isEmpty() ? "x" : "a";
+                String link = "n_n" + suffix;
+                try (var sql = db.connect()) {
+                    assertEquals("o1", scalar(sql, "SELECT a.t_ili_tid FROM " + db.table(link) + " l JOIN "
+                            + db.table("class" + suffix) + " a ON a.t_id=l." + link + "_" + suffix + " JOIN "
+                            + db.table("class" + suffix + "2") + " b ON b.t_id=l." + link + "_" + suffix
+                            + "2 WHERE b.t_ili_tid='o3'"));
+                }
+            }
+        }
+    }
+
+    private void compareNames(HashMap<String, Set<List<String>>> expected, String scope, boolean original) throws Exception {
+        var relations = catalog().relations();
+        for (var name : List.of("classname", "attrname", "settings", "unique keys", "primary keys", "inheritance", "trafo")) {
+            var key = scope + "/" + name;
+            if (original) expected.put(key, relations.get(name));
+            else assertEquals(expected.get(key), relations.get(name), key);
+        }
+        // Compare FK endpoints on every mapped column independently of vendor-generated constraint names.
+        var keys = new HashSet<List<String>>();
+        try (var sql = db.connect()) {
+            for (var row : relations.get("attrname")) {
+                if (row.get(3) == null) continue;
+                var owner = row.get(2);
+                try (var fks = sql.getMetaData().getImportedKeys(null, db.postgis() ? db.schema() : null, owner)) {
+                    while (fks.next()) {
+                        if (row.get(1).equalsIgnoreCase(fks.getString("FKCOLUMN_NAME"))) {
+                            keys.add(List.of(owner, row.get(1), fks.getString("PKTABLE_NAME"), java.util.Objects.toString(fks.getString("PKCOLUMN_NAME"), "T_Id")));
+                        }
+                    }
+                }
+            }
+        }
+        if (scope.isEmpty() || scope.contains(";")) assertEquals(5, keys.size());
+        if (original) expected.put(scope + "/keys", keys);
+        else assertEquals(expected.get(scope + "/keys"), keys);
     }
 }

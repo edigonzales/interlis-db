@@ -48,7 +48,7 @@ final class SchemaDelta {
 
     static SchemaDelta plan(Database db, List<String> models, SchemaSources sources,
                             LayoutSettingsCodec.Settings settings, CancellationToken token) throws SQLException {
-        var names = StoredLayout.namesForExtension(db, models, settings.inheritance(), settings.nameByTopic());
+        var names = StoredLayout.namesForExtension(db, models, settings.inheritance(), settings.nameByTopic(), settings.naming());
         var candidate = SchemaPlan.plan(sources, db.profile(), settings.splitGeometries(), settings.defaultEpsg(),
                 settings.multiSrs(), Optional.empty(), names, settings.inheritance(), settings.transformations(),
                 settings.strokeArcs(), settings.enumOptions(), settings.schemaOptions(), !settings.sqlEnableNull(), token);
@@ -241,6 +241,10 @@ final class SchemaDelta {
         for (var table : mapping.tables()) {
             token.throwIfCancellationRequested();
             if (newTables.contains(table.object().symbol())) continue;
+            String path = table.object().name().declared().toString();
+            if (table.object().kind() == SymbolKind.STRUCTURE && names.nameOnly(path)) {
+                throw extensionChange(table.name(), path, "a physical table for a reserved structure name");
+            }
             for (var column : table.columns()) checkExistingField(table.name(), column, newSlots);
             for (var geometry : table.secondaryGeometries()) {
                 checkExistingField(table.name(), geometry.column(), newSlots);

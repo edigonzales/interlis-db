@@ -11,3 +11,5 @@ Simple23.ili und Simple23a.xtf stammen aus Simple.
 AssocNtoN_Extended stammt aus Assoc23, UniqueIndex24 aus UniqueIndex und EnumOk einschliesslich beider Lieferungen aus Translation.
 Die Zusatzreihe verwendet Crs/MultiCrs24, Dataset23Smart1/Dataset2, ListOfBagOfPrimTypes24/BagOfTopicInheritance, MetaConfig/repos/ExtRef23, MetaInfo/BidDomain23, MetaInfo/ClassesInTopics23 und Oid23/Bid5 sowie Oid23/Oid2.
 UniqueIndex24.xtf ist eine eigene Lieferung mit zwei Baskets für das Referenzmodell.
+LongNames.ili und LongNames.toml sind eigene Testdaten für die Namenskürzung, ein SQL-Schlüsselwort und konkurrierende Beschriftungen.
+UseStruct23.ili ist ein eigenes Zusatzmodell, das einen zuvor ungenutzten Subtyp aus EnumOk.ili direkt verwendet.

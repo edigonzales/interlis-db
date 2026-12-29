@@ -1,0 +1,11 @@
+INTERLIS 2.3;
+MODEL LongNames (en) AT "https://example.org" VERSION "1" =
+  TOPIC Data =
+    !!@ ili2db.dispName = "Inline"
+    CLASS LongAttributeNames =
+      CharacteristicValueOne : TEXT*30;
+      CharacteristicValueTwo : TEXT*30;
+      Name : TEXT*30;
+    END LongAttributeNames;
+  END Data;
+END LongNames.

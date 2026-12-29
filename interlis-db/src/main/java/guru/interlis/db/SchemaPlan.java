@@ -46,14 +46,14 @@ import static guru.interlis.db.DbMapping.metaText;
 
 /** Immutable SQL definitions and metadata for the tables to create. */
 record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> modelFiles, Map<String, String> viewNames,
-                  List<DbMapping.Table> addedTables, List<DbInheritance.Declaration> addedVirtualClasses,
+                  Map<String, String> reservedStructures, List<DbMapping.Table> addedTables, List<DbInheritance.Declaration> addedVirtualClasses,
                   List<DbMapping.EmbeddedAssociation> addedAssociations,
                   List<DbMapping.CompositionColumn> addedCompositionColumns,
                   List<ColumnProperty> columnProperties, Map<String, List<GeometryColumn>> geometryColumns,
                   boolean splitGeometries, int defaultEpsg, boolean multiSrs, boolean strokeArcs, DbEnumOptions enumOptions,
                   Set<AttributeTransformation> transformations, List<DbEnumLookup> enumLookups,
                   Map<String, List<List<String>>> uniqueKeys, Map<String, ColumnChecks> columnChecks,
-                  List<DbMetaInfo.Row> metaInformation, boolean sqlNotNull, Map<String, Set<String>> requiredColumns,
+                  List<DbMetaInfo.Row> metaInformation, List<DbLabels.Row> labels, boolean sqlNotNull, Map<String, Set<String>> requiredColumns,
                   SequenceBounds sequence) {
     record SequenceBounds(Long minimum, Long maximum) {
         static final SequenceBounds DEFAULT = new SequenceBounds(null, null);
@@ -109,10 +109,14 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
             throw DbMapping.unsupported("active mandatory checks outside newClass inheritance");
         }
         var compiled = sources.compiled();
+        names.localize(sources.labels());
         var mapping = DbMapping.planNew(compiled.plan(), backend, splitGeometries, defaultEpsg, multiSrs,
                 srsModels, names, inheritance, transformations, strokeArcs, enumOptions, schemaOptions, sqlNotNull, token);
+        var reserved = inheritance == DbInheritance.Profile.NEW_CLASS
+                ? reservedStructures(mapping, names, token) : Map.<String, String>of();
         var addedTables = mapping.tables().stream()
-                .filter(table -> !names.hasClass(table.object().name().declared().toString())).toList();
+                .filter(table -> !names.hasClass(table.object().name().declared().toString()))
+                .filter(table -> !reserved.containsKey(table.object().name().declared().toString())).toList();
         var addedVirtualClasses = mapping.inheritance().declarations().stream()
                 .filter(declaration -> !declaration.strategy().createsTable()
                         && !names.hasClass(declaration.object().name().declared().toString())).toList();
@@ -172,10 +176,11 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
             properties.add(new ColumnProperty(child.name(), null, composition.ownerColumn(),
                     Ili2dbLayout.PREFIX + "foreignKey", parent.name()));
         }
-        return new SchemaPlan(mapping, names.options(), sources.modelFiles(), DbViews.declarations(mapping.plan(), names), addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
+        return new SchemaPlan(mapping, names.options(), sources.modelFiles(), DbViews.declarations(mapping.plan(), names), reserved, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
                 splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations,
                 enumLookups, Map.copyOf(uniqueKeys), Map.copyOf(columnChecks),
-                schemaOptions.contains(SchemaOption.META_INFO) ? DbMetaInfo.plan(mapping, token) : List.of(),
+                schemaOptions.contains(SchemaOption.META_INFO) ? DbMetaInfo.plan(mapping, sources.labels(), token) : List.of(),
+                names.options().naming().nls() ? DbLabels.entries(sources.labels(), token) : List.of(),
                 sqlNotNull, required, SequenceBounds.DEFAULT);
     }
 
@@ -187,6 +192,26 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
             throw new DbException("Missing planned enumeration lookup for " + column.slot().name().declared());
         }
         property(properties, table, null, column, "foreignKey", target);
+    }
+
+    // ili2db allocates a CLASSNAME for unused imported structure subtypes. Keep these in the
+    // discriminator domain but do not create empty tables, foreign keys or inheritance metadata.
+    private static Map<String, String> reservedStructures(DbMapping mapping, SqlNames names, CancellationToken token) {
+        var plan = mapping.plan();
+        var roots = DbMapping.storageRoots(plan, mapping.crsPair());
+        var candidates = mapping.tables().stream()
+                .filter(table -> table.object().kind() == SymbolKind.STRUCTURE && table.baseTable().isPresent()
+                        && !roots.contains(table.object().model()) && table.columns().isEmpty()
+                        && table.directCollections().isEmpty() && table.secondaryGeometries().isEmpty()
+                        && !names.hasClass(table.object().name().declared().toString()))
+                .map(table -> table.object().symbol()).collect(Collectors.toSet());
+        if (candidates.isEmpty()) return Map.of();
+        // Recompute reachability without implicitly descending into subtypes. Explicit uses still win.
+        for (var object : DbMapping.storageObjects(plan, roots, Set.of(), candidates, token)) {
+            candidates.remove(object.symbol());
+        }
+        return candidates.stream().collect(Collectors.toUnmodifiableMap(
+                ref -> plan.object(ref).orElseThrow().name().declared().toString(), ref -> mapping.table(ref).name()));
     }
 
     private static Map<String, Set<String>> requiredColumns(DbMapping mapping, List<DbMapping.Table> addedTables) {
@@ -532,9 +557,9 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
     }
 
     private SchemaPlan copy(List<ModelFile> files, SequenceBounds bounds) {
-        return new SchemaPlan(mapping, names, files, viewNames, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
+        return new SchemaPlan(mapping, names, files, viewNames, reservedStructures, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
                 geometryColumns, splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations, enumLookups,
-                uniqueKeys, columnChecks, metaInformation, sqlNotNull, requiredColumns, bounds);
+                uniqueKeys, columnChecks, metaInformation, labels, sqlNotNull, requiredColumns, bounds);
     }
 
     List<Integer> geometryEpsgCodes() {
