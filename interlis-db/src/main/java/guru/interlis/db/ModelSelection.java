@@ -38,7 +38,7 @@ record ModelSelection(List<String> names, Origin origin) {
         return new ModelSelection(List.copyOf(names), Origin.HEADER);
     }
 
-    List<Path> sources(Path explicit, List<Path> directories, CancellationToken token) throws IOException {
+    List<Path> sources(Path explicit, List<Path> directories, boolean allowStored, CancellationToken token) throws IOException {
         var paths = new LinkedHashSet<Path>();
         var pending = new LinkedHashSet<>(names);
         if (explicit != null) paths.add(explicit);
@@ -50,6 +50,11 @@ record ModelSelection(List<String> names, Origin origin) {
                 var name = pending.getFirst();
                 if (!name.matches("[a-zA-Z][a-zA-Z0-9_]*")) throw new DbException("Invalid model name");
                 path = locate(name, directories, token);
+                if (path == null) {
+                    // A combined import may bind an existing schema using only %ILI_FROM_DB.
+                    if (allowStored) return List.of();
+                    throw new DbException("Local model not found: " + name);
+                }
                 if (!paths.add(path)) throw new DbException("Model not declared by " + path.getFileName());
             }
             explicit = null;
@@ -83,7 +88,7 @@ record ModelSelection(List<String> names, Origin origin) {
             }
             if (candidate != null) return candidate;
         }
-        throw new DbException("Local model not found: " + name);
+        return null;
     }
 
     static List<String> stored(Database db, Query query) throws SQLException {

@@ -13,16 +13,16 @@ Ein Eintrag belegt mindestens einen Fall im angegebenen Profil. Der [Korpus](../
 |---|---|---|---|---|
 | `--schemaimport` | ja | Test | belegt | [Austausch][proc] |
 | `--import` | ja | Test | belegt | [Austausch][proc] |
-| `--update` | ja | Test | belegt | [Austausch][proc] |
-| `--replace` | ja | Test | [Test][sql] | [Austausch][proc] |
-| `--delete` | ja | Test | [Test][sql] | [Austausch][proc] |
+| `--update` | ja | Test | [Test][mutation] | [Austausch][mutation] |
+| `--replace` | ja | Test | [Test][mutation] | [Austausch][mutation] |
+| `--delete` | ja | Test | [Test][mutation] | [Austausch][mutation] |
 | `--export` | ja | Test | belegt | [Austausch][proc] |
 | `--validate` | ja | Test | belegt | [Austausch][proc] |
 | `--exportMetaConfig` | fehlt | offen | offen | offen |
 | `--export3` | fehlt | offen | offen | offen |
-| `--doSchemaImport` | ja | Test | belegt | [Austausch][proc] |
+| `--doSchemaImport` | ja | Test | [Test][mutation] | [Austausch][mutation] |
 | `--ver4-noSchemaImport` | fehlt | offen | offen | offen |
-| `--deleteData` | fehlt | offen | offen | offen |
+| `--deleteData` | ja | Test | [Test][mutation] | [Austausch][mutation] |
 | `--gui` | fehlt | offen | offen | offen |
 | `--help` | ja | Test | – | [Austausch][proc] |
 | `--version` | ja | Test | – | [Austausch][proc] |
@@ -41,7 +41,7 @@ Ein Eintrag belegt mindestens einen Fall im angegebenen Profil. Der [Korpus](../
 | `--models` | ja | Test | belegt | [Austausch][proc] |
 | `--dataset` | ja | Test | belegt | [Austausch][proc] |
 | `--baskets` | ja | Test | belegt | [Austausch][proc] |
-| `--topics` | ja | Code | offen | offen |
+| `--topics` | ja | Test | [Test][mutation] | [Austausch][mutation] |
 | `--exportModels` | ja | Code | offen | offen |
 | `--exportCrsModels` | fehlt | offen | offen | offen |
 | `--translation` | fehlt | offen | offen | offen |
@@ -140,3 +140,4 @@ Ein Eintrag belegt mindestens einen Fall im angegebenen Profil. Der [Korpus](../
 
 [physical]: ../development/parity-i/README.md
 [transfer]: ../development/parity-j/README.md
+[mutation]: ../development/parity-k/README.md

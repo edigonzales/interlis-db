@@ -35,16 +35,14 @@ final class DatabaseApplication {
         cancellation.throwIfCancellationRequested();
         switch (request.command()) {
             case CreateSchema create -> createSchema(create, null);
-            case ImportWithSchema combined -> createSchema(combined.create(), combined.data());
+            case EnsureSchema ensure -> ensureSchema(ensure.create(), null);
+            case ImportWithSchema combined -> ensureSchema(combined.create(), combined.data());
             case ExtendSchema extension -> transaction(Access.EXTEND, db -> appendModels(db, extension));
             case ExportData export -> exportData(export);
             case ValidateData validate -> transaction(Access.EXPORT, db -> query(db, validate.query(), null));
-            case DeleteDataset delete -> transaction(Access.DELETE, db -> {
-                var mapping = DbSchemaReader.read(db, request.models(), cancellation);
-                requireDataset(mapping, true);
-                DbDatasetWrite.deleteDataset(db, mapping, delete.dataset(), cancellation);
-            });
-            case ImportData data -> write(Access.IMPORT, data.dataset(), data.delivery(), WriteMode.IMPORT);
+            case DeleteDataset delete -> transaction(Access.DELETE, db ->
+                    DbDatasetWrite.deleteDataset(db, request.models(), delete.dataset(), cancellation));
+            case ImportData data -> write(importAccess(data), data.dataset(), data.delivery(), importMode(data));
             case UpdateBaskets data -> write(Access.UPDATE, data.dataset(), data.delivery(), WriteMode.UPDATE);
             case ReplaceDataset data -> write(Access.REPLACE, data.dataset(), data.delivery(), WriteMode.REPLACE);
         }
@@ -55,14 +53,44 @@ final class DatabaseApplication {
         if (file != null && !Files.isRegularFile(file)) throw new DbException("Expected an existing "
                 + fileType() + " file");
         try (var db = request.target().open(access, password)) {
-            var execution = request.execution();
-            db.configure(execution);
-            execution.run(db, execution.before(), cancellation);
-            action.run(db);
-            execution.run(db, execution.after(), cancellation);
-            cancellation.throwIfCancellationRequested();
-            db.commit();
+            complete(db, action);
         }
+    }
+
+    private void complete(Database db, BackendProvider.Work action) throws IOException, SQLException {
+        var execution = request.execution();
+        db.configure(execution);
+        execution.run(db, execution.before(), cancellation);
+        action.run(db);
+        execution.run(db, execution.after(), cancellation);
+        cancellation.throwIfCancellationRequested();
+        db.commit();
+    }
+
+    private static Access importAccess(ImportData data) { return data.deleteData() ? Access.REPLACE : Access.IMPORT; }
+    private static WriteMode importMode(ImportData data) { return data.deleteData() ? WriteMode.RESET : WriteMode.IMPORT; }
+
+    private void ensureSchema(CreateSchema create, ImportData initial) throws IOException, SQLException {
+        var target = request.target();
+        var file = target.options().file();
+        if (initial != null) for (var input : initial.delivery().files()) checkPath(input.path());
+        if (request.profile() != Profile.ILI2DUCKDB && (file == null || Files.isRegularFile(file))) {
+            try (var db = target.open(initial == null ? Access.IMPORT : importAccess(initial), password)) {
+                complete(db, session -> {
+                    if (!session.catalog().hasLayout(session)) {
+                        var plan = planSchema(create, initial);
+                        boolean indexes = create.schema().createGeometryIndexes();
+                        target.profile().validate(Access.CREATE, plan.mapping(), indexes);
+                        target.provider().install(session, plan, indexes, cancellation);
+                    } else if (initial == null) {
+                        DbSchemaReader.read(session, request.models(), cancellation);
+                    }
+                    if (initial != null) importData(session, initial.dataset(), initial.delivery(), importMode(initial));
+                });
+                return;
+            }
+        }
+        createSchema(create, initial);
     }
 
     private String fileType() {
@@ -76,8 +104,9 @@ final class DatabaseApplication {
         }
     }
 
-    private void createSchema(CreateSchema create, ImportData initial) throws IOException, SQLException {
+    private SchemaPlan planSchema(CreateSchema create, ImportData initial) throws IOException {
         var options = create.schema();
+        if (options.file() == null) throw new DbException("Local model not found: " + request.models());
         var roots = create.srsModels().map(DbCrsPair.Models::names).orElse(request.models());
         var sources = SchemaSources.read(roots, options.file(), options.modelFiles(), cancellation);
         var target = request.target();
@@ -86,12 +115,17 @@ final class DatabaseApplication {
                 create.strokeArcs(), create.enumOptions(), options.schemaOptions(), create.sqlNotNull(), cancellation);
         if (initial != null) {
             target.profile().validate(Access.IMPORT, plan.mapping(), false);
-            for (var file : initial.delivery().files()) checkPath(file.path());
+            requireDataset(plan.mapping(), initial.dataset() != null);
         }
-        target.create(plan, options.createGeometryIndexes(), password, cancellation, db -> {
+        return plan;
+    }
+
+    private void createSchema(CreateSchema create, ImportData initial) throws IOException, SQLException {
+        var plan = planSchema(create, initial);
+        request.target().create(plan, create.schema().createGeometryIndexes(), password, cancellation, db -> {
             var execution = request.execution();
             db.configure(execution);
-            if (initial != null) importData(db, initial.dataset(), initial.delivery(), WriteMode.IMPORT);
+            if (initial != null) importData(db, initial.dataset(), initial.delivery(), importMode(initial));
             execution.run(db, execution.after(), cancellation);
         });
     }
@@ -126,6 +160,9 @@ final class DatabaseApplication {
     }
 
     private void importData(Database db, String dataset, Delivery delivery, WriteMode mode) throws IOException, SQLException {
+        if (mode == WriteMode.RESET) {
+            db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
+        }
         var mapping = DbSchemaReader.read(db, request.models(), cancellation);
         requireDataset(mapping, dataset != null);
         if (request.profile() != Profile.NATIVE && delivery.importTid() && !mapping.storesTransferTids()) {

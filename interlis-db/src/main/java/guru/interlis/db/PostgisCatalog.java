@@ -13,6 +13,17 @@ import java.util.Map;
 import java.util.Set;
 
 final class PostgisCatalog implements CatalogReader {
+    @Override public boolean hasLayout(Database db) throws SQLException {
+        try (var query = db.connection().prepareStatement("""
+                SELECT 1 FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_class c ON c.relnamespace=n.oid
+                WHERE n.nspname=? AND c.relname=?
+                """)) {
+            query.setString(1, db.schema());
+            query.setString(2, Ili2dbLayout.foldedName(Ili2dbLayout.SETTINGS));
+            try (var rows = query.executeQuery()) { return rows.next(); }
+        }
+    }
+
     static String elementType(DbArray binding) {
         return switch (binding.kind()) {
             case TEXT -> binding.textLength() == 0 ? "text" : "varchar";

@@ -69,6 +69,10 @@ final class PostgisBackend implements BackendProvider {
         }
     }
 
+    @Override public void install(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException {
+        PostgisSchema.create(db, plan, indexes, token, true);
+    }
+
     @Override public void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException {
         PostgisSchema.extend(db, plan, indexes, token);
     }

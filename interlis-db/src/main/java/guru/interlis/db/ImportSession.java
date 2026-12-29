@@ -31,7 +31,7 @@ import static guru.interlis.db.ReferenceLookup.findReference;
 
 /** One delivery across all files. Owns the statement cache and checks the final dataset before commit by the host. */
 final class ImportSession implements AutoCloseable {
-    enum WriteMode { IMPORT, REPLACE, UPDATE }
+    enum WriteMode { IMPORT, RESET, REPLACE, UPDATE }
 
     record InputSelection(Set<String> bids, Set<String> topics) {
         boolean filtered() {
@@ -98,7 +98,7 @@ final class ImportSession implements AutoCloseable {
         }
         if (options.mode() != WriteMode.IMPORT) DbDatasetWrite.lock(db, mapping);
         existing = mapping.hasBasketColumn() && dataset != null ? DbDatasetWrite.findDataset(db, dataset) : Optional.empty();
-        if (options.mode() == WriteMode.IMPORT && existing.isPresent()) {
+        if ((options.mode() == WriteMode.IMPORT || options.mode() == WriteMode.RESET) && existing.isPresent()) {
             throw new DbException("Dataset already exists: " + dataset);
         }
         referenceTargets = referenceTargets(false);
@@ -186,6 +186,7 @@ final class ImportSession implements AutoCloseable {
     }
 
     private void begin() throws SQLException {
+        if (options.mode() == WriteMode.RESET) DbDatasetWrite.clearData(db, mapping, token);
         if (existing.isPresent()) {
             datasetId = existing.orElseThrow();
             if (options.mode() == WriteMode.REPLACE) DbDatasetWrite.clearDataset(db, mapping, datasetId, "replace", token);
@@ -324,7 +325,8 @@ final class ImportSession implements AutoCloseable {
     void finish() throws SQLException {
         if (activeInput != null || !initialized) throw new DbException("Incomplete delivery");
         if (!sawBasket) {
-            if (options.mode() == WriteMode.REPLACE || updating && !options.selection().filtered()) {
+            if (options.mode() == WriteMode.REPLACE || options.mode() == WriteMode.RESET
+                    || updating && !options.selection().filtered()) {
                 throw new DbException("A transfer must contain at least one basket");
             }
             return;

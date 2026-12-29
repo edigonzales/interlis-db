@@ -24,7 +24,7 @@ Invocation(profile, operation, orderedArguments, sources)
          ImportWithSchema
 ```
 
-`CreateSchema` besitzt Modellquellen und Schemaoptionen. `UpdateBaskets` besitzt einen Datensatz, eine geordnete Liste von Lieferdateien und einen Eingabefilter. `ExportData` besitzt genau eine Auswahl und das Dateiziel. `ValidateData` teilt die Abfrage mit dem Export und hat kein Dateiziel. `ImportWithSchema` ist ein zusammengesetzter, vom Host abgeschlossener Auftrag. Bei `--import --doSchemaImport` laufen DDL und DML in derselben Transaktion. Einen bei der Referenz beobachteten leeren GeoPackage-Container veröffentlicht der neue Starter bei Fehlern bewusst nicht.
+`CreateSchema` besitzt Modellquellen und Schemaoptionen. `UpdateBaskets` besitzt einen Datensatz, eine geordnete Liste von Lieferdateien und einen Eingabefilter. `ExportData` besitzt genau eine Auswahl und das Dateiziel. `ValidateData` teilt die Abfrage mit dem Export und hat kein Dateiziel. `ImportWithSchema` ist ein zusammengesetzter, vom Host abgeschlossener Auftrag. Bei `--import --doSchemaImport` laufen DDL und DML in derselben Transaktion. Auf einem vorhandenen ili2db-Schema liest der Auftrag das gespeicherte Mapping. Bei PostgreSQL erkennt der Katalog das Layout an der Settings-Tabelle. Der Provider kann das Schema auch in einem vorhandenen Namensraum installieren. Kollisionen mit fremden Tabellen führen zum Rollback. `EnsureSchema` bildet `--schemaimport --deleteData` ohne Löschung ab. Einen bei der Referenz beobachteten leeren GeoPackage-Container veröffentlicht der neue Starter bei Fehlern bewusst nicht.
 
 ### Optionen und Herkunft
 
@@ -76,6 +76,7 @@ Die ID-Prüfung hat drei verschiedene Aufgaben. Der Codec prüft den jeweiligen 
 | Operation | Abschlussbedingung |
 |---|---|
 | `import` | Ein Auftrag für alle Dateien in Argumentreihenfolge. Gesamtmenge der ausgewählten BIDs und TIDs prüfen. Externe Ziele können in späteren Dateien oder im Bestand liegen. |
+| `--import --deleteData` | `ImportSession` prüft im Modus `RESET` zuerst den Datensatznamen. `DbDatasetWrite` prüft die Modellabdeckung unter Sperre und leert einmalig die Fachtabellen sowie die Basket- und Datensatzregister. Historie und Schlüsselvergabe laufen weiter. Bei fehlendem Basket folgt ein Rollback. |
 | `replace` | Bisherigen Inhalt einmal innerhalb der Transaktion entfernen. Bestehende Datensatz-ID erhalten, neue Zeilen neu schlüsseln. Eingehende Verweise auf zu entfernende Ziele prüfen. Über vollständige Leere erst nach allen Dateien entscheiden. |
 | `update` | Letzter ausgewählter Stand pro BID gewinnt. Ursprüngliche IDs über Zwischenstände hinweg behalten. Ausgelassene Baskets bleiben. Verworfene Zwischenobjekte sind keine gültigen Ziele. |
 | `delete` | Modellauswahl und eingehende Verweise auch aus fremden Datensätzen, Sammlungen und Strukturen prüfen. Kein implizites Löschen weiterer Daten. |
@@ -109,6 +110,6 @@ Die [Optionsmatrix](../usage/ili2db-5.5.2.md) bewertet Funktionen. Abgenommen wi
 |---|---|
 | Die Referenz lässt Rollenpositionen weg. | Verlustfreie native Ausgabe bewahren. Über das kompatible Profil nach Gegenprobe mit beiden Folgewerkzeugen entscheiden. |
 | ili2db 5.5.2 entfernt bei einer und mehreren leeren Ersatzdateien den bisherigen Inhalt. | Die native Schutzregel im kompatiblen Starter nur mit ausdrücklich freigegebener Abweichung übernehmen. |
-| `--dbpwd` und `--deleteData` haben heute keinen identischen nativen Aufruf. | Passwortübergabe ohne Protokollierung und Löschumfang getrennt abnehmen. `--deleteData` niemals auf `delete --dataset` umdeuten. |
+| `--dbpwd` und `--deleteData` haben heute keinen identischen nativen Aufruf. | Die [Abnahme des Löschumfangs](../development/parity-k/README.md) gilt für die kompatiblen Starter. `--deleteData` niemals auf `delete --dataset` umdeuten. |
 
 Die [heutige Testhilfe](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ReferenceTool.java) ergänzt unter anderem `--modeldir` und verbindet stdout und stderr. Für die neue Prozessprüfung die Referenz und den Kandidaten in isolierten, gleich aufgebauten Arbeitsverzeichnissen mit unveränderten Argumenten starten. Nur die Distribution wechseln. Für PostgreSQL dasselbe logische Ziel zwischen den Läufen frisch herstellen. Kanäle getrennt erfassen, Secrets maskieren, DB-Inhalt und Folgeaufrufe vergleichen. Der gewöhnliche Mischtest mit passenden Profiloptionen bleibt zusätzlich bestehen.

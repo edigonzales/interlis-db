@@ -67,7 +67,7 @@ class DatabaseCommandTest {
                         conflicts, "Choose one of --dataset, --baskets or --topics"),
                 new Invalid("export out", "--export out", "An XTF path and --model are required", "no models given"),
                 new Invalid("update --model M in", "--update --models M in", "update and replace require --dataset",
-                        "Supported update requires --dataset, --importTid and --importBid"),
+                        "Update requires --dataset"),
                 new Invalid("schemaimport", "--schemaimport", "An .ili path and --model are required", "no models given"),
                 new Invalid("import --model M --create-tid-col in", "--import --models M --createTidCol in",
                         "--create-tid-col is only valid with schemaimport", "--createTidCol is unsupported with --import"),
@@ -153,6 +153,7 @@ class DatabaseCommandTest {
     @Test void ambiguousSourcesAndUnsafeOperationsFailDuringResolution() throws Exception {
         var target = work.resolve("missing.gpkg");
         var config = Files.writeString(work.resolve("meta.ini"), "[ch.ehi.ili2db]\npreScript=untrusted.sql");
+        var reset = Files.writeString(work.resolve("reset.ini"), "[ch.ehi.ili2db]\ndeleteData=true");
         var script = Files.writeString(work.resolve("unsafe.sql"), "UPDATE item SET amount=1; COMMIT;");
         for (var arg : List.of("one", "two")) {
             Files.writeString(work.resolve(arg + ".ili"),
@@ -161,6 +162,8 @@ class DatabaseCommandTest {
         for (String[] args : List.of(new String[]{"--delete"}, new String[]{"--delete", "--dataset", "d", "--topics", "Places.Data"},
                 new String[]{"--replace", "a.xtf"}, new String[]{"--import", "--preScript", script.toString(), "a.xtf"},
                 new String[]{"--import", "--metaConfig", config.toString(), "a.xtf"},
+                new String[]{"--import", "--metaConfig", reset.toString(), "a.xtf"},
+                new String[]{"--update", "--dataset", "d", "--deleteData", "a.xtf"},
                 new String[]{"--export", "--exportFetchSize", "-1", "out.xtf"},
                 new String[]{"--import", "--importBatchSize", "0", "a.xtf"},
                 new String[]{"--schemaimport", "--modeldir", work.toString()})) {

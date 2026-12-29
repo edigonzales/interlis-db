@@ -106,6 +106,9 @@ final class BasketSession {
                 mapping.crsPair().map(pair -> pair.epsgCodes(topic.symbol())).orElse(Map.of()));
         String domains = DbDomains.format(mapping.plan(), start.domainBindings(), start.id().value());
         if (delivery.updating) {
+            if (!delivery.options.importBid() && !hasStableBasketOid(topic)) {
+                throw new DbException("Update requires --importBid or a stable basket OID at " + topic.name().declared());
+            }
             if (!mapping.storesTransferTids()) requireStableUpdateOids(topic, start.id().value());
             var stored = DbDatasetWrite.findBasket(db, mapping, datasetId, topic, start.id().value(), domainsForBasket);
             if (stored.isPresent()) {
@@ -263,7 +266,7 @@ final class BasketSession {
             if (table.uuidIdentity()) {
                 db.values().bindUuid(statement, index++, uuid(tid.orElseThrow(), context));
             } else {
-                statement.setString(index++, delivery.options.importTid() || table.oidDomain().isPresent()
+                statement.setString(index++, update || delivery.options.importTid() || table.oidDomain().isPresent()
                         || table.storesTransferTid() && !mapping.storesTransferTids()
                         || DbMapping.concreteOidDomain(mapping.plan(), mapping.plan().object(object.type()).orElseThrow()).isPresent()
                         ? tid.orElseThrow() : null);

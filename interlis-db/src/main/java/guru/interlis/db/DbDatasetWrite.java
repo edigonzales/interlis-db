@@ -88,12 +88,14 @@ final class DbDatasetWrite {
                                                        CancellationToken token) throws SQLException {
         var objects = new HashMap<ObjectKey, ExistingObject>();
         for (var table : mapping.tables()) {
-            if (!table.hasTidColumn() || table.object().kind() == SymbolKind.STRUCTURE
+            boolean mixed = mapping.hasClassRows(table);
+            if (!table.hasTidColumn() || table.object().kind() == SymbolKind.STRUCTURE && !mixed
                     || table.object().topic().filter(declared -> mapping.includesTopic(topic.symbol(), declared)).isEmpty()) continue;
             token.throwIfCancellationRequested();
             String discriminator = table.hasDiscriminator() ? ", " + T_TYPE : "";
             String sql = "SELECT " + db.rowId() + ", " + T_ILI_TID + discriminator + " FROM " + db.table(table.name())
-                    + " WHERE " + T_BASKET + " = ?";
+                    + " WHERE " + T_BASKET + " = ?"
+                    + (mixed ? " AND " + T_TYPE + " IN " + JdbcIdentity.classDiscriminators(mapping, table) : "");
             try (var statement = db.connection().prepareStatement(sql)) {
                 statement.setLong(1, basket);
                 try (var rows = statement.executeQuery()) {
@@ -122,32 +124,36 @@ final class DbDatasetWrite {
     /** An update may select just one model of a dataset that will be exported as a whole. */
     static DbMapping datasetMapping(Database db, DbMapping selected, long dataset, CancellationToken token)
             throws SQLException {
-        var models = new TreeSet<String>();
+        var models = datasetModels(db, dataset);
         for (var ref : selected.models()) models.add(selected.plan().model(ref).orElseThrow().name().declared().last());
-        int selectedCount = models.size();
+        if (models.size() == selected.models().size()) return selected;
+        var complete = DbSchemaReader.read(db, List.copyOf(models), token);
+        lock(db, complete);
+        return complete;
+    }
+
+    private static Set<String> datasetModels(Database db, long dataset) throws SQLException {
+        var models = new TreeSet<String>();
         String sql = "SELECT DISTINCT topic FROM " + db.technicalTable(BASKET) + " WHERE dataset = ?";
         try (var statement = db.connection().prepareStatement(sql)) {
             statement.setLong(1, dataset);
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
                     String topic = rows.getString(1);
-                    int separator = topic.indexOf('.');
+                    int separator = topic == null ? -1 : topic.indexOf('.');
                     if (separator <= 0) throw new DbException("Invalid stored topic " + topic);
                     models.add(topic.substring(0, separator));
                 }
             }
         }
-        if (models.size() == selectedCount) return selected;
-        var complete = DbSchemaReader.read(db, List.copyOf(models), token);
-        lock(db, complete);
-        return complete;
+        return models;
     }
 
     /** Check only identities that will survive together in the exported dataset. */
     static void checkBasketObjectIds(Database db, DbMapping mapping, long dataset, CancellationToken token)
             throws SQLException {
         for (var table : mapping.tables()) {
-            if (!table.carriesObjectId() || !table.hasTidColumn()) continue;
+            if (!table.hasTidColumn() || !table.carriesObjectId() && !mapping.hasClassRows(table)) continue;
             token.throwIfCancellationRequested();
             String sql = """
                     SELECT b.t_ili_tid FROM %1$s obj
@@ -193,11 +199,18 @@ final class DbDatasetWrite {
             if (table.object().kind() != SymbolKind.STRUCTURE && !anonymousLink) continue;
             token.throwIfCancellationRequested();
             checkGeometryFragments(db, mapping, table, "= ?", basket, token);
+            var root = mapping.rootTable(table.object().symbol());
+            String filter = " WHERE " + T_BASKET + " = ?";
+            if (mapping.hasClassRows(root)) {
+                // The class fragments participate in the ordinary update and removal checks.
+                filter += " AND " + db.rowId() + " NOT IN (SELECT " + db.rowId() + " FROM " + db.table(root.name())
+                        + " WHERE " + T_TYPE + " IN " + JdbcIdentity.classDiscriminators(mapping, root) + ")";
+            }
             for (var geometry : table.secondaryGeometries()) {
                 token.throwIfCancellationRequested();
-                delete(db, "DELETE FROM " + db.table(geometry.table()) + " WHERE " + T_BASKET + " = ?", basket);
+                delete(db, "DELETE FROM " + db.table(geometry.table()) + filter, basket);
             }
-            delete(db, "DELETE FROM " + db.table(table.name()) + " WHERE " + T_BASKET + " = ?", basket);
+            delete(db, "DELETE FROM " + db.table(table.name()) + filter, basket);
         }
     }
 
@@ -351,12 +364,56 @@ final class DbDatasetWrite {
         }
     }
 
-    static void deleteDataset(Database db, DbMapping mapping, String dataset, CancellationToken token)
+    /** ili2db --deleteData clears the complete model payload and all dataset and basket rows.
+     * Import history, metadata, unrelated SQL tables and the key allocator survive. */
+    static void clearData(Database db, DbMapping mapping, CancellationToken token) throws SQLException {
+        var models = mapping.models().stream()
+                .map(ref -> mapping.plan().model(ref).orElseThrow().name().declared().last()).collect(Collectors.toSet());
+        // Dropping the shared basket registry with only a partial model binding would orphan other data.
+        try (var statement = db.connection().createStatement()) {
+            for (var query : List.of("SELECT iliname FROM " + db.technicalTable(Ili2dbLayout.CLASSNAME),
+                    "SELECT DISTINCT topic FROM " + db.technicalTable(BASKET))) {
+                try (var rows = statement.executeQuery(query)) {
+                    while (rows.next()) {
+                        token.throwIfCancellationRequested();
+                        String path = rows.getString(1);
+                        if (path == null || !models.contains(StoredLayout.MetadataScope.modelName(path))) {
+                            throw new DbException("--deleteData requires the complete schema model selection: " + path);
+                        }
+                    }
+                }
+            }
+            if (!incomingReferences(db, mapping).isEmpty()) {
+                throw new DbException("--deleteData cannot leave references from unselected tables");
+            }
+            var tables = new ArrayList<>(mapping.storageTables().reversed().stream().map(db::table).toList());
+            tables.add(db.technicalTable(BASKET));
+            tables.add(db.technicalTable(DATASET));
+            for (var table : tables) {
+                token.throwIfCancellationRequested();
+                statement.executeUpdate("DELETE FROM " + table);
+            }
+        }
+    }
+
+    static void deleteDataset(Database db, List<String> models, String dataset, CancellationToken token)
             throws SQLException {
         token.throwIfCancellationRequested();
-        lock(db, mapping);
+        // The compatible starter may omit --models. Resolve names and the physical key under the
+        // same locks as deletion. A dataset without baskets has no model to bind.
+        db.lock(() -> List.of(db.technicalTable(BASKET), db.technicalTable(DATASET)));
+        var settings = StoredLayout.readSettings(db, models);
+        if (!settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.BASKET_COLUMN)) {
+            throw new DbException("Dataset operations require a schema created with --create-basket-col");
+        }
+        db.setRowIdColumn(settings.rowIdColumn());
         long id = findDataset(db, dataset).orElseThrow(() -> new DbException("Dataset does not exist: " + dataset));
-        clearDataset(db, mapping, id, "delete", token);
+        if (models.isEmpty()) models = List.copyOf(datasetModels(db, id));
+        if (!models.isEmpty()) {
+            var mapping = DbSchemaReader.read(db, models, token);
+            lock(db, mapping);
+            clearDataset(db, mapping, id, "delete", token);
+        }
         token.throwIfCancellationRequested();
         delete(db, "DELETE FROM " + db.technicalTable(DATASET) + " WHERE " + db.rowId() + " = ?", id);
     }

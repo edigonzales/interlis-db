@@ -1,6 +1,7 @@
 package guru.interlis.db;
 
 import guru.interlis.db.DbMapping.Table;
+import guru.interlis.model.SymbolKind;
 import guru.interlis.model.SymbolRef;
 
 import java.util.stream.Collectors;
@@ -25,6 +26,13 @@ final class JdbcIdentity {
         var object = mapping.plan().object(type).orElseThrow();
         return mapping.storedTopicNames(object.topic().orElseThrow()).stream()
                 .map(name -> "'" + name.replace("'", "''") + "'").collect(Collectors.joining(", ", "(", ")"));
+    }
+
+    /** Class rows in a shared structure root have their own identity instead of a structure owner. */
+    static String classDiscriminators(DbMapping mapping, Table root) {
+        return mapping.objectStorage().stream().filter(type -> type.root().equals(root)
+                        && type.object().kind() == SymbolKind.CLASS)
+                .map(type -> SchemaSql.literal(type.discriminator())).collect(Collectors.joining(", ", "(", ")"));
     }
 
     static String tidExpression(Table table, String alias) {

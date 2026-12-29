@@ -414,6 +414,10 @@ benennen. Ohne `--dataset` verwendet er wie ili2db den bereinigten Dateinamen
 mit Endung und die vergebene SQL-ID, etwa `incomingdelivery.xtf-17`.
 Baskets und optionale `T_datasetname`-Spalten erhalten diese Zuordnung.
 `update`, `replace` und `delete` verwenden den expliziten `--dataset`-Namen.
+Bei gemeinsamen Tabellen für Klassen und Strukturen unterscheidet `update`
+die Objektzeilen über `T_Type`. Die Objekt-IDs bleiben beim erneuten
+Aufbau der Strukturzeilen erhalten. Die [kompatiblen Starter](compatibility.md#bestehende-daten-in-geopackage-und-postgis-ändern)
+bieten zusätzlich das schemaweite Leeren beim Import an.
 
 Beim Export wählt `--model` ohne weiteren Filter die Baskets der angegebenen
 Modelle anhand des gespeicherten qualifizierten Topic-Namens aus. Die Auswahl

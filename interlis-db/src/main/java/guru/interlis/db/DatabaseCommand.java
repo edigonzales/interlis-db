@@ -39,6 +39,8 @@ sealed interface DatabaseCommand {
         public CreateSchema { transformations = Set.copyOf(transformations); }
     }
 
+    record EnsureSchema(CreateSchema create) implements DatabaseCommand { }
+
     record ExtendSchema(Schema schema, boolean explicitEpsg, boolean explicitLayout) implements DatabaseCommand { }
 
     record Delivery(List<InputFile> files, ImportSession.InputSelection selection, boolean rawScalarText,
@@ -49,7 +51,9 @@ sealed interface DatabaseCommand {
         }
     }
 
-    record ImportData(String dataset, Delivery delivery) implements DatabaseCommand { }
+    record ImportData(String dataset, Delivery delivery, boolean deleteData) implements DatabaseCommand {
+        ImportData(String dataset, Delivery delivery) { this(dataset, delivery, false); }
+    }
     record ImportWithSchema(CreateSchema create, ImportData data) implements DatabaseCommand { }
     record UpdateBaskets(String dataset, Delivery delivery) implements DatabaseCommand { }
     record ReplaceDataset(String dataset, Delivery delivery) implements DatabaseCommand { }

@@ -21,6 +21,9 @@ interface BackendProvider {
 
     void create(ConnectionOptions options, SchemaPlan plan, boolean indexes, String password, CancellationToken token, Work initial)
             throws IOException, SQLException;
+    default void install(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException {
+        throw new DbException("This backend requires a new database for schema creation");
+    }
     void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException;
     PreparedStatement allocator(Database db) throws SQLException;
 

@@ -624,10 +624,8 @@ final class DbEventSource {
                 ownerCount.add("CASE WHEN child." + quote(composition.ownerColumn()) + " IS NULL THEN 0 ELSE 1 END");
             }
             if (mapping.hasClassRows(table)) {
-                String classes = mapping.objectStorage().stream().filter(type -> type.root().equals(table)
-                                && type.object().kind() == SymbolKind.CLASS)
-                        .map(type -> SchemaSql.literal(type.discriminator())).collect(Collectors.joining(", "));
-                ownerCount.add("CASE WHEN child." + T_TYPE + " IN (" + classes + ") THEN 1 ELSE 0 END");
+                ownerCount.add("CASE WHEN child." + T_TYPE + " IN " + JdbcIdentity.classDiscriminators(mapping, table)
+                        + " THEN 1 ELSE 0 END");
             }
             String wrongTopic = mapping.hasBasketColumn() && table.object().topic().isPresent()
                     ? " OR basket.topic NOT IN " + topicNames(mapping, table) : "";

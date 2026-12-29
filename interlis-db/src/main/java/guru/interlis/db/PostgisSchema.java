@@ -18,11 +18,18 @@ final class PostgisSchema {
     }
 
     static void create(Database db, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token) throws SQLException {
+        create(db, plan, createGeometryIndexes, token, false);
+    }
+
+    static void create(Database db, SchemaPlan plan, boolean createGeometryIndexes, CancellationToken token,
+                       boolean reuseNamespace) throws SQLException {
         String schema = db.schema();
         checkPostgresSchemaName(db.connection(), schema);
         var dialect = postgresDialect(db, plan, token);
         try (var statement = db.connection().createStatement()) {
-            statement.execute("CREATE SCHEMA " + quote(schema));
+            // Only the namespace may already exist. Every CREATE TABLE remains exclusive, so a
+            // concurrent installation or a partially present layout aborts before any data is removed.
+            statement.execute("CREATE SCHEMA " + (reuseNamespace ? "IF NOT EXISTS " : "") + quote(schema));
         } catch (SQLException failure) {
             if ("42P06".equals(failure.getSQLState()) || "23505".equals(failure.getSQLState())) {
                 throw new DbException("PostgreSQL schema already exists: " + schema, failure);
