@@ -51,6 +51,62 @@ final class DistributionInteropTest {
     @Test void geoPackageSchema() throws Exception { schema(false); }
     @Test void postgisSchema() throws Exception { schema(true); }
 
+    @Test void geoPackageBlockedSchemas() throws Exception { blockedSchemas(false); }
+    @Test void postgisBlockedSchemas() throws Exception { blockedSchemas(true); }
+
+    private void blockedSchemas(boolean pg) throws Exception {
+        name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
+        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "blocked");
+        var tools = List.of("reference", "replacement");
+        for (var dist : tools) unpack(dist);
+        for (var file : List.of("AssocNtoN_OR.ili", "AssocNtoN_OR.xtf", "MultiPoint2.ili")) {
+            try (var input = getClass().getResourceAsStream("/ili2db-5.5.2/" + file)) {
+                Files.copy(java.util.Objects.requireNonNull(input), work.resolve(file));
+            }
+        }
+        try (var input = getClass().getResourceAsStream("/ili2db-5.5.2/View/View23.ili")) {
+            Files.copy(java.util.Objects.requireNonNull(input), work.resolve("View23.ili"));
+        }
+        for (var creator : tools) {
+            var peer = creator.equals("reference") ? "replacement" : "reference";
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "View23",
+                    "--defaultSrsCode", "2056", "--createTidCol", "View23.ili");
+            assertRequired("viewb", "attrb11");
+            try (var sql = db.connect()) {
+                assertEquals("0", scalar(sql, "SELECT count(t_ili_tid) FROM " + db.table("viewb")));
+            }
+            run(peer, 0, "--export", "--models", "View23", creator + "-view.xtf");
+            reset();
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "MultiPoint2", "MultiPoint2.ili");
+            assertRequired("classa1", "geom");
+            reset();
+            run(creator, 0, "--schemaimport", "--modeldir", ".", "--models", "AssocNtoN_OR", "AssocNtoN_OR.ili");
+            assertRequired("a2b", "a");
+            run(peer, 0, "--import", "--models", "AssocNtoN_OR", "AssocNtoN_OR.xtf");
+            try (var sql = db.connect()) {
+                assertEquals("2", scalar(sql, "SELECT count(*) FROM " + db.table("a2b")));
+                for (var target : List.of("classb1", "classb2")) {
+                    assertEquals("1", scalar(sql, "SELECT count(*) FROM " + db.table("a2b")
+                            + " l JOIN " + db.table("classa") + " a ON l.a=a.t_id JOIN "
+                            + db.table(target) + " b ON l.b_" + target + "=b.t_id"));
+                }
+            }
+            run(creator, 0, "--export", "--models", "AssocNtoN_OR", creator + ".xtf");
+            reset();
+        }
+    }
+
+    private void assertRequired(String table, String column) throws Exception {
+        try (var sql = db.connect(); var statement = sql.createStatement()) {
+            var error = assertThrows(java.sql.SQLException.class, () ->
+                    statement.executeUpdate("INSERT INTO " + db.table(table) + " (t_id) VALUES (100)"));
+            if (db.postgis) assertEquals("23502", error.getSQLState());
+            else assertTrue(error.getMessage().contains("SQLITE_CONSTRAINT_NOTNULL"), error::getMessage);
+            assertTrue(error.getMessage().contains(db.postgis ? "\"" + column + "\"" : "." + column), error::getMessage);
+            assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table(table)));
+        }
+    }
+
     private void schema(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
         db = new TestDatabase(work, pg ? POSTGIS.container() : null, "catalog");

@@ -13,6 +13,7 @@ from pathlib import Path
 audit = Path(__file__).resolve().parents[1] / "docs/development/audit-2026-12-28"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("sources", type=Path, help="ili2db checkout at 4607cc3 with test/data")
+parser.add_argument("--cross-export", action="store_true", help="export each schema with both installations")
 parser.add_argument("--schema-matrix", action="store_true", help="measure both installed ZIP pairs via Gradle and Testcontainers")
 parser.add_argument("reference", nargs="?", type=Path, help="unpacked reference jar")
 parser.add_argument("candidate", nargs="?", type=Path, help="unpacked replacement jar")
@@ -21,6 +22,8 @@ parser.add_argument("--workers", type=int, default=3)
 args = parser.parse_args()
 work = args.work.resolve()
 root = args.sources.resolve()
+if args.cross_export and not args.schema_matrix:
+    parser.error("--cross-export requires --schema-matrix")
 if args.workers < 1 or (args.schema_matrix and (args.reference or args.candidate)) or (
         not args.schema_matrix and not (args.reference and args.candidate)):
     parser.error("use SOURCES REFERENCE CANDIDATE WORK or --schema-matrix SOURCES WORK with positive workers")
@@ -231,6 +234,31 @@ def replay(name, function, columns):
             yield row
 
 
+def verify_cross_exports():
+    def key(row):
+        return row["Backend"], row["Profil"], row["ILI"]
+
+    with (audit.parent / "parity-g/schema.csv").open(encoding="utf-8") as stream:
+        expected = {key(row): row["Ref"] for row in csv.DictReader(stream)}
+    with (work / "comparison.csv").open(encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != len(expected) or {key(row) for row in rows} != expected.keys():
+        raise SystemExit("Incomplete or duplicate schema matrix")
+    for row in rows:
+        case = key(row)
+        if row["Ref"] != expected[case] or row["Ref2"] != row["Ref"]:
+            raise SystemExit(f"Reference schema result changed: {case}")
+        if row["Ref"] == "OK":
+            checks = ["DB", "DBAusRef", "DBAusDB"]
+            if row["RefAusRef"] == "OK":
+                checks.append("RefAusDB")
+            else:
+                print(f"Reference cannot export its own schema: {case}")
+            for check in checks:
+                if row[check] != "OK":
+                    raise SystemExit(f"{check} failed: {case}")
+
+
 if args.schema_matrix:
     project = audit.parents[2]
     with (work / "jobs.tsv").open("w", encoding="utf-8") as jobs:
@@ -241,7 +269,10 @@ if args.schema_matrix:
     subprocess.run([str(project / "gradlew"), "--include-build", "../interlis-transfer",
                     "--include-build", "../interlis-validator", ":interlis-db:dbInteropTest",
                     "--tests", "*SchemaReplayTest", "--rerun"], cwd=project, check=True,
-                   env=dict(os.environ, ILI2DB_SCHEMA_REPLAY=str(work), ILI2DB_WORKERS=str(args.workers)))
+                   env=dict(os.environ, ILI2DB_SCHEMA_REPLAY=str(work), ILI2DB_WORKERS=str(args.workers),
+                            ILI2DB_CROSS_EXPORT=str(args.cross_export)))
+    if args.cross_export:
+        verify_cross_exports()
     raise SystemExit
 
 ref, new = args.reference.resolve(strict=True), args.candidate.resolve(strict=True)

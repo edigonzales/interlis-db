@@ -127,7 +127,7 @@ final class DbModelSources {
             case CompilationOutcome.Failed failed -> throw new DbException(
                     "Compiler failed for " + target + " (" + failed.failureId() + ")");
         };
-        return switch (TransferPlanner.plan(schema, TransferPlanner.Names.DECLARED)) {
+        return switch (TransferPlanner.planWithProjections(schema, TransferPlanner.Names.DECLARED)) {
             case TransferPlanningResult.Ready ready -> new Compiled(ready.plan(), List.copyOf(syntax.values()));
             case TransferPlanningResult.Unsupported rejected -> throw DbMapping.unsupported(rejected.issues().getFirst().toString());
         };

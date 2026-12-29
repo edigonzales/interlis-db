@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Optional corpus measurement driven by tools/replay_ili2db.py. Differences are evidence, not assertions. */
 @EnabledIfEnvironmentVariable(named = "ILI2DB_SCHEMA_REPLAY", matches = ".+")
 final class SchemaReplayTest {
+    private final boolean crossExport = Boolean.parseBoolean(System.getenv("ILI2DB_CROSS_EXPORT"));
     private final Path work = Path.of(System.getenv("ILI2DB_SCHEMA_REPLAY"));
     private final PostgisTestServer server = new PostgisTestServer();
 
@@ -25,7 +26,8 @@ final class SchemaReplayTest {
         var inputs = Files.readAllLines(work.resolve("jobs.tsv"));
         try (server; var pool = Executors.newFixedThreadPool(Integer.parseInt(System.getenv("ILI2DB_WORKERS")));
              var output = Files.newBufferedWriter(work.resolve("comparison.csv"))) {
-            output.write("Backend,Profil,ILI,Ref,Ref2,DB,Referenzvariation,Unterschiede\n");
+            output.write("Backend,Profil,ILI,Ref,Ref2,DB,Referenzvariation,Unterschiede"
+                    + (crossExport ? ",RefAusRef,DBAusRef,RefAusDB,DBAusDB" : "") + "\n");
             var jobs = new ArrayList<Callable<String>>();
             for (var backend : List.of("ili2pg", "ili2gpkg")) {
                 var name = backend + "-" + System.getProperty("ili2db.reference.version");
@@ -51,6 +53,7 @@ final class SchemaReplayTest {
         var pg = backend.equals("ili2pg") ? server.container() : null;
         var db = new TestDatabase(directory, pg, "case" + index);
         var results = new ArrayList<DbSchemaCatalog>();
+        var exports = new ArrayList<String>();
         var row = new ArrayList<>(List.of(backend, job[0], job[1]));
         for (var dist : List.of("reference", "reference", "replacement")) {
             var log = directory.resolve(results.size() + ".log");
@@ -64,6 +67,23 @@ final class SchemaReplayTest {
             command.add(job[3]);
             int exit = launch(directory, log, command);
             row.add(exit == 0 ? "OK" : "Fehler");
+            if (crossExport && results.size() != 1) {
+                for (var reader : List.of("reference", "replacement")) {
+                    String output = results.size() + "-" + reader;
+                    if (exit != 0) {
+                        exports.add("");
+                        continue;
+                    }
+                    var export = new ArrayList<>(command.subList(0, command.indexOf("-jar") + 1));
+                    export.add(work.resolve(backend).resolve(reader).resolve(name + ".jar").toString());
+                    export.add("--export");
+                    export.addAll(db.referenceOptions());
+                    export.addAll(List.of("--models", job[2], "--modeldir", "%ILI_FROM_DB", output + ".xtf"));
+                    int status = launch(directory, directory.resolve(output + ".log"), export);
+                    if (status == 0) assertTrue(Files.size(directory.resolve(output + ".xtf")) > 0);
+                    exports.add(status == 0 ? "OK" : "Fehler");
+                }
+            }
             if (db.postgis || exit == 0) {
                 try (var sql = db.connect()) {
                     results.add(exit == 0 ? DbSchemaCatalog.physical(sql, db.postgis, db.schema) : null);
@@ -75,6 +95,7 @@ final class SchemaReplayTest {
         }
         row.add(diff(results.get(0), results.get(1)));
         row.add(diff(results.get(0), results.get(2)));
+        row.addAll(exports);
         return String.join(",", row) + "\n";
     }
 

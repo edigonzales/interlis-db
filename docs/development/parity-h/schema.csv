@@ -1,0 +1,325 @@
+Backend,Profil,ILI,Ref,Ref2,DB,Referenzvariation,Unterschiede,RefAusRef,DBAusRef,RefAusDB,DBAusDB
+ili2pg,Standard,test/data/Array/Array23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Array/Array23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Array/Array24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Array/Array24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Assoc23/Assoc1.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Assoc23/Assoc1.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Assoc23/Assoc1toN_OR.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Assoc23/Assoc1toN_OR.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Assoc23/Assoc4.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Assoc23/Assoc4.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Assoc23/AssocNto1_OR.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Assoc23/AssocNto1_OR.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Assoc23/AssocNtoN_Extended.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/Assoc23/AssocNtoN_Extended.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/Assoc23/AssocNtoN_OR.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Assoc23/AssocNtoN_OR.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Assoc23/AssocUpdate1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Assoc23/AssocUpdate1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/BatchSize/BatchSize.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/BatchSize/BatchSize.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/BlackBoxTypes23/BlackBoxTypes23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/BlackBoxTypes23/BlackBoxTypes23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/CreateFK23/model1.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/CreateFK23/model1.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/CreateFK23/modelrecursive.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/CreateFK23/modelrecursive.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Crs/CrsCoord23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/Crs/CrsCoord23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Crs/CrsNoCoord23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Crs/CrsNoCoord23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Crs/MultiCrs24.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/Crs/MultiCrs24.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/Dataset23NoSmart/Dataset1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Dataset23NoSmart/Dataset1.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Dataset23Smart1/Dataset1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Dataset23Smart1/Dataset1.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Dataset23Smart1/Dataset2.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/Dataset23Smart1/Dataset2.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/Datatypes23/Datatypes23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Datatypes23/Datatypes23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Documentation/Docu23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Documentation/Docu23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Enum23/Enum23b.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Enum23/Enum23b.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Enum23/Enum23c.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Enum23/Enum23c.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Enum23/EnumAll23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Enum23/EnumAll23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/ExpandStruct/ExpandStruct24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/ExpandStruct/ExpandStruct24.ili,OK,OK,OK,gleich,constraints|indexes,Fehler,OK,Fehler,OK
+ili2pg,Standard,test/data/FetchSize/FetchSize.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/FetchSize/FetchSize.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/FilterImport/FilterImport.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/FilterImport/FilterImport.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/FilterImport/SkipBasket.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/FilterImport/SkipBasket.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/GeomIndex/GeomIndex23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/GeomIndex/GeomIndex23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Inheritance/Inheritance1.ili,OK,OK,OK,gleich,columns|constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Inheritance/Inheritance1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Inheritance/Inheritance2.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Inheritance/Inheritance2.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Inheritance/RefAttr1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Inheritance/RefAttr1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Inheritance/StructAttr1.ili,OK,OK,OK,gleich,columns|constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Inheritance/StructAttr1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Inheritance/SubtypeFK.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Inheritance/SubtypeFK.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Json/Json24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Json/Json24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/ListOfBagOfPrimTypes24/BagOfPrimTypes24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/ListOfBagOfPrimTypes24/BagOfPrimTypes24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/ListOfBagOfPrimTypes24/BagOfTopicInheritance.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/ListOfBagOfPrimTypes24/BagOfTopicInheritance.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/ListOfBagOfPrimTypes24/ListOfPrimTypes24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/ListOfBagOfPrimTypes24/ListOfPrimTypes24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Logging/Abl22.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Logging/Abl22.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/MandatoryChecks/Assoc23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MandatoryChecks/Assoc23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/MandatoryChecks/RefAttr23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MandatoryChecks/RefAttr23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/MetaAttributes/MetaAttributes.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MetaAttributes/MetaAttributes.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/MetaConfig/repos/ExtRef23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/MetaConfig/repos/ExtRef23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/MetaInfo/Assoc23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MetaInfo/Assoc23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/MetaInfo/Bag23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/MetaInfo/Bag23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/MetaInfo/BidDomain23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/MetaInfo/BidDomain23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/MetaInfo/ClassesInTopics23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/MetaInfo/ClassesInTopics23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/MetaInfo/T_Type23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MetaInfo/T_Type23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/MetaInfo/View23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MetaInfo/View23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/MultiCoord24/MultiCoord24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MultiCoord24/MultiCoord24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/MultiLine/MultiLine2.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/MultiLine/MultiLine2.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/MultiPoint/MultiPoint2.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MultiPoint/MultiPoint2.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/MultiPolyline24/MultiPolyline24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/MultiPolyline24/MultiPolyline24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/MultiSurface/MultiSurface2.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/MultiSurface/MultiSurface2.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/MultiSurfaceArea24/MultiSurfaceArea24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/MultiSurfaceArea24/MultiSurfaceArea24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/MultipleGeomAttrs/MultipleGeomAttrs1.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/MultipleGeomAttrs/MultipleGeomAttrs1.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/MultipleGeomAttrs/MultipleGeomAttrsExtendedClass.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/MultipleGeomAttrs/MultipleGeomAttrsExtendedClass.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Naming1smart1/Naming1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Naming1smart1/Naming1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Oid23/Bid5.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/Oid23/Bid5.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/Oid23/Oid1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Oid23/Oid1.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Oid23/Oid2.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/Oid23/Oid2.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/Oid23/Oid3.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Oid23/Oid3.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Oid23/Oid5.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Oid23/Oid5.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Oid23/Oid6.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Oid23/Oid6.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/PreAndPostScript/ModelA.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/PreAndPostScript/ModelA.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,gleich,columns|constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/ReferenceType/ReferenceExternal24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/ReferenceType/ReferenceExternal24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/ReferenceType/ReferenceSimple24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/ReferenceType/ReferenceSimple24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Rounder/Rounding23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Rounder/Rounding23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Rounder/Rounding24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Rounder/Rounding24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/SRSVerification/ModelA.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/SRSVerification/ModelA.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Simple/Simple23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Simple/Simple23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Simple/SimpleCoord23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Simple/SimpleCoord23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Simple/SimpleInheritance23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Simple/SimpleInheritance23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/Simple/SimpleStruct23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/Simple/SimpleStruct23.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/UniqueIndex/UniqueIndex24.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/UniqueIndex/UniqueIndex24.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Standard,test/data/Update/Update.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Update/Update.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/Validation/Simple23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/Validation/Simple23.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/View/View23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2pg,Profil,test/data/View/View23.ili,OK,OK,OK,gleich,table_prop,OK,OK,OK,OK
+ili2pg,Standard,test/data/XtfVersion/repos/Basis23-20200323.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Profil,test/data/XtfVersion/repos/Basis23-20200323.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
+ili2pg,Standard,test/data/XtfVersion/repos/Basis24-20200324.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2pg,Profil,test/data/XtfVersion/repos/Basis24-20200324.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Array/Array23.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Array/Array23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Array/Array24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Array/Array24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Assoc23/Assoc1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Assoc23/Assoc1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Assoc23/Assoc1toN_OR.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Assoc23/Assoc1toN_OR.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Assoc23/Assoc4.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Assoc23/Assoc4.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Assoc23/AssocNto1_OR.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Assoc23/AssocNto1_OR.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Assoc23/AssocNtoN_Extended.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/Assoc23/AssocNtoN_Extended.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/Assoc23/AssocNtoN_OR.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Assoc23/AssocNtoN_OR.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Assoc23/AssocUpdate1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Assoc23/AssocUpdate1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/BatchSize/BatchSize.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/BatchSize/BatchSize.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/BlackBoxTypes23/BlackBoxTypes23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/BlackBoxTypes23/BlackBoxTypes23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/CreateFK23/model1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/CreateFK23/model1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/CreateFK23/modelrecursive.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/CreateFK23/modelrecursive.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Crs/CrsCoord23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/Crs/CrsCoord23.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Crs/CrsNoCoord23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Crs/CrsNoCoord23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Crs/MultiCrs24.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/Crs/MultiCrs24.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/Dataset23NoSmart/Dataset1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Dataset23NoSmart/Dataset1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Dataset23Smart1/Dataset1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Dataset23Smart1/Dataset1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Dataset23Smart1/Dataset2.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/Dataset23Smart1/Dataset2.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/Datatypes23/Datatypes23.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Datatypes23/Datatypes23.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Documentation/Docu23.ili,OK,OK,OK,gleich,gpkg_contents|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Documentation/Docu23.ili,OK,OK,OK,gleich,gpkg_contents|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Enum23/Enum23b.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Enum23/Enum23b.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Enum23/Enum23c.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Enum23/Enum23c.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Enum23/EnumAll23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Enum23/EnumAll23.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/ExpandStruct/ExpandStruct24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/ExpandStruct/ExpandStruct24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,Fehler,OK,Fehler,OK
+ili2gpkg,Standard,test/data/FetchSize/FetchSize.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/FetchSize/FetchSize.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/FilterImport/FilterImport.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/FilterImport/FilterImport.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/FilterImport/SkipBasket.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/FilterImport/SkipBasket.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/GeomIndex/GeomIndex23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/GeomIndex/GeomIndex23.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Inheritance/Inheritance1.ili,OK,OK,OK,gleich,columns|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Inheritance/Inheritance1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Inheritance/Inheritance2.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Inheritance/Inheritance2.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Inheritance/RefAttr1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Inheritance/RefAttr1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Inheritance/StructAttr1.ili,OK,OK,OK,gleich,columns|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Inheritance/StructAttr1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Inheritance/SubtypeFK.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Inheritance/SubtypeFK.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Json/Json24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Json/Json24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/ListOfBagOfPrimTypes24/BagOfPrimTypes24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/ListOfBagOfPrimTypes24/BagOfPrimTypes24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/ListOfBagOfPrimTypes24/BagOfTopicInheritance.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/ListOfBagOfPrimTypes24/BagOfTopicInheritance.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/ListOfBagOfPrimTypes24/ListOfPrimTypes24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/ListOfBagOfPrimTypes24/ListOfPrimTypes24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Logging/Abl22.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Logging/Abl22.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MandatoryChecks/Assoc23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MandatoryChecks/Assoc23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MandatoryChecks/RefAttr23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MandatoryChecks/RefAttr23.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MetaAttributes/MetaAttributes.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MetaAttributes/MetaAttributes.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MetaConfig/repos/ExtRef23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/MetaConfig/repos/ExtRef23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/MetaInfo/Assoc23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MetaInfo/Assoc23.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MetaInfo/Bag23.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MetaInfo/Bag23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MetaInfo/BidDomain23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/MetaInfo/BidDomain23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/MetaInfo/ClassesInTopics23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/MetaInfo/ClassesInTopics23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/MetaInfo/T_Type23.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MetaInfo/T_Type23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MetaInfo/View23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MetaInfo/View23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MultiCoord24/MultiCoord24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MultiCoord24/MultiCoord24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MultiLine/MultiLine2.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MultiLine/MultiLine2.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MultiPoint/MultiPoint2.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MultiPoint/MultiPoint2.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MultiPolyline24/MultiPolyline24.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MultiPolyline24/MultiPolyline24.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MultiSurface/MultiSurface2.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MultiSurface/MultiSurface2.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MultiSurfaceArea24/MultiSurfaceArea24.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MultiSurfaceArea24/MultiSurfaceArea24.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MultipleGeomAttrs/MultipleGeomAttrs1.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MultipleGeomAttrs/MultipleGeomAttrs1.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/MultipleGeomAttrs/MultipleGeomAttrsExtendedClass.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/MultipleGeomAttrs/MultipleGeomAttrsExtendedClass.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Naming1smart1/Naming1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Naming1smart1/Naming1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Oid23/Bid5.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/Oid23/Bid5.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/Oid23/Oid1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Oid23/Oid1.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Oid23/Oid2.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/Oid23/Oid2.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/Oid23/Oid3.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Oid23/Oid3.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Oid23/Oid5.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Oid23/Oid5.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Oid23/Oid6.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Oid23/Oid6.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/PreAndPostScript/ModelA.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/PreAndPostScript/ModelA.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/ReferenceType/ReferenceExternal24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/ReferenceType/ReferenceExternal24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/ReferenceType/ReferenceSimple24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/ReferenceType/ReferenceSimple24.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Rounder/Rounding23.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Rounder/Rounding23.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Rounder/Rounding24.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Rounder/Rounding24.ili,OK,OK,OK,gleich,gpkg_extensions|indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/SRSVerification/ModelA.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/SRSVerification/ModelA.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Simple/Simple23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Simple/Simple23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Simple/SimpleCoord23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Simple/SimpleCoord23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Simple/SimpleInheritance23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Simple/SimpleInheritance23.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Simple/SimpleStruct23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Simple/SimpleStruct23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/UniqueIndex/UniqueIndex24.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/UniqueIndex/UniqueIndex24.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Standard,test/data/Update/Update.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Update/Update.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/Validation/Simple23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/Validation/Simple23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/View/View23.ili,Fehler,Fehler,Fehler,,,,,,
+ili2gpkg,Profil,test/data/View/View23.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL|table_prop,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/XtfVersion/repos/Basis23-20200323.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/XtfVersion/repos/Basis23-20200323.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Standard,test/data/XtfVersion/repos/Basis24-20200324.ili,OK,OK,OK,gleich,indexes|rule SQL,OK,OK,OK,OK
+ili2gpkg,Profil,test/data/XtfVersion/repos/Basis24-20200324.ili,OK,OK,OK,gleich,indexes|primary order|rule SQL,OK,OK,OK,OK

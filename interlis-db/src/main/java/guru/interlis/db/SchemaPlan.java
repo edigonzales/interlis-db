@@ -183,14 +183,15 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
         boolean newClass = mapping.profile() == DbInheritance.Profile.NEW_CLASS;
         for (var table : addedTables) {
             var kind = table.object().kind();
-            boolean standaloneLink = mapping.strictStandaloneLink(table);
-            if (!standaloneLink && kind != SymbolKind.CLASS && kind != SymbolKind.STRUCTURE) {
+            boolean strictLinkTable = mapping.supportsStrictLinkTable(table);
+            if (!strictLinkTable && kind != SymbolKind.CLASS && kind != SymbolKind.VIEW && kind != SymbolKind.STRUCTURE) {
                 throw DbMapping.unsupported("--sql-not-null at " + table.object().name().declared());
             }
             var columns = new HashSet<String>();
             for (var column : table.columns()) {
-                if (standaloneLink && column.slot() instanceof RoleSlot) {
-                    columns.add(column.name());
+                if (strictLinkTable && column.slot() instanceof RoleSlot role) {
+                    // Only one alternative of an OR endpoint can be populated.
+                    if (role.role().targets().size() == 1) columns.add(column.name());
                     continue;
                 }
                 if (column.slot() instanceof RoleSlot role && mapping.singleTargetEmbeddedRole(table, column)) {
@@ -203,12 +204,16 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
                             || kind == SymbolKind.STRUCTURE && !reference.external() && reference.restrictions().isEmpty())) {
                     continue;
                 }
-                boolean directGeometry = kind == SymbolKind.CLASS && fixedGeometry(mapping, column);
+                if (column.slot() instanceof RoleSlot role && role.role().cardinality().lower().signum() == 0
+                        && column.positionColumn().isEmpty()) continue;
+                if (column.slot() instanceof AttributeSlot field && field.cardinality().lower().signum() == 0
+                        && (column.expandedStructure().isPresent() || column.external())) continue;
+                boolean directGeometry = fixedGeometry(mapping, column);
                 boolean singleColumn = column.simpleScalar() || column.array().isPresent() || column.jsonValue().isPresent();
                 if (!singleColumn && !directGeometry) {
                     throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
                 }
-                if (column.slot() instanceof AttributeSlot attribute && attribute.cardinality().lower().signum() > 0
+                if (column.slot() instanceof AttributeSlot attribute && requiredAttribute(mapping, kind, attribute)
                         && (newClass || mapping.isAssignableTo(table.object().symbol(), mapping.attributeOwner(attribute)))) {
                     columns.addAll(column.physicalNames());
                 }
@@ -226,7 +231,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
                 if (!fixedGeometry(mapping, column)) {
                     throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
                 }
-                if (column.slot() instanceof AttributeSlot attribute && attribute.cardinality().lower().signum() > 0
+                if (column.slot() instanceof AttributeSlot attribute && requiredAttribute(mapping, kind, attribute)
                         && (newClass || mapping.isAssignableTo(table.object().symbol(), mapping.attributeOwner(attribute)))) {
                     required.put(secondary.table(), Set.of(column.name()));
                 }
@@ -235,9 +240,23 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles, Map<String, Str
         return Map.copyOf(required);
     }
 
+    private static boolean requiredAttribute(DbMapping mapping, SymbolKind kind, AttributeSlot slot) {
+        if (slot.cardinality().lower().signum() > 0) return true;
+        // A direct projection retains the source column's nullability. A longer path may be optional.
+        var derivations = slot.attribute().derivations();
+        if (kind != SymbolKind.VIEW || derivations.size() != 1) return false;
+        var plan = mapping.plan();
+        var expression = plan.schema().queries().expression(new ExpressionRef(plan.snapshotId(), derivations.getFirst()));
+        if (!(expression.known().orElseThrow() instanceof PathExpression path)) return false;
+        var steps = path.path().steps();
+        return steps.size() == 2 && steps.getFirst() instanceof PathStep.ViewBaseStep
+                && steps.getLast() instanceof PathStep.AttributeStep source
+                && plan.symbol(new SymbolRef(plan.snapshotId(), source.target())).known().orElseThrow()
+                        instanceof AttributeSymbol attribute && attribute.mandatory();
+    }
+
     private static boolean fixedGeometry(DbMapping mapping, DbMapping.Column column) {
-        return column.kind().geometry() && mapping.crsPair().isEmpty() && column.domainBinding().isEmpty()
-                && column.wrappedGeometry().isEmpty();
+        return column.kind().geometry() && mapping.crsPair().isEmpty() && column.domainBinding().isEmpty();
     }
 
     List<String> addedStorageTables() { return DbMapping.storageTables(addedTables); }

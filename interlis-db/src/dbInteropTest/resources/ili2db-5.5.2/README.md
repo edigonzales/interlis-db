@@ -3,3 +3,5 @@ Assoc1 stammt aus Assoc23, Rounding24 aus Rounder. Siehe [Lizenz](LICENSE.lgpl).
 SimpleStruct23 stammt aus Simple und Array23 aus Array. Die Version von Array23a und die beiden BAG-Hüllen von SimpleStruct23a sind unverändert.
 Die Mischfälle verwenden Assoc23/AssocUpdate1, Inheritance/RefAttr1, Oid23/Oid1, MandatoryChecks/RefAttr23, MetaInfo/View23 und MultipleGeomAttrs/MultipleGeomAttrsExtendedClass aus demselben Stand.
 Enum23b.ili und Enum23b.xtf stammen aus Enum23, Inheritance1.ili aus Inheritance.
+AssocNtoN_OR.ili und AssocNtoN_OR.xtf stammen aus Assoc23, MultiPoint2.ili aus MultiPoint.
+View/View23.ili stammt aus View und enthält im Gegensatz zu MetaInfo/View23 eine übertragbare Projektion.

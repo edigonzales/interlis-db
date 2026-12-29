@@ -18,7 +18,7 @@ final class DbViews {
             var symbol = (TopicSymbol) plan.symbol(topic.symbol()).known().orElseThrow();
             for (var id : symbol.members()) {
                 var member = plan.symbol(new SymbolRef(plan.snapshotId(), id)).known().orElseThrow();
-                if (!(member instanceof ViewSymbol view)) continue;
+                if (!(member instanceof ViewSymbol view) || plan.object(new SymbolRef(plan.snapshotId(), id)).isPresent()) continue;
                 String name = view.name().value();
                 String path = topic.name().declared() + "." + name;
                 if (!allocator.hasClass(path)) {

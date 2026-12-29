@@ -726,8 +726,14 @@ Deklaration. Die Fragmente eines Objekts verwenden dieselbe `T_Id`.
 Pflichtgeometrien in flachen Klassen und lokale, ungeordnete 1:1- und
 1:n-Rollen mit Kardinalität `{1}` und einer konkreten
 Zieltabelle erhalten `NOT NULL`. Eigenständige lokale, ungeordnete binäre
-n:m-Assoziationen speichern beide Rollenspalten mit `NOT NULL`, auch bei
-einer Kardinalität `{0..*}`. Der Import reserviert die SQL-IDs für noch
+n:m-Assoziationen verlangen bei genau einer Zielklasse pro Rolle beide
+Rollenspalten auch bei `{0..*}`. Bei einer OR-Rolle bleiben die alternativen
+Zielspalten einzeln nullable. Die eindeutige Gegenseite bleibt Pflicht.
+Auch obligatorische MultiPoint-, MultiLine- und MultiSurface-Werte mit
+festem CRS erhalten `NOT NULL`. Bei einer direkten Projektion
+`basis->attribut` in einem `VIEW TOPIC` übernimmt die Spalte das
+`MANDATORY` des Quellattributs. Die Datenbank speichert die projizierten
+Werte. Sie berechnet die Projektion nicht selbst. Der Import reserviert die SQL-IDs für noch
 folgende Zielobjekte innerhalb des Baskets. Geometrien verwenden ein festes CRS.
 Bei der Aufteilung der Geometriespalten einer flachen Klasse gilt die
 Nullbarkeit auch auf der jeweiligen Hilfstabelle. Lokale Referenzattribute

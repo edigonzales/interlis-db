@@ -352,10 +352,10 @@ final class DbMapping {
         boolean subtype() { return baseTable.isPresent(); }
         boolean hasTidColumn() {
             return carriesObjectId() && (oidDomain.isPresent() || storesTransferTid)
-                    || !subtype() && storesTransferTid && object.kind() == SymbolKind.STRUCTURE;
+                    || !subtype() && (storesTransferTid || oidDomain.isPresent()) && object.kind() == SymbolKind.STRUCTURE;
         }
         boolean carriesObjectId() {
-            return !subtype() && (object.kind() == SymbolKind.CLASS
+            return !subtype() && (object.kind() == SymbolKind.CLASS || object.kind() == SymbolKind.VIEW
                     || object.kind() == SymbolKind.ASSOCIATION && oidDomain.isPresent());
         }
         boolean uuidIdentity() { return oidDomain.filter(Ili2dbLayout.UUID_OID::equals).isPresent(); }
@@ -499,8 +499,13 @@ final class DbMapping {
     }
 
     private void checkCompositionCycles() {
+        // Smart1 may place a class and its base structure in the same physical table.
+        // Only structure declarations can participate in a nested structure cycle.
+        var edges = compositions.stream().filter(edge ->
+                plan.object(attributeOwner(edge.slot())).orElseThrow().kind() == SymbolKind.STRUCTURE).toList();
+        var outgoing = indexCompositions(edges, Composition::parent);
         var remainingParents = new HashMap<SymbolRef, Integer>();
-        for (var composition : compositions) {
+        for (var composition : edges) {
             remainingParents.putIfAbsent(composition.parent(), 0);
             remainingParents.merge(composition.child(), 1, Integer::sum);
         }
@@ -509,13 +514,13 @@ final class DbMapping {
             if (count == 0) ready.add(type);
         });
         while (!ready.isEmpty()) {
-            for (var composition : compositionsForParent(ready.remove())) {
+            for (var composition : outgoing.getOrDefault(ready.remove(), List.of())) {
                 if (remainingParents.merge(composition.child(), -1, Integer::sum) == 0) {
                     ready.add(composition.child());
                 }
             }
         }
-        for (var composition : compositions) {
+        for (var composition : edges) {
             if (remainingParents.get(composition.parent()) > 0 && remainingParents.get(composition.child()) > 0) {
                 throw unsupported("cyclic structure composition at " + composition.slot().name().declared());
             }
@@ -559,12 +564,12 @@ final class DbMapping {
 
     CollectionKind singleCollection(Column column) { return singleCollections.get(column.slot().symbol()); }
 
-    boolean strictStandaloneLink(Table table) {
+    boolean supportsStrictLinkTable(Table table) {
         if (profile() == DbInheritance.Profile.SMART2 || table.object().kind() != SymbolKind.ASSOCIATION
-                || table.object().baseType().isPresent() || hasSubtypes(plan, table.object().symbol())) return false;
+                || table.object().baseType().isPresent()) return false;
+        if (isEmbeddedLink(table)) return true;
         var roles = roleSlots(table.object());
         return roles.size() == 2 && roles.stream().allMatch(role -> !role.role().ordered()
-                && role.role().targets().size() == 1 && role.role().aggregation() == RoleAggregation.NONE
                 && !CardinalityUpper.finite(1).equals(role.role().cardinality().upper()));
     }
 
@@ -1114,7 +1119,7 @@ final class DbMapping {
 
     static void checkLayout(TransferPlan plan, List<ObjectDescriptor> objects, DbInheritance.Profile profile,
                             DbEnumOptions enumOptions, boolean sqlEnableNull) {
-        if (objects.stream().noneMatch(object -> object.kind() == SymbolKind.CLASS && object.topic().isPresent())) {
+        if (!objects.isEmpty() && objects.stream().noneMatch(object -> object.kind() == SymbolKind.CLASS && object.topic().isPresent())) {
             throw unsupported("expected a selected model containing classes in topics");
         }
         var topics = objects.stream().flatMap(object -> object.topic().stream()).collect(Collectors.toSet());
@@ -1131,7 +1136,7 @@ final class DbMapping {
         for (var object : objects) {
             if (object.baseType().isPresent()) hierarchy.add(object.symbol());
             boolean supported = switch (object.kind()) {
-                case CLASS -> object.topic().isPresent() && (object.transferable() || bases.contains(object.symbol()));
+                case CLASS, VIEW -> object.topic().isPresent() && (object.transferable() || bases.contains(object.symbol()));
                 case ASSOCIATION -> supportsAssociation(plan, object, bases);
                 case STRUCTURE -> true;
                 default -> false;
@@ -1146,7 +1151,7 @@ final class DbMapping {
                 case CLASS -> domain.isEmpty() || abstractAnyOid(plan, object) || ((standard || numeric) && flat)
                         || ((uuid || text || standard) && object.baseType().flatMap(plan::object)
                         .map(base -> oidDomain(plan, base).equals(domain) || abstractAnyOid(plan, base)
-                                || uuid && oidDomain(plan, base).isEmpty() && object.kind() == base.kind()
+                                || uuid && oidDomain(plan, base).isEmpty() && (base.kind() == SymbolKind.STRUCTURE || object.kind() == base.kind())
                                 && plan.model(object.model()).orElseThrow().languageVersion() == LanguageVersion.ILI23).orElse(!standard));
                 case ASSOCIATION -> (uuid || text) && flat;
                 default -> false;
@@ -1220,7 +1225,7 @@ final class DbMapping {
 
         var root = object.baseType().flatMap(plan::object).orElse(object);
         if (root.kind() != SymbolKind.ASSOCIATION || root.baseType().isPresent()
-                || !root.modifiers().contains(Modifier.ABSTRACT)
+                || !(root.modifiers().contains(Modifier.ABSTRACT) || root.transferable())
                 || (object.baseType().isPresent() && !object.transferable())
                 || plan.objects().stream().filter(other -> other.baseType().filter(root.symbol()::equals).isPresent())
                 .count() != 1) return false;
@@ -1230,7 +1235,7 @@ final class DbMapping {
                 .equals(roleSlots(root).stream().map(RoleSlot::symbol).toList())
                 && roles.stream().allMatch(role -> role.role().aggregation() == RoleAggregation.NONE
                         && !CardinalityUpper.finite(0).equals(role.role().cardinality().upper())
-                        && !CardinalityUpper.finite(1).equals(role.role().cardinality().upper()));
+                        && (!root.modifiers().contains(Modifier.ABSTRACT) || !CardinalityUpper.finite(1).equals(role.role().cardinality().upper())));
     }
 
     private static List<RoleSlot> roleSlots(ObjectDescriptor association) {
@@ -1244,7 +1249,8 @@ final class DbMapping {
             if (!hierarchy.contains(object.symbol())) continue;
             boolean catalogueWrapper = object.kind() == SymbolKind.STRUCTURE && DbCatalogueReference.isWrapper(plan, object);
             if (object.baseType().isPresent()
-                    && plan.object(object.baseType().orElseThrow()).filter(base -> base.kind() == object.kind()
+                    && plan.object(object.baseType().orElseThrow()).filter(base -> (base.kind() == object.kind()
+                    || object.kind() == SymbolKind.CLASS && base.kind() == SymbolKind.STRUCTURE)
                     && (catalogueWrapper || base.topic().equals(object.topic())
                     || (object.kind() == SymbolKind.STRUCTURE && base.topic().isEmpty() && base.model().equals(object.model()))
                     || (object.kind() == SymbolKind.CLASS || refinedCompositions
@@ -1562,7 +1568,9 @@ final class DbMapping {
         if (!first.single() && !second.single()) {
             return Optional.empty();
         }
-        boolean linkTable = association.slots().stream().anyMatch(AttributeSlot.class::isInstance);
+        // An extension can add fields to an otherwise attribute-free link.
+        if (association.baseType().isPresent()) return Optional.empty();
+        boolean linkTable = hasSubtypes(plan, association.symbol()) || association.slots().stream().anyMatch(AttributeSlot.class::isInstance);
         // For 1:1, the second declared role's class owns the column for the first role.
         var target = first.single() ? first : second;
         var owner = first.single() ? second : first;
@@ -1572,7 +1580,7 @@ final class DbMapping {
         boolean crossesTopic = roles.stream().flatMap(role -> role.targets().stream()).anyMatch(type ->
                 !plan.object(type).orElseThrow().topic().equals(association.topic()));
         if ((owner.targets().size() > 1 || target.targets().size() > 1)
-                && (profile != DbInheritance.Profile.NEW_CLASS || owner.single() || crossesTopic || linkTable)) {
+                && (profile == DbInheritance.Profile.SMART2 || owner.single() || crossesTopic || linkTable)) {
             throw unsupported("OR role at " + association.name().declared());
         }
         if (crossesTopic && owner.single()) {
@@ -1588,7 +1596,8 @@ final class DbMapping {
         if (target.slot().role().ordered() || (owner.slot().role().ordered() && owner.single())) {
             throw unsupported("ORDERED embedded association " + association.name().declared());
         }
-        if (linkTable && hasSubtypes(plan, owner.target())) {
+        if (linkTable && plan.objects().stream().anyMatch(type -> type.baseType().filter(owner.target()::equals).isPresent()
+                && !type.topic().equals(association.topic()))) {
             throw unsupported("embedded association with attributes on an owner with subtypes at "
                     + association.name().declared());
         }
@@ -1817,7 +1826,7 @@ final class DbMapping {
             return Optional.empty();
         }
         String feature = "attribute " + path + " (" + type.kind() + ")";
-        if (parent.kind() != SymbolKind.CLASS && parent.kind() != SymbolKind.STRUCTURE
+        if (parent.kind() != SymbolKind.CLASS && parent.kind() != SymbolKind.VIEW && parent.kind() != SymbolKind.STRUCTURE
                 && !(parent.kind() == SymbolKind.ASSOCIATION && type instanceof CollectionType)) {
             throw unsupported(feature);
         }
@@ -1836,7 +1845,8 @@ final class DbMapping {
         if (structure.target().isEmpty()) throw unsupported(feature);
         var child = new SymbolRef(plan.snapshotId(), structure.target().orElseThrow());
         if (plan.object(child).filter(object -> object.kind() == SymbolKind.STRUCTURE
-                && (object.topic().isEmpty() || object.topic().equals(parent.topic()))).isEmpty()) {
+                && (object.topic().isEmpty() || object.topic().equals(parent.topic())
+                || parent.kind() == SymbolKind.VIEW && inDependentTopic(plan, parent, object))).isEmpty()) {
             throw unsupported("structure outside the supported topic at " + path);
         }
         return Optional.of(new Composition(slot, parent.symbol(), child, collectionKind));

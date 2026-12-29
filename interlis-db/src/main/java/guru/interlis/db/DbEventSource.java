@@ -195,7 +195,7 @@ final class DbEventSource {
     private void startTransfer(List<SymbolRef> output, Set<SymbolRef> exported) throws SQLException {
         var plan = mapping.plan();
         boolean ili23 = mapping.version() == LanguageVersion.ILI23;
-        var header = output.isEmpty() ? mapping.models().stream().filter(exported::contains) : output.stream();
+        var header = output.isEmpty() ? mapping.models().stream().filter(ref -> exported.isEmpty() || exported.contains(ref)) : output.stream();
         var declarations = header.map(ref -> {
             var model = plan.model(ref).orElseThrow();
             var symbol = (ModelSymbol) plan.symbol(ref).known().orElseThrow();
