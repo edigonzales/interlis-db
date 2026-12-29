@@ -4,7 +4,7 @@
 
 **Erster Meilenstein ist ein nachweislich gleichwertiger Plan für neue, bestehende und ergänzte Schemata.** Dafür zuerst die beobachtbaren Verträge sichern, dann die Abbildungsregeln extrahieren. Mit der ersten funktionierenden Abbildung die Backend-Grenze erproben. So lässt sich die Architektur am realen Datenfluss überprüfen, bevor weitere Optionen in die CLI gelangen.
 
-Etappe A ist umgesetzt. Die Schritte ab R04 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
+Die Etappen A und B sind umgesetzt. Die Schritte ab R08 beschreiben die weiteren Änderungen. Die Reihenfolge ist eine Empfehlung für die Integration. Ein Arbeitspaket kann mehrere kleine Pull Requests benötigen. Bestehende Verbraucher bleiben bis zur Ablösung des jeweiligen Pfads funktionsfähig.
 
 | Etappe | Arbeitspakete | Nachweis am Ende |
 |---|---|---|
@@ -19,7 +19,7 @@ Etappe A ist umgesetzt. Die Schritte ab R04 beschreiben die weiteren Änderungen
 
 **Umgesetzt mit R01–R03.** Der [Smart1-Mischfall](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/Smart1ForwardInteropTest.java)
 sichert die funktionierenden Aufrufrichtungen. Der native Import mit vorangestellten
-Links bleibt wie geplant bei R06. Für den [nativen Ersatz](../architecture/operations.md#bewusste-abweichungen)
+Links ist seit R06 ebenfalls abgedeckt. Für den [nativen Ersatz](../architecture/operations.md#bewusste-abweichungen)
 entscheidet die gesamte Lieferung. Kollisionen zwischen BID und Objekt-TID
 werden vor dem Commit geprüft. Die [Bindung der numerischen Referenzen](../architecture/relational-plan.md#beispiel-1-geordnete-rolle)
 umfasst beide Membership-Enden und eingebettete Rollen.
@@ -55,6 +55,8 @@ Im [Beispiel Membership](../architecture/relational-plan.md#beispiel-1-geordnete
 
 ## B · Abbildung vereinheitlichen
 
+**Umgesetzt mit R04–R07.** [LayoutSettingsCodec, MappingRules und SchemaDelta](../architecture/relational-plan.md) verbinden die Planung neuer Tabellen mit dem Katalog. Die Mischtests decken beide Linkreihenfolgen mit Referenzdefaults und die MultiPoint-Erweiterung ab. Die Datenbanktests vergleichen gemeinsame Anlage und Erweiterung und erzwingen einen Fehler beim erneuten Binden vor dem Commit. Bei sofort geprüften Pflicht-FKs benötigt der Import ein bereits vorhandenes Ziel.
+
 | Schritt und Voraussetzung | Änderung | Abnahme vor dem Entfernen des alten Pfads |
 |---|---|---|
 | R04 nach R01 | `Ili2dbLayout` in Optionsnamen und versionierte Einstellungsregeln trennen. `DbSchemaReader.readSettings` und `SchemaSql.writeSettings` über denselben `LayoutSettingsCodec` führen. In einem eigenen Korrekturschritt MultiPoint für neue Klassen übernehmen. | Dienstfreier Vergleich für alle schreibbaren Einstellungen. [MultiPoint-Gegenprobe](../architecture/relational-plan.md#beispiel-2-multipoint-bei-erweiterung) je Sprache und Backend. `ChbaseGeometryStorageTest` und `ChbaseGeometryInteropTest` ergänzen. |
@@ -62,7 +64,11 @@ Im [Beispiel Membership](../architecture/relational-plan.md#beispiel-1-geordnete
 | R06 nach R03 und R05 | `DbMapping.planNew` und den Katalogbinder mit denselben Regeln für Vererbung, Rollen und Identitätsfamilien versorgen. Physische Pflichtspalten und FK-Prüfzeitpunkt bei der Schreibstrategie berücksichtigen. Smart1-Korrektur isoliert integrieren. | `Assoc1a` und `Assoc1b` mit Referenzdefaults liefern zwei fachlich gleiche Links. Fehlendes Ziel, falscher Typzweig und vorhandene Update-ID prüfen. `SqlConstraintTest` und `SmartReferenceInteropTest`. |
 | R07 nach R06 | In `SchemaPlan.read` Quellen und Kompilation herauslösen. `Main.appendModels` auf Planung mit fixiertem Bestand und additivem `SchemaDelta` umstellen. Bindungen nach DDL transaktional erneut lesen. Weitere Varianten einzeln migrieren, zuerst Skalare und Enums, dann Geometrien, Strukturen und Sammlungen. | `ModelExtensionStorageTest` und `ModelExtensionInteropTest`. Neue Klassen mit gemeinsamer Anlage vergleichen. Bei fehlendem Rückverweis oder Konflikt bleibt der alte Katalog samt Fachwerten unverändert. Ein später DDL-Fehler muss einen zweiten Versuch erlauben. |
 
-**Entscheid am Ende von B.** Der gemeinsame Plan darf in der ersten Fassung weiterhin `DbMapping` heissen. Getrennte Konstruktion für Bestand und Neuanlage erhalten. Doppelte Regeln und Konstruktoren erst löschen, sobald die Vergleichstests die jeweilige Variante einschliessen. Ein reines Umbenennen des Klassenbestands ist kein eigener Meilenstein.
+**Abnahme der Etappe B.** Mit JDK 25 bestanden 42 JVM-Tests, 411 ausgewählte DB-Tests und 102 Mischtests mit ili2db 5.5.2. Zusätzlich wurden die unveränderten ili2db-Dateien `Assoc1a.xtf` und `Assoc1b.xtf` in einer isolierten Testkopie auf beiden Backends importiert, exportiert und anhand der aufgelösten Linkziele verglichen. Die integrierten Tests verwenden eigene ILI- und XTF-Daten ohne Abhängigkeit von einem ili2db-Checkout.
+
+Das Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API führte zu einer erweiterten Erkennung benannter SQLite-Fremdschlüssel und einem Test mit wenigen SETTINGS-Zeilen aus ili2gpkg. Die Gegenprobe für eingebettete Assoziationen bestätigt den vorhandenen CLASSNAME-Eintrag. Nach der Korrektur bestanden die betroffenen Tests erneut. Das abschliessende Review ergab keine Blocker.
+
+**Entscheid am Ende von B.** Der gemeinsame Plan heisst weiterhin `DbMapping`. Für Bestand und Neuanlage bleiben getrennte Konstruktionen mit gemeinsamen Regeln bestehen.
 
 ## C · Anbieter austauschbar machen
 

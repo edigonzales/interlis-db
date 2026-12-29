@@ -2,7 +2,6 @@ package guru.interlis.db;
 
 import guru.interlis.db.Ili2dbLayout.AttributeTransformation;
 import guru.interlis.db.Ili2dbLayout.SchemaOption;
-import guru.interlis.compiler.AnalysisBudget;
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.model.AlignmentType;
 import guru.interlis.model.CollectionType;
@@ -16,11 +15,7 @@ import guru.interlis.model.FormattedType;
 import guru.interlis.model.GeometryType;
 import guru.interlis.model.LanguageVersion;
 import guru.interlis.model.Modifier;
-import guru.interlis.model.ModelImport;
-import guru.interlis.model.ModelSymbol;
-import guru.interlis.model.ModelTranslation;
 import guru.interlis.model.NumericType;
-import guru.interlis.model.Origin;
 import guru.interlis.model.PathExpression;
 import guru.interlis.model.PathStep;
 import guru.interlis.model.ReferenceType;
@@ -33,24 +28,13 @@ import guru.interlis.model.TextType;
 import guru.interlis.model.TypeDescriptor;
 import guru.interlis.model.TypeRef;
 import guru.interlis.model.UniquenessConstraint;
-import guru.interlis.source.SourceId;
-import guru.interlis.source.SourceRevision;
-import guru.interlis.source.SourceText;
 import guru.interlis.transfer.AttributeSlot;
 import guru.interlis.transfer.RoleSlot;
 
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -103,48 +87,18 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
                 Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
     }
 
-    static SchemaPlan read(List<String> models, Path file, List<Path> imports, boolean gpkg, boolean splitGeometries,
+    static SchemaPlan plan(SchemaSources sources, boolean gpkg, boolean splitGeometries,
                            int defaultEpsg, boolean multiSrs, Optional<DbCrsPair.Models> srsModels, SqlNames names,
                            DbInheritance.Profile inheritance, Set<AttributeTransformation> transformations, boolean strokeArcs,
-                           DbEnumOptions enumOptions, Set<SchemaOption> schemaOptions, boolean sqlNotNull, CancellationToken token)
-            throws IOException {
+                           DbEnumOptions enumOptions, Set<SchemaOption> schemaOptions, boolean sqlNotNull, CancellationToken token) {
         DbScalarText.checkProfile(schemaOptions, enumOptions, transformations);
         boolean mandatoryChecks = sqlNotNull && schemaOptions.contains(SchemaOption.MANDATORY_CHECKS);
         if (mandatoryChecks && inheritance != DbInheritance.Profile.NEW_CLASS) {
             throw DbMapping.unsupported("active mandatory checks outside newClass inheritance");
         }
-        var files = new ArrayList<Path>();
-        files.add(file);
-        files.addAll(imports);
-        var sources = new LinkedHashMap<SourceId, SourceText>();
-        var filenames = new HashMap<SourceId, String>();
-        long totalLength = 0;
-        for (var path : files) {
-            token.throwIfCancellationRequested();
-            var source = readSource(path);
-            totalLength += source.text().length();
-            if (totalLength > AnalysisBudget.defaults().maxTotalSourceUtf16Length()) {
-                throw new DbException("Model file closure exceeds the size limit");
-            }
-            sources.put(source.id(), source);
-            filenames.put(source.id(), path.getFileName().toString());
-        }
-        var inputModels = srsModels.map(DbCrsPair.Models::names).orElse(models);
-        var compiled = DbModelSources.compile(inputModels, sources.values(), "model files", token);
+        var compiled = sources.compiled();
         var mapping = DbMapping.planNew(compiled.plan(), gpkg, splitGeometries, defaultEpsg, multiSrs,
                 srsModels, names, inheritance, transformations, strokeArcs, enumOptions, schemaOptions, sqlNotNull, token);
-        var declarations = mapping.plan().models().stream()
-                .map(model -> (ModelSymbol) symbol(mapping, model.symbol()))
-                .collect(Collectors.groupingBy(model -> origin(model).range().source()));
-        var modelFiles = new ArrayList<ModelFile>();
-        for (var source : sources.values()) {
-            var fileModels = declarations.get(source.id());
-            if (fileModels == null) continue;
-            String modelEntries = fileModels.stream().sorted(Comparator.comparingInt(model -> origin(model).range().startOffset()))
-                    .map(SchemaPlan::modelEntry).collect(Collectors.joining(" "));
-            modelFiles.add(new ModelFile(filenames.get(source.id()), fileModels.getFirst().languageVersion(),
-                    modelEntries, source.text()));
-        }
         var addedTables = mapping.tables().stream()
                 .filter(table -> !names.hasClass(table.object().name().declared().toString())).toList();
         var addedVirtualClasses = mapping.inheritance().declarations().stream()
@@ -206,7 +160,7 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
             properties.add(new ColumnProperty(child.name(), null, composition.ownerColumn(),
                     Ili2dbLayout.PREFIX + "foreignKey", parent.name()));
         }
-        return new SchemaPlan(mapping, modelFiles, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
+        return new SchemaPlan(mapping, sources.modelFiles(), addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, properties, geometries,
                 splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations,
                 enumLookups, Map.copyOf(uniqueKeys), Map.copyOf(columnChecks),
                 schemaOptions.contains(SchemaOption.META_INFO) ? DbMetaInfo.plan(mapping, token) : List.of(),
@@ -492,38 +446,6 @@ record SchemaPlan(DbMapping mapping, List<ModelFile> modelFiles,
         return new SchemaPlan(mapping, files, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
                 geometryColumns, splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations, enumLookups,
                 uniqueKeys, columnChecks, metaInformation, sqlNotNull, requiredColumns);
-    }
-
-    private static Origin.DeclaredOrigin origin(ModelSymbol model) {
-        return (Origin.DeclaredOrigin) model.header().origin();
-    }
-
-    private static String modelEntry(ModelSymbol model) {
-        String name = model.name().value();
-        var imports = Stream.concat(model.imports().stream().map(ModelImport::importedModel),
-                model.translation().stream().map(ModelTranslation::sourceModel)).distinct().sorted().toList();
-        return imports.isEmpty() ? name : name + "{ " + String.join(" ", imports) + "}";
-    }
-
-    private static SourceText readSource(Path file) throws IOException {
-        String filename = file.getFileName().toString();
-        if (!filename.toLowerCase(Locale.ROOT).endsWith(".ili") || filename.codePointCount(0, filename.length()) > 250) {
-            throw new DbException("Expected an .ili model filename of at most 250 characters");
-        }
-        if (!Files.isRegularFile(file)) {
-            throw new DbException("Expected a regular .ili model file: " + filename);
-        }
-        int maxBytes = 4 * Ili2dbLayout.MAX_MODEL_CHARACTERS;
-        byte[] bytes;
-        try (var input = Files.newInputStream(file)) {
-            bytes = input.readNBytes(maxBytes + 1);
-        }
-        if (bytes.length > maxBytes) throw new DbException("Model file exceeds the size limit");
-        String content = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
-        if (content.codePointCount(0, content.length()) > Ili2dbLayout.MAX_MODEL_CHARACTERS) {
-            throw new DbException("Model file exceeds the size limit");
-        }
-        return new SourceText(new SourceId(file.toUri().toString()), new SourceRevision(1), content);
     }
 
     List<Integer> geometryEpsgCodes() {

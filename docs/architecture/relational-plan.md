@@ -6,7 +6,11 @@ Ein Import muss für jede Rolle wissen, welche Zeile sie speichert, welche Ziele
 
 ## Vom Modell und Katalog zum Plan
 
-Heute teilen [DbMapping.planNew](../../interlis-db/src/main/java/guru/interlis/db/DbMapping.java#L848-L1073) und [DbSchemaReader.read](../../interlis-db/src/main/java/guru/interlis/db/DbSchemaReader.java#L114-L507) Teile der Abbildungslogik. [SchemaPlan.read](../../interlis-db/src/main/java/guru/interlis/db/SchemaPlan.java#L106-L214) verbindet Quellenbeschaffung, Kompilation und Schemaentwurf.
+Seit Etappe B nutzen [DbMapping.planNew](../../interlis-db/src/main/java/guru/interlis/db/DbMapping.java) und [DbSchemaReader.read](../../interlis-db/src/main/java/guru/interlis/db/DbSchemaReader.java) dieselben [MappingRules](../../interlis-db/src/main/java/guru/interlis/db/MappingRules.java) für Rollen und Assoziationen. Die Vererbung bleibt in DbInheritance. StoredLayout liest die ili2db-Zuordnungen, CatalogFacts die physische Datenbank. SchemaSources begrenzt und kompiliert die Quellen. SchemaPlan plant daraus die SQL-Definitionen.
+
+[SchemaDelta](../../interlis-db/src/main/java/guru/interlis/db/SchemaDelta.java) prüft die Erweiterung unter der Metadatensperre. Es hält die Bindungen betroffener bestehender Tabellen fest und gleicht nach der DDL den erneut gelesenen Bestand je Sprachversion mit den bisherigen und den neu geplanten Bindungen ab. Die Prüfung vergleicht deklarierte Pfade über Kompilationen hinweg. Sie umfasst auch Rückverweise, Hilfstabellen, Transformationsarten, Geometriespalten und bereits gebundene Enum-IDs. Der Commit bleibt beim Aufrufer.
+
+Das Diagramm zeigt das Zielbild. Die gemeinsame Abbildung heisst im Code weiterhin DbMapping.
 
 ```mermaid
 flowchart TD
@@ -89,7 +93,7 @@ Zuerst die Referenz migrieren und weitere Varianten erst bei der Arbeit am jewei
 
 ### Lese- und Schreibseite aus einer Bindung
 
-In [appendReference](../../interlis-db/src/main/java/guru/interlis/db/DbTransfer.java#L712-L750), [projectionSize](../../interlis-db/src/main/java/guru/interlis/db/DbTransfer.java#L908-L927) und [readValue](../../interlis-db/src/main/java/guru/interlis/db/DbTransfer.java#L1510-L1589) setzt der Code heute dieselbe Reihenfolge von Ausgabefeldern voraus.
+Für numerische Referenzen kennt [ReferenceBinding](../../interlis-db/src/main/java/guru/interlis/db/ReferenceBinding.java) bereits die Projektion, ihre Breite, die Auslesereihenfolge, Schreibparameter und die Aktion bei fehlendem Ziel.
 
 Im Ziel erzeugt jede Bindung eine geordnete Leseliste und eine eigene Schreibliste. Der Builder vergibt beim Anhängen jedes SELECT-Ausdrucks dessen einsbasierten Index und übergibt dem Decoder die konkreten Indizes. Er erzeugt auch die erforderlichen Joins und eindeutigen Aliase. Die Anzahl der Parameter entsteht aus den einzelnen Parameterbindungen des Schreibausdrucks. Fragezeichen im fertigen SQL zu zählen wäre fehleranfällig.
 
@@ -135,7 +139,7 @@ Für einen bekannten Schlüssel sind Identität, konkreter Typ und Basket zu pr�
 |---|---|
 | NULL bis zur Nachführung zulässig, auch gemäss Checks | `PATCH_NULL`. Lokales Ziel bis Basketende, externes Ziel bis zur Auflösung im Endbestand nachführen. |
 | Pflichtspalte, eindeutige Zielfamilie, Schlüssel vorab verfügbar, FK aufgeschoben oder fehlend | `RESERVE_KEY`. Bei Update vorhandene ID bevorzugen. Das spätere Ziel muss die Reservierung im richtigen Basket und Typzweig einlösen. |
-| Sofort geprüfter FK oder unklarer Zweig | `DEFER_ROW` nur bei unterstütztem Ablauf. Vollständige abhängige Zeile samt Position und Eigentümer bis zum Ziel zurückstellen. Speicher begrenzen. |
+| Sofort geprüfter FK mit Pflichtspalte | `EXISTING_KEY` nutzt beim Update einen vorhandenen Schlüssel. Fehlt dieser, bricht der Import vor dem betroffenen INSERT ab. Eine Warteschlange für ganze Zeilen ist nicht implementiert. |
 | Keine sichere Aktion, z. B. unauflösbarer Pflichtzyklus mit sofortigen FKs | `REJECT`. Bekannte Einschränkungen vor dem Schreiben melden, erst in den Daten erkennbare Konflikte zurückrollen. |
 
 Für den [Smart1-Fall aus dem Audit](../development/audit-2026-12-28.md#6-smart1-mit-pflichtrollen-scheitert-bei-vorwärtsreferenzen) darf `a2b1.a1` niemals mit NULL beginnen. `strictStandaloneLink` kann die DDL einer neuen Tabelle steuern. Beim Öffnen einer existierenden Tabelle entscheiden die gelesenen Bedingungen. Aufgeschobene Fremdschlüssel heben ein `NOT NULL` nicht auf.
@@ -149,4 +153,4 @@ Für den [Smart1-Fall aus dem Audit](../development/audit-2026-12-28.md#6-smart1
 3. Beim Import die Positionen aus `Shape → PinGroup → Members → PinPart → Position` in der gelieferten Folge binden. Auf dem Rückweg dieselben Strukturtypen und Duplikate wiederherstellen. Die [XTF-Fixture](../../interlis-db/src/dbTestSupport/resources/chbase/ChbaseGeometry24.xtf) enthält drei Punkte, darunter zwei identische, sowie ein Objekt ohne `Shape`. Für den Einzelmodelltest nur den passenden Basket mit passendem Header verwenden oder alle drei Modelle der Fixture anlegen.
 4. Mit [ChbasePoints23](../../interlis-db/src/dbTestSupport/resources/chbase/ChbasePoints23.ili) wiederholen. Zusätzlich einen Katalog mit widersprüchlicher Geometrieregistrierung öffnen und die Erweiterung ohne Seiteneffekte ablehnen.
 
-Der [heutige Schreiber](../../interlis-db/src/main/java/guru/interlis/db/SchemaSql.java#L606-L637) iteriert über die Transformationen. Der [Leser](../../interlis-db/src/main/java/guru/interlis/db/DbSchemaReader.java#L765-L774) rekonstruiert nur einen Teil. Ein gemeinsamer `LayoutSettingsCodec` bekommt pro bekannter Einstellung die erlaubten Werte, die Bedeutung bei Abwesenheit und den Geltungsbereich. Ein dienstfreier Test prüft `decode(encode(options))` für alle schreibbaren Varianten einschliesslich Kombinationen. Einträge nur für bestehende Attribute und nur lesbare Altvarianten bleiben gesondert klassifiziert.
+[LayoutSettingsCodec](../../interlis-db/src/main/java/guru/interlis/db/LayoutSettingsCodec.java) enthält die Regeln für das Profil 5.5.2 und die lesbaren Altvarianten. Der dienstfreie [Codec-Test](../../interlis-db/src/test/java/guru/interlis/db/LayoutSettingsCodecTest.java) prüft die schreibbaren Einstellungen in Kombination. Expandierte Arrays teilen sich einen Tag mit kompakten Arrays und werden nur pro Attribut in TRAFO festgehalten.

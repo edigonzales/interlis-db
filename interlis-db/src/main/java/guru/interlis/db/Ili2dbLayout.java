@@ -85,33 +85,27 @@ final class Ili2dbLayout {
     private Ili2dbLayout() { }
 
     enum SchemaOption {
-        BASKET_COLUMN("--create-basket-col", "BasketHandling", "readWrite"),
-        TID_COLUMN("--create-tid-col", "TidHandling", "property"),
-        FOREIGN_KEY_INDEX("--create-fk-idx", "createForeignKeyIndex", "yes"),
-        FOREIGN_KEY("--create-fk", "createForeignKey", "yes"),
-        EXTERNAL_REFERENCE_TEXT("--sql-ext-ref-cols", "SqlExtRefCols", "enable"),
-        SCALAR_TEXT("--sql-cols-as-text", "SqlColsAsText", "enable"),
-        TYPE_DISCRIMINATOR("--create-type-discriminator", "typeDiscriminator", "always"),
-        TYPE_CONSTRAINT("--create-type-constraint", "createTypeConstraint", "True"),
-        DATASET_COLUMN("--create-dataset-col", "createDatasetCols", "addDatasetCol"),
-        STANDARD_COLUMNS("--create-std-cols", "createStdCols", "all"),
-        IMPORT_TABS("--create-import-tabs", "importTabs", "simple"),
-        UNIQUE("--create-unique", "uniqueConstraints", "create"),
-        NUMERIC_CHECKS("--create-num-checks", "numericCheckConstraints", "create"),
-        TEXT_CHECKS("--create-text-checks", "textCheckConstraints", "create"),
-        DATE_TIME_CHECKS("--create-date-time-checks", "datetimeCheckConstraints", "create"),
-        MANDATORY_CHECKS("--create-mandatory-checks", "mandatoryCheckConstraints", "create"),
-        META_INFO("--create-meta-info", "createMetaInfo", "True");
+        BASKET_COLUMN("--create-basket-col"),
+        TID_COLUMN("--create-tid-col"),
+        FOREIGN_KEY_INDEX("--create-fk-idx"),
+        FOREIGN_KEY("--create-fk"),
+        EXTERNAL_REFERENCE_TEXT("--sql-ext-ref-cols"),
+        SCALAR_TEXT("--sql-cols-as-text"),
+        TYPE_DISCRIMINATOR("--create-type-discriminator"),
+        TYPE_CONSTRAINT("--create-type-constraint"),
+        DATASET_COLUMN("--create-dataset-col"),
+        STANDARD_COLUMNS("--create-std-cols"),
+        IMPORT_TABS("--create-import-tabs"),
+        UNIQUE("--create-unique"),
+        NUMERIC_CHECKS("--create-num-checks"),
+        TEXT_CHECKS("--create-text-checks"),
+        DATE_TIME_CHECKS("--create-date-time-checks"),
+        MANDATORY_CHECKS("--create-mandatory-checks"),
+        META_INFO("--create-meta-info");
 
         final String option;
-        final String tag;
-        final String setting;
 
-        SchemaOption(String option, String name, String setting) {
-            this.option = option;
-            this.tag = PREFIX + name;
-            this.setting = setting;
-        }
+        SchemaOption(String option) { this.option = option; }
 
         static SchemaOption fromOption(String option) {
             for (var candidate : values()) {

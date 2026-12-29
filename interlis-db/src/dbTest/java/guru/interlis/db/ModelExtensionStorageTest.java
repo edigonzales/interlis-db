@@ -77,6 +77,35 @@ final class ModelExtensionStorageTest {
 
     @ParameterizedTest(name = "{0}, XTF {1}")
     @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    void extensionMatchesJointEnumAndStructureLayout(Backend backend, int version) throws Exception {
+        var fixture = new ProfileFixtures(work, version);
+        var db = POSTGIS.target(work.resolve("added.gpkg"), backend);
+        var joint = POSTGIS.target(work.resolve("joint.gpkg"), backend);
+        var original = fixture.source("Original", "CLASS Entry = Label : TEXT*20; END Entry;");
+        var addition = fixture.source("Added", """
+                STRUCTURE Note = Message : TEXT*20; END Note;
+                CLASS Survey = Rating : (low,high); Notes : LIST OF Note; END Survey;
+                """);
+        DbTestSupport.assertSchemaWithIdentityColumns(db, "Original", original, "--create-enum-tabs-with-id");
+        assertCliSuccess(db, "schemaimport", "Added", null, addition, "--add-models");
+        DbTestSupport.assertSchemaWithIdentityColumns(joint, "Original", original, "--create-enum-tabs-with-id",
+                "--model", "Added", "--model-file", addition.toString());
+        try (var expected = joint.connect(); var actual = db.connect()) {
+            DbSchemaCatalog.read(expected, joint.postgis(), joint.schema())
+                    .assertSameAs(DbSchemaCatalog.read(actual, db.postgis(), db.schema()));
+        }
+        String tag = version == 23 ? "Added.Data.Note" : "Note";
+        var input = fixture.data("Added", "added", fixture.object("Added", "Survey", "survey",
+                "<Rating>high</Rating><Notes><" + tag + "><Message>first</Message></" + tag + "></Notes>"));
+        assertCliSuccess(db, "import", "Added", "added", input);
+        try (var sql = db.connect()) {
+            assertEquals("first", scalar(sql, "SELECT message FROM " + db.table("note")
+                    + " n JOIN " + db.table("survey") + " s ON n.survey_notes=s.t_id WHERE s.rating IS NOT NULL"));
+        }
+    }
+
+    @ParameterizedTest(name = "{0}, XTF {1}")
+    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void strictSchemaAddsNewTableWithMandatoryColumns(Backend backend, int version) throws Exception {
         var fixture = new ProfileFixtures(work, version);
         var db = POSTGIS.target(work.resolve("strict-addition.gpkg"), backend);

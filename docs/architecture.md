@@ -16,7 +16,7 @@ Zwei Änderungen sollen unabhängig voneinander möglich sein. Ein bestehender i
 
 Stand `interlis-db 353d769` und `interlis-transfer 71c81e6`. Das CLI-Modul `guru.interlis.db` kompiliert die Modellauswahl, plant die relationale Abbildung und führt SQL über JDBC aus. Der Import nutzt die ili2db-Profile der XTF-Reader. Nicht speicherbare Werte brechen die Transaktion ab. Die fachliche Validierung erfolgt heute separat. [Compiler und Modell](https://github.com/edigonzales/interlis-compiler) werden über `interlisVersion` gewählt, die [Transferbibliotheken](https://github.com/edigonzales/interlis-transfer) über `transferVersion`.
 
-Der [Audit](development/audit-2026-12-28.md) zeigt zwei konkrete Stellen, an denen eine fachliche Regel unterwegs verloren geht. Beim Ergänzen eines Schemas fehlt eine zuvor gespeicherte MultiPoint-Transformation. Bei einem Smart1-Link liest der Code die Pflichtspalte korrekt, plant den Insert aber mit einem vorläufigen NULL. Deshalb beginnt der Umbau bei den Informationen, die Planung und Ausführung austauschen.
+Etappe B behebt zwei Befunde aus dem [Audit](development/audit-2026-12-28.md). Neue Klassen übernehmen die gespeicherte MultiPoint-Transformation. Für Smart1-Links bestimmt der physische Katalog, ob ein Schlüssel bereits beim Einfügen vorliegen muss. Der [relationale Plan](architecture/relational-plan.md) beschreibt die gemeinsame Abbildung und ihre Grenzen.
 
 ## Zielbild
 

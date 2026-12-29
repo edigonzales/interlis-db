@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static guru.interlis.db.DbTestSupport.assertCliFailure;
 import static guru.interlis.db.DbTestSupport.assertCliSuccess;
 import static guru.interlis.db.DbTestSupport.child;
 import static guru.interlis.db.DbTestSupport.children;
@@ -54,9 +55,34 @@ final class Smart1ForwardInteropTest {
         assertPaths(output, 1);
 
         assertCliSuccess(db, "import", model, null, backward);
+        assertCliSuccess(db, "import", model, null, forward);
         var combined = work.resolve("combined.xtf");
         reference.run(db, "%ILI_FROM_DB", "--export", "--models", model, combined.toString());
-        assertPaths(combined, 2);
+        assertPaths(combined, 3);
+
+        var identified = db.peer("smart1_identified");
+        reference.run(identified, work.toString(), "--schemaimport", "--models", model,
+                "--createBasketCol", "--createTidCol", source.toString());
+        assertCliSuccess(identified, "import", model, "existing", forward);
+        var before = storedPaths(identified);
+        assertEquals(2, before.size());
+        assertCliSuccess(identified, "update", model, "existing", forward);
+        assertEquals(before, storedPaths(identified));
+        for (String replacement : List.of("", fixture.object(model, "Club", "q", ""))) {
+            var bad = fixture.data(model, "forward", links + targets.replace(fixture.object(model, "Pilot", "q", ""), replacement));
+            assertCliFailure(identified, "update", model, "existing", bad, "to q");
+            assertEquals(before, storedPaths(identified));
+        }
+    }
+
+    private static List<List<String>> storedPaths(TestDatabase db) throws Exception {
+        try (var sql = db.connect()) {
+            return DbSchemaCatalog.orderedRows(sql, """
+                    SELECT p.t_ili_tid, p.t_id, m.organisation, c.t_ili_tid, m.t_basket
+                    FROM %s m JOIN %s p ON p.t_id=m.participant JOIN %s c ON c.t_id=m.organisation
+                    ORDER BY p.t_ili_tid
+                    """.formatted(db.table("membership"), db.table("person"), db.table("club")));
+        }
     }
 
     private static void assertPaths(Path file, int copies) throws Exception {

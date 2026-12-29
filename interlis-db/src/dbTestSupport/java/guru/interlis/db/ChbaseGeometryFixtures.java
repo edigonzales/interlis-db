@@ -4,6 +4,7 @@ import guru.interlis.db.DbTestSupport.Target;
 import org.w3c.dom.Element;
 
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,7 @@ final class ChbaseGeometryFixtures {
     private final String points;
     private final String lines;
     private final String surfaces;
-    private final Path pointModel;
+    final Path pointModel;
     private final Path lineModel;
     private final Path surfaceModel;
     final Path input;
@@ -43,6 +44,36 @@ final class ChbaseGeometryFixtures {
 
     String model() {
         return points;
+    }
+
+    Path pointInput() throws Exception {
+        String xml = Files.readString(input);
+        String end = version == 23 ? "</" + points + ".Data>" : "</Data>";
+        String first = xml.substring(0, xml.indexOf(end) + end.length());
+        for (String model : List.of(lines, surfaces)) {
+            first = first.replace("<i:model>" + model + "</i:model>", "")
+                    .replaceAll("<MODEL NAME=\"" + model + "\"[^>]*>", "");
+        }
+        return Files.writeString(input.resolveSibling("points.xtf"), first + (version == 23
+                ? "</DATASECTION></TRANSFER>" : "</i:datasection></i:transfer>"));
+    }
+
+    void assertPointDelivery(Path output) throws Exception {
+        var baskets = children(readDataSection(output, version));
+        assertEquals(1, baskets.size());
+        assertPoints(basket(baskets, version, points, "fixture-points-b"), points, "fixture-points");
+    }
+
+    void assertPointLayout(Target db) throws Exception {
+        try (var sql = db.connect()) {
+            assertEquals("coalesce", DbTestSupport.scalar(sql, "SELECT setting FROM " + db.table("t_ili2db_trafo")
+                    + " WHERE iliname='" + points + ".Data.PinSet.Shape' AND tag='ch.ehi.ili2db.multiPointTrafo'"));
+            assertEquals("MULTIPOINT:2056:2", DbTestSupport.scalar(sql, db.postgis()
+                    ? "SELECT upper(type)||':'||srid||':'||coord_dimension FROM geometry_columns WHERE f_table_schema='"
+                        + db.schema() + "' AND f_table_name='pinset' AND f_geometry_column='shape'"
+                    : "SELECT geometry_type_name||':'||srs_id||':'||(2+z+m) FROM gpkg_geometry_columns"
+                        + " WHERE table_name='pinset' AND column_name='shape'"));
+        }
     }
 
     String referenceModels() {

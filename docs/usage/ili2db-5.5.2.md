@@ -1,6 +1,6 @@
 # Wie weit ersetzt interlis-db die CLI von ili2db 5.5.2?
 
-Stand 28. Dezember 2026 · interlis-db `353d769` · interlis-transfer `71c81e6` · [Audit und Gegenproben](../development/audit-2026-12-28.md)
+Ausgangsstand 28. Dezember 2026 mit [Fortschreibung bis Etappe B](../development/refactoring-plan.md) · interlis-db `353d769` · interlis-transfer `71c81e6` · [Audit und Gegenproben](../development/audit-2026-12-28.md)
 
 **Ein Austausch der Programmdatei reicht heute für keinen der sechs Datenbankbefehle.** Die beiden Programme können in vielen Fällen dieselbe Datenbank benutzen. Ein Aufrufer muss aber Argumente umschreiben und für einige Funktionen die fachliche Verantwortung übernehmen. Besonders folgenreich sind die Unterschiede bei Validierung, IDs, Rundung und der automatischen Modellwahl.
 
@@ -49,7 +49,7 @@ Für ili2gpkg sind 112 Optionsnamen relevant, für ili2pg 118. Gemeinsam genutzt
 | Prüfung | Modellvalidierung standardmässig aktiv. Daten können beim Import und Export zurückgewiesen werden. | Separate Validierung. Die CLI prüft Protokoll und Speicherbarkeit. SQL-Constraints decken einen Teil der Modellregeln ab. |
 | Rundung | Standardmässig gemäss Modell. | Beim geprüften MultiCoord blieben zusätzliche Stellen erhalten, wie mit `--disableRounding`. |
 | Gewöhnliche IDs | Spaltenwahl und Verwendung separat. `--importBid`, `--importTid` und `--exportTid` sind standardmässig aus. | BID wird eingetragen, TID bei vorhandener Spalte. Export nutzt vorhandene IDs und generiert gegebenenfalls Ersatz. Fachliche OIDs gesondert betrachten. |
-| Schemafortschreibung | Erneuter Schemaimport auf dasselbe Ziel möglich. | Explizit `--add-models`, keine Änderung existierender Fachtabellen. Bei einer MultiPoint-Erweiterung abweichende TRAFO. |
+| Schemafortschreibung | Erneuter Schemaimport auf dasselbe Ziel möglich. | Explizit `--add-models`, keine Änderung existierender Fachtabellen. Neue Klassen übernehmen seit R04 auch die gespeicherte MultiPoint-Regel. |
 | Fehler und Ausgabe | Unbekannter Schalter im Versuch Exit 1. Hilfe und Versionsausgabe auf stderr. | Aufruffehler 2, Operationsfehler 1, Abbruch 130. Hilfe auf stdout, `--version` fehlt. Kein gleichwertiges Referenzlog. |
 
 Die Referenzdefaults stehen in [Ili2db.initDefaultConfig](https://github.com/claeis/ili2db/blob/4607cc3a1171ed8a885ed83076c197a12559b41f/src/ch/ehi/ili2db/base/Ili2db.java#L219-L244) und [Config](https://github.com/claeis/ili2db/blob/4607cc3a1171ed8a885ed83076c197a12559b41f/src/ch/ehi/ili2db/gui/Config.java#L617-L632). Der [native Parser](../../interlis-db/src/main/java/guru/interlis/db/Main.java#L273-L482) und [Ili2dbLayout](../../interlis-db/src/main/java/guru/interlis/db/Ili2dbLayout.java#L87-L165) liefern die Gegenprobe. Die Werte von bestehenden Schemata liest [DbSchemaReader](../../interlis-db/src/main/java/guru/interlis/db/DbSchemaReader.java#L703-L795). Dabei wird auch der Sender geprüft. Ein fremder Sender mit physisch ähnlichem Layout kann deshalb abgewiesen werden.
@@ -168,12 +168,12 @@ Massgeblich sind die Parser aus dem [Referenztag 5.5.2](https://github.com/claei
 | ili2db 5.5.2 | Parser | Stand | interlis-db | Wirkung und Grenzen |
 |---|---|---|---|---|
 | `--noSmartMapping[=B]` | A277 | Fest | `schemaimport` | Natives Ausgangsprofil ist newClass ohne optionale Strukturtransformationen. Nullbarkeit und CRS separat abgleichen. |
-| `--smart1Inheritance[=B]` | A281 | Teil | `--inheritance smart1` | Vererbung vorhanden. Explizite Strukturtransformationen und Bogensegmentierung mit Smart1 abgewiesen. |
+| `--smart1Inheritance[=B]` | A281 | Teil | `--inheritance smart1` | Seit R06 auch Links vor ihren Zielen im Referenzschema. Explizite Strukturtransformationen und Bogensegmentierung mit Smart1 abgewiesen. |
 | `--smart2Inheritance[=B]` | A285 | Teil | `--inheritance smart2` | Konkrete Tabellen. Einschränkungen bei JSON, Pflichtprüfungen und Erweiterungen. |
 | `--coalesceCatalogueRef[=B]` | A289 | Teil | `--coalesce-catalogue-ref` | CHBase V1 in newClass und Smart2, einschliesslich alternativer Smart2-Ziele. |
 | `--coalesceMultiSurface[=B]` | A293 | Teil | `--coalesce-multi-surface` | Kompakte XY-/XYZ-Strukturen in newClass und Smart2. |
 | `--coalesceMultiLine[=B]` | A297 | Teil | `--coalesce-multi-line` | MultiLine und MultiDirectedLine in newClass und Smart2. |
-| `--coalesceMultiPoint[=B]` | A301 | Teil | `--coalesce-multi-point` | Markierte Punktstruktur. Bei Erweiterung geht die Auswahl für neue Attribute verloren. |
+| `--coalesceMultiPoint[=B]` | A301 | Teil | `--coalesce-multi-point` | Markierte XY-/XYZ-Punktstrukturen in newClass und Smart2, auch bei `--add-models`. |
 | `--coalesceArray[=B]` | A305 | Teil | `--coalesce-array` | Markierte Arrays in newClass und Smart2. GeoPackage als JSON, PostgreSQL als typisiertes Array. |
 | `--coalesceJson[=B]` | A309 | Teil | `--coalesce-json` | Markierte JSON-Werte bei Neuanlage in newClass, auch kombiniert mit EXPAND. |
 | `--expandStruct[=B]` | A313 | Teil | `--expand-struct` | Markierte Strukturen in newClass und Smart2. Einschränkungen bei Enum-Optionen und Textprofil. |

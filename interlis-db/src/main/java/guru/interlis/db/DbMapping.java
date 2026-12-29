@@ -56,7 +56,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -401,12 +400,11 @@ final class DbMapping {
     private final Map<SymbolRef, List<CompositionColumn>> byChild;
     private final List<EmbeddedAssociation> associations;
     private final Map<SymbolRef, SymbolRef> roleOwners;
-    private final Map<String, Set<String>> earlyReferences;
     private final Map<SymbolRef, CollectionKind> singleCollections;
 
     DbMapping(TransferPlan plan, LanguageVersion version, List<Table> tables, List<CompositionColumn> compositionColumns,
               List<EmbeddedAssociation> associations, Optional<DbCrsPair> crsPair, List<SymbolRef> selectedModels,
-              DbInheritance inheritance, Set<Ili2dbLayout.SchemaOption> schemaOptions, Map<String, Set<String>> requiredReferences) {
+              DbInheritance inheritance, Set<Ili2dbLayout.SchemaOption> schemaOptions, Map<Column, ReferenceBinding.Forward> writes) {
         this.plan = plan;
         this.schemaOptions = Set.copyOf(schemaOptions);
         this.inheritance = inheritance;
@@ -441,7 +439,8 @@ final class DbMapping {
                         table.directCollections().stream().flatMap(collection -> collection.columns().stream())))
                 .filter(column -> column.kind() == Kind.REFERENCE).toList();
         for (var column : referenceColumns) {
-            referenceBindings.put(column, new ReferenceBinding(column, version, referenceRoot(column).hasDiscriminator()));
+            referenceBindings.put(column, new ReferenceBinding(column, version, referenceRoot(column).hasDiscriminator(),
+                    writes.getOrDefault(column, ReferenceBinding.Forward.PATCH_NULL)));
         }
         referenceTables = referenceColumns.stream().collect(Collectors.groupingBy(column -> column.target().orElseThrow(),
                         Collectors.mapping(column -> table(column.targetRelation()), Collectors.collectingAndThen(
@@ -493,17 +492,6 @@ final class DbMapping {
         this.associations = List.copyOf(associations);
         roleOwners = associations.stream().filter(association -> !association.linkTable() && association.owners().size() == 1)
                 .collect(Collectors.toUnmodifiableMap(association -> association.role().symbol(), EmbeddedAssociation::owner));
-        var early = new HashMap<String, Set<String>>();
-        for (var table : tables) {
-            var required = requiredReferences.getOrDefault(table.name(), Set.of());
-            if (required.isEmpty()) continue;
-            var references = table.columns().stream().filter(column -> required.contains(column.name())
-                            && (singleTargetEmbeddedRole(table, column) || strictStandaloneLinkRole(table, column)
-                            || mandatoryCheckReference(table, column)))
-                    .map(Column::name).collect(Collectors.toUnmodifiableSet());
-            if (!references.isEmpty()) early.put(table.name(), references);
-        }
-        earlyReferences = Map.copyOf(early);
     }
 
     private static <K, V> Map<K, List<V>> indexCompositions(List<V> compositions, Function<V, K> key) {
@@ -572,10 +560,6 @@ final class DbMapping {
 
     CollectionKind singleCollection(Column column) { return singleCollections.get(column.slot().symbol()); }
 
-    boolean requiresEarlyReference(Table table, Column column) {
-        return earlyReferences.getOrDefault(table.name(), Set.of()).contains(column.name());
-    }
-
     boolean strictStandaloneLink(Table table) {
         if (profile() != DbInheritance.Profile.NEW_CLASS || table.object().kind() != SymbolKind.ASSOCIATION
                 || table.object().baseType().isPresent() || hasSubtypes(plan, table.object().symbol())) return false;
@@ -583,10 +567,6 @@ final class DbMapping {
         return roles.size() == 2 && roles.stream().allMatch(role -> !role.role().external() && !role.role().ordered()
                 && role.role().targets().size() == 1 && role.role().aggregation() == RoleAggregation.NONE
                 && !CardinalityUpper.finite(1).equals(role.role().cardinality().upper()));
-    }
-
-    private boolean strictStandaloneLinkRole(Table table, Column column) {
-        return column.slot() instanceof RoleSlot && column.kind() == Kind.REFERENCE && strictStandaloneLink(table);
     }
 
     boolean singleTargetEmbeddedRole(Table table, Column column) {
@@ -876,11 +856,7 @@ final class DbMapping {
                 .anyMatch(topic -> plan.rootModels().contains(topic.model()) && DbDomains.deferred(topic))) {
             throw unsupported("deferred generic domains require --multi-srs");
         }
-        var names = new HashMap<SymbolRef, String>();
-        var associations = new ArrayList<EmbeddedAssociation>();
-        var linkRoles = new HashMap<SymbolRef, List<AssociationRole>>();
-        for (var object : objects) {
-            token.throwIfCancellationRequested();
+        var rules = MappingRules.describe(plan, objects, profile, object -> {
             String topic = object.topic().flatMap(plan::topic).map(value -> value.name().declared().last()).orElse(null);
             String declaredModel = plan.model(object.model()).orElseThrow().name().declared().last();
             String name = allocator.mappedTable(object.name().declared().toString(), declaredModel, topic,
@@ -888,21 +864,12 @@ final class DbMapping {
             if (reservedTable(name, gpkg)) {
                 throw unsupported("type " + object.name().declared() + " maps to technical table " + name);
             }
-            if (object.kind() == SymbolKind.ASSOCIATION) {
-                var roles = describeRoles(plan, object);
-                var embedded = embeddedAssociation(plan, object, name, roles, profile);
-                if (embedded.isPresent()) {
-                    associations.add(embedded.orElseThrow());
-                    if (!embedded.orElseThrow().linkTable()) continue;
-                }
-                if (object.baseType().isEmpty()) linkRoles.put(object.symbol(), roles);
-            }
-            names.put(object.symbol(), name);
-        }
-        var referenced = new HashSet<SymbolRef>();
-        linkRoles.values().forEach(roles -> roles.forEach(role -> referenced.addAll(role.targets())));
-        associations.forEach(association -> referenced.addAll(association.targetRole().targets()));
-        var inheritance = DbInheritance.plan(plan, objects, names, profile, allocator, referenced,
+            return name;
+        });
+        var names = rules.names();
+        var linkRoles = rules.linkRoles();
+        var associations = rules.associations();
+        var inheritance = DbInheritance.plan(plan, objects, names, profile, allocator, rules.referencedTypes(),
                 schemaOptions.contains(Ili2dbLayout.SchemaOption.TYPE_DISCRIMINATOR));
         var discriminated = inheritance.relations().stream().filter(DbInheritance.Relation::discriminator)
                 .map(relation -> relation.object().symbol()).collect(Collectors.toSet());

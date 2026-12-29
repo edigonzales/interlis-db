@@ -41,6 +41,59 @@ final class ChbaseGeometryStorageTest {
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
     @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    void extendedPointsMatchJointCreation(Backend backend, int version) throws Exception {
+        var base = new MultiFileImportFixtures(work, version);
+        var points = new ChbaseGeometryFixtures(work, version);
+        var db = POSTGIS.target(work.resolve("extended.gpkg"), backend);
+        var joint = POSTGIS.target(work.resolve("joint.gpkg"), backend);
+        DbTestSupport.assertSchemaWithIdentityColumns(db, base.model, base.source, "--coalesce-multi-point");
+        var original = base.delivery("original", base.basket("first", base.place("item", "Original")));
+        assertCliSuccess(db, "import", base.model, "original", original);
+        String key = "SELECT t_id FROM " + db.table("place") + " WHERE label='Original'";
+        try (var sql = db.connect()) {
+            String id = scalar(sql, key);
+            assertNotNull(id);
+            var before = DbSchemaCatalog.read(sql, db.postgis(), db.schema());
+            corruptPointRegistration(db, sql);
+            assertCliFailure(db, "schemaimport", points.model(), null, points.pointModel,
+                    "Inconsistent COLUMN_PROP.srid for pinset.shape", "--add-models");
+            before.assertSameAs(DbSchemaCatalog.read(sql, db.postgis(), db.schema()));
+            assertEquals(id, scalar(sql, key));
+            execute(sql, "DROP TRIGGER wrong_srid" + (db.postgis() ? " ON " + db.table("t_ili2db_column_prop") : ""));
+            assertCliSuccess(db, "schemaimport", points.model(), null, points.pointModel, "--add-models");
+            assertEquals(id, scalar(sql, key));
+        }
+        DbTestSupport.assertSchemaWithIdentityColumns(joint, base.model, base.source, "--coalesce-multi-point",
+                "--model", points.model(), "--model-file", points.pointModel.toString());
+        points.assertPointLayout(db);
+        try (var expected = joint.connect(); var actual = db.connect()) {
+            DbSchemaCatalog.read(expected, joint.postgis(), joint.schema())
+                    .assertSameAs(DbSchemaCatalog.read(actual, db.postgis(), db.schema()));
+        }
+        assertCliSuccess(db, "import", points.model(), "points", points.pointInput());
+        var out = work.resolve("points-out.xtf");
+        assertCliSuccess(db, "export", points.model(), "points", out);
+        points.assertPointDelivery(out);
+    }
+
+    // Introduce a mismatch after the physical geometry was created, just before the transactional rebind.
+    private static void corruptPointRegistration(Target db, Connection sql) throws SQLException {
+        String props = db.table("t_ili2db_column_prop");
+        String condition = "NEW.tablename='pinset' AND NEW.tag='ch.ehi.ili2db.srid'";
+        if (db.postgis()) {
+            String function = db.table("wrong_srid") + "()";
+            execute(sql, "CREATE FUNCTION " + function + " RETURNS trigger LANGUAGE plpgsql AS $$ "
+                    + "BEGIN NEW.setting := '4326'; RETURN NEW; END $$");
+            execute(sql, "CREATE TRIGGER wrong_srid BEFORE INSERT ON " + props + " FOR EACH ROW WHEN ("
+                    + condition + ") EXECUTE FUNCTION " + function);
+        } else {
+            execute(sql, "CREATE TRIGGER wrong_srid AFTER INSERT ON " + props + " WHEN " + condition
+                    + " BEGIN UPDATE " + props + " SET setting='4326' WHERE rowid=NEW.rowid; END");
+        }
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
+    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void collectionStorageAndAtomicExport(Backend backend, int version) throws Exception {
         var fixture = new ChbaseGeometryFixtures(work, version);
         var db = POSTGIS.target(work.resolve("chbase-geometry.gpkg"), backend);

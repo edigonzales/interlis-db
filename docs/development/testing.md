@@ -43,9 +43,17 @@ XTF-Dateien, dateiübergreifende `EXTERNAL`-Referenzen und die Importstatistik.
 `MultiFileImportStorageTest` prüft den Rollback bei Fehlern in einer späteren
 Datei sowie BID/TID-Kollisionen in beiden Reihenfolgen, mit UUID, Filter und
 wiederholter BID. `Smart1ForwardInteropTest` legt das Schema mit den
-ili2db-Standardoptionen an. Die Referenz importiert Links vor ihren Zielen,
-der native Import liest die umgekehrte Reihenfolge. Beide Exporte werden
-über die tatsächlichen Zielklassen verglichen.
+ili2db-Standardoptionen an. Der native Import liest beide Linkreihenfolgen.
+Die Exporte beider Werkzeuge werden über die tatsächlichen Zielklassen
+verglichen. Mit gespeicherten TIDs folgen Update, fehlendes Ziel und falscher
+Typzweig. `SqlConstraintTest` prüft zusätzlich sofort geprüfte Fremdschlüssel.
+
+`ChbaseGeometryStorageTest` vergleicht die MultiPoint-Erweiterung mit der
+gemeinsamen Anlage und erzwingt per Trigger eine falsche SRID vor dem Commit.
+Nach dem Rollback muss der zweite Versuch gelingen. `ModelExtensionStorageTest`
+vergleicht auch die Abbildung von Enum und Strukturliste. Der Werkzeugwechsel
+wird in `ChbaseGeometryInteropTest` und `ModelExtensionInteropTest` geprüft.
+
 `--tests '*MultiFileMutationInteropTest.*Update*'` prüft den Werkzeugwechsel
 nach einem gefilterten Mehrdatei-Update. `MultiFileMutationStorageTest` prüft
 den Rollback bei fehlerhaftem XML in einer späteren Datei.

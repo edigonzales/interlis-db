@@ -435,6 +435,41 @@ final class SqlConstraintTest {
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
     @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    void immediateKeyAllowsOnlyAlreadyStoredTargets(Backend backend, int version) throws Exception {
+        withDatabase(backend, db -> {
+            String model = "ImmediateLinks";
+            var fixture = new ProfileFixtures(work, version);
+            DbTestSupport.assertSchemaWithIdentityColumns(db, model, fixture.strictLinkModel(model), "--sql-not-null");
+            String data = fixture.strictLinkObjects(model, "valid", "original", "Site");
+            var input = fixture.data(model, "valid", data);
+            assertCliSuccess(db, "import", model, "valid", input);
+            try (var sql = db.connect()) {
+                String link = db.table("membership");
+                String ids = "SELECT assetend || ':' || siteend FROM " + link;
+                String before = scalar(sql, ids);
+                if (db.postgis()) {
+                    execute(sql, "ALTER TABLE " + link + " ADD FOREIGN KEY (siteend) REFERENCES " + db.table("site"));
+                } else {
+                    execute(sql, "ALTER TABLE membership RENAME TO old_links");
+                    execute(sql, "CREATE TABLE membership (T_Id INTEGER PRIMARY KEY, T_basket INTEGER NOT NULL,"
+                            + " assetend INTEGER NOT NULL, siteend INTEGER NOT NULL REFERENCES site,"
+                            + " CONSTRAINT \"asset link\" FOREIGN KEY (\"assetend\") REFERENCES asset(T_Id)"
+                            + " DEFERRABLE INITIALLY DEFERRED)");
+                    execute(sql, "INSERT INTO membership SELECT t_id,t_basket,assetend,siteend FROM old_links");
+                    execute(sql, "DROP TABLE old_links");
+                }
+                assertCliSuccess(db, "update", model, "valid", input);
+                assertEquals(before, scalar(sql, ids));
+                var bad = fixture.data(model, "next", data.replace("valid-", "next-"));
+                assertCliFailure(db, "import", model, "next", bad, "Immediate foreign key requires an existing target next-site");
+                assertEquals(before, scalar(sql, ids));
+                assertRolledBack(db, sql, 1, 1);
+            }
+        });
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
+    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void strictSmart1KeepsSubtypeColumnsNullableInTheSharedTable(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlStrictSmart1";

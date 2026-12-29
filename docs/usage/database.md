@@ -238,6 +238,12 @@ Ziel-ID. GeoPackage speichert die Einstellung und lässt die Spalten
 nullable. Die zusätzlichen `ATTRNAME`-Einträge für Namen von Checks auf
 Referenzattributen bezeichnen keine physischen Spalten.
 
+Bei lokalen Pflichtreferenzen mit genau einer Zielspalte, auch in Smart1-Links,
+kann der Import die Ziel-ID vorab reservieren, wenn der Fremdschlüssel fehlt
+oder erst beim Commit geprüft wird. Bei sofortiger Prüfung muss das Ziel
+bereits existieren. Ein Update kann die vorhandene ID verwenden. Fehlende
+Ziele und unzulässige Typzweige führen zum Rollback.
+
 `schemaimport --create-meta-info` schreibt die Modellmetadaten in
 `T_ILI2DB_META_ATTRS`. Dazu gehören deklarierte Meta-Attribute,
 Kardinalitäten, Rollenarten und die SQL-Namen der Klassen eines Topics.
@@ -256,7 +262,10 @@ Mit `--coalesce-multi-point`, `--coalesce-multi-line` und
 `--coalesce-multi-surface` lassen sich die drei kompakten
 Geometrieabbildungen für XY- und XYZ-Strukturen einzeln aktivieren.
 Die Geometriespalte übernimmt den CRS, die Dimension und die Grenzen
-der Koordinatendomäne der inneren Struktur.
+der Koordinatendomäne der inneren Struktur. `--add-models` übernimmt die
+gespeicherten Einstellungen auch für neue MultiPoint-Attribute. Bei einem
+Widerspruch zwischen Geometrieregistrierung und Spaltenmetadaten rollt
+die Erweiterung zurück.
 
 Mit `schemaimport --expand-struct` legt das Kommando ein `newClass`- oder
 Smart2-Schema mit den Fachspalten für `ili2db.mapping=EXPAND` an. In

@@ -17,17 +17,21 @@ import static guru.interlis.db.Database.quote;
 
 /** JDBC layout of one numeric reference. Only the key and optional position are stored on the source. */
 final class ReferenceBinding {
+    enum Forward { PATCH_NULL, RESERVE_KEY, EXISTING_KEY, REJECT }
+
     private enum Field { KEY, TID, TYPE, BID, POSITION }
 
     record Target(long id, String tid, String type, String bid, Optional<BigInteger> position) { }
 
     private final Column column;
+    private final Forward forward;
     private final List<Field> projection;
     private final List<String> writeColumns;
 
-    ReferenceBinding(Column column, LanguageVersion version, boolean discriminator) {
+    ReferenceBinding(Column column, LanguageVersion version, boolean discriminator, Forward forward) {
         if (column.kind() != DbMapping.Kind.REFERENCE) throw new IllegalArgumentException("Expected numeric reference");
         this.column = column;
+        this.forward = forward;
         var fields = new ArrayList<>(List.of(Field.KEY, Field.TID));
         if (discriminator) fields.add(Field.TYPE);
         if (version == LanguageVersion.ILI23 && column.external()) fields.add(Field.BID);
@@ -36,6 +40,7 @@ final class ReferenceBinding {
         writeColumns = column.positionColumn().map(name -> List.of(column.name(), name)).orElseGet(() -> List.of(column.name()));
     }
 
+    Forward forward() { return forward; }
     int readWidth() { return projection.size(); }
     boolean projectsTargetBid() { return projection.contains(Field.BID); }
     List<String> writeColumns() { return writeColumns; }

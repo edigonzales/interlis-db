@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static guru.interlis.db.Database.quote;
+import static guru.interlis.db.LayoutSettingsCodec.UUID_DEFAULT;
 import static guru.interlis.db.Ili2dbLayout.ATTRNAME;
 import static guru.interlis.db.Ili2dbLayout.ATTRNAME_KEY;
 import static guru.interlis.db.Ili2dbLayout.BASKET;
@@ -41,7 +42,6 @@ import static guru.interlis.db.Ili2dbLayout.META_ATTRS;
 import static guru.interlis.db.Ili2dbLayout.MODEL;
 import static guru.interlis.db.Ili2dbLayout.MODEL_KEY;
 import static guru.interlis.db.Ili2dbLayout.PREFIX;
-import static guru.interlis.db.Ili2dbLayout.SCHEMA_SENDER;
 import static guru.interlis.db.Ili2dbLayout.SEQUENCE;
 import static guru.interlis.db.Ili2dbLayout.SEQ_COLUMN;
 import static guru.interlis.db.Ili2dbLayout.SETTINGS;
@@ -53,7 +53,6 @@ import static guru.interlis.db.Ili2dbLayout.USER_COLUMN;
 
 /** DDL and parameterized ili2db metadata for the 5.5.2 profile. */
 final class SchemaSql {
-    private static final String UUID_DEFAULT = "uuid_generate_v4()";
 
     private SchemaSql() { }
 
@@ -362,8 +361,10 @@ final class SchemaSql {
              var tableProps = insert(connection, d, TABLE_PROP, "tablename, tag, setting", 3);
              var colProps = insert(connection, d, COLUMN_PROP, "tablename, subtype, columnname, tag, setting", 5)) {
             if (newSchema) {
-                writeSettings(settings, d.gpkg(), plan);
-                if (createGeometryIndexes) row(settings, Ili2dbLayout.CREATE_GEOMETRY_INDEX, "True");
+                var profile = LayoutSettingsCodec.forPlan(plan, createGeometryIndexes);
+                for (var entry : LayoutSettingsCodec.encode(profile, d.gpkg()).entrySet()) {
+                    row(settings, entry.getKey(), entry.getValue());
+                }
             }
             for (var declaration : plan.addedVirtualClasses()) {
                 token.throwIfCancellationRequested();
@@ -601,39 +602,6 @@ final class SchemaSql {
 
     static String literal(String value) {
         return "'" + value.replace("'", "''") + "'";
-    }
-
-    private static void writeSettings(PreparedStatement statement, boolean gpkg, SchemaPlan plan) throws SQLException {
-        row(statement, PREFIX + "sender", SCHEMA_SENDER);
-        if (!plan.sqlNotNull()) row(statement, PREFIX + "SqlNull", "enable");
-        row(statement, PREFIX + "defaultSrsAuthority", "EPSG");
-        row(statement, PREFIX + "defaultSrsCode", Integer.toString(plan.defaultEpsg()));
-        row(statement, PREFIX + "maxSqlNameLength", "60");
-        if (plan.enumOptions().itfCodes()) row(statement, Ili2dbLayout.ENUM_ITF_CODE, "yes");
-        if (plan.enumOptions().textColumns()) row(statement, Ili2dbLayout.ENUM_TEXT_COLUMN, "addTxtCol");
-        if (plan.enumOptions().beautify()) row(statement, Ili2dbLayout.ENUM_BEAUTIFY, "underscore");
-        if (plan.enumOptions().lookup() != DbEnumOptions.Lookup.NONE) {
-            row(statement, Ili2dbLayout.ENUM_DEFINITIONS, plan.enumOptions().lookup().setting);
-        }
-        String inheritance = plan.mapping().profile().setting;
-        if (inheritance != null) row(statement, PREFIX + "inheritanceTrafo", inheritance);
-        for (var transformation : Ili2dbLayout.AttributeTransformation.values()) {
-            if (plan.transformations().contains(transformation)) row(statement, transformation.tag, transformation.setting);
-        }
-        for (var option : Ili2dbLayout.SchemaOption.values()) {
-            if (plan.schemaOptions().contains(option)) row(statement, option.tag, option.setting);
-        }
-        row(statement, "ch.interlis.ili2c.ilidirs", "%ILI_FROM_DB");
-        if (plan.multiSrs()) row(statement, Ili2dbLayout.USE_EPSG_IN_NAMES, "True");
-        if (plan.strokeArcs()) row(statement, Ili2dbLayout.STROKE_ARCS, Ili2dbLayout.STROKE_ARCS_ENABLED);
-        if (plan.mapping().crsPair().isPresent()) {
-            row(statement, Ili2dbLayout.SRS_MODEL_ASSIGNMENT, plan.mapping().crsPair().orElseThrow().assignment().setting());
-        }
-        if (plan.splitGeometries() || gpkg) {
-            row(statement, Ili2dbLayout.GEOMETRY_LAYOUT, plan.splitGeometries()
-                    ? Ili2dbLayout.SINGLE_GEOMETRY : Ili2dbLayout.MULTIPLE_GEOMETRIES);
-        }
-        if (!gpkg) row(statement, PREFIX + "uuidDefaultValue", UUID_DEFAULT);
     }
 
     private static PreparedStatement insert(Connection connection, Dialect dialect, String table, String columns,

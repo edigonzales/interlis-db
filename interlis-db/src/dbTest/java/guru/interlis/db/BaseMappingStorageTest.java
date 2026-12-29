@@ -216,7 +216,8 @@ final class BaseMappingStorageTest {
 
         assertExistingTargetPreserved(POSTGIS.target(work.resolve("occupied.gpkg"), backend), model, ili);
         var cancelledDb = POSTGIS.target(work.resolve("cancelled.gpkg"), backend);
-        var plan = SchemaPlan.read(List.of(model), ili, List.of(), !postgis, !postgis, 2056, false,
+        var sources = SchemaSources.read(List.of(model), ili, List.of(), CancellationToken.none());
+        var plan = SchemaPlan.plan(sources, !postgis, !postgis, 2056, false,
                 java.util.Optional.empty(), new SqlNames(), DbInheritance.Profile.NEW_CLASS, Set.of(), false,
                 DbEnumOptions.DEFAULT, Set.of(Ili2dbLayout.SchemaOption.BASKET_COLUMN, Ili2dbLayout.SchemaOption.TID_COLUMN),
                 false, CancellationToken.none());

@@ -29,6 +29,36 @@ final class ChbaseGeometryInteropTest {
         POSTGIS.close();
     }
 
+    @Test void geoPackageExtend23() throws Exception { extend(23, null); }
+    @Test void geoPackageExtend24() throws Exception { extend(24, null); }
+    @Test void postgisExtend23() throws Exception { extend(23, POSTGIS.container()); }
+    @Test void postgisExtend24() throws Exception { extend(24, POSTGIS.container()); }
+
+    private void extend(int version, PostgreSQLContainer postgres) throws Exception {
+        var points = new ChbaseGeometryFixtures(work, version);
+        var base = new MultiFileImportFixtures(work, version);
+        var legacy = new TestDatabase(work, postgres, "points_legacy", "v" + version + "_");
+        var own = legacy.peer("points_own");
+        var reference = new ReferenceTool(work, legacy.postgis());
+        schema(reference, legacy, work, base.model, "newClass", "--coalesceMultiPoint");
+        reference.run(legacy, work.toString(), "--schemaimport", "--models", points.model());
+        DbTestSupport.assertSchemaWithIdentityColumns(own, base.model, base.source, "--coalesce-multi-point");
+        assertCliSuccess(own, "schemaimport", points.model(), null, points.pointModel, "--add-models");
+        var input = points.pointInput();
+        for (var db : List.of(legacy, own)) {
+            points.assertPointLayout(db);
+            var out = work.resolve(db.schema() + "-points.xtf");
+            if (db == legacy) {
+                assertCliSuccess(db, "import", points.model(), "points", input);
+                exportDataset(reference, db, "points", out);
+            } else {
+                importDataset(reference, db, "points", input);
+                assertCliSuccess(db, "export", points.model(), "points", out);
+            }
+            points.assertPointDelivery(out);
+        }
+    }
+
     @Test void geoPackage23() throws Exception { exchange(23, null); }
     @Test void geoPackage24() throws Exception { exchange(24, null); }
     @Test void postgis23() throws Exception { exchange(23, POSTGIS.container()); }

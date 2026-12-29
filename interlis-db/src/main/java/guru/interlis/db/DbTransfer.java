@@ -2349,7 +2349,7 @@ final class DbTransfer {
                         if (column.kind() == DbMapping.Kind.REFERENCE) {
                             var source = new ReferenceColumn(collection.table(), column);
                             Long targetId = referenceId(source, rowId, context, basket,
-                                    (Reference) item, false, column.external());
+                                    (Reference) item, mapping.referenceBinding(column).forward(), column.external());
                             index = mapping.referenceBinding(column).bind(statement, index, targetId, Optional.empty());
                         } else {
                             index = bindScalar(statement, index, column, item);
@@ -2832,11 +2832,11 @@ final class DbTransfer {
             }
             boolean resolveFromFinalDatabase = column.external() && mapping.singleCollection(column) != null;
             return referenceId(new ReferenceColumn(table.name(), column), id, tid, basket, reference,
-                    mapping.requiresEarlyReference(table, column), resolveFromFinalDatabase);
+                    mapping.referenceBinding(column).forward(), resolveFromFinalDatabase);
         }
 
         private Long referenceId(ReferenceColumn source, long id, String tid, BasketId basket, Reference reference,
-                                 boolean requiresEarlyReference, boolean resolveFromFinalDatabase) throws SQLException {
+                                 ReferenceBinding.Forward forward, boolean resolveFromFinalDatabase) throws SQLException {
             var column = source.column();
             boolean external = column.external();
             var root = mapping.referenceRoot(column);
@@ -2848,8 +2848,11 @@ final class DbTransfer {
             String targetTid = storedTid(root, reference.target().value());
             var patch = new Pending(source, id, tid, targetTid, reference.targetBasket(), resolveFromFinalDatabase);
             var target = resolveFromFinalDatabase ? null : (external ? externalObjects : objects).get(patch.targetTid());
-            if (target == null && requiresEarlyReference) {
-                return reserveReferenceTarget(patch);
+            if (target == null && forward != ReferenceBinding.Forward.PATCH_NULL) {
+                if (forward == ReferenceBinding.Forward.REJECT) {
+                    throw new DbException("Cannot resolve required reference before insert at " + column.slot().name().declared());
+                }
+                return reserveReferenceTarget(patch, forward);
             }
             if (target == null) {
                 if (external) {
@@ -2863,11 +2866,15 @@ final class DbTransfer {
             return target != null && mappedInColumn(column, target) ? target.id() : null;
         }
 
-        private long reserveReferenceTarget(Pending source) throws SQLException {
+        private long reserveReferenceTarget(Pending source, ReferenceBinding.Forward forward) throws SQLException {
+            var family = mapping.identityFamily(source.column().targetRelation());
+            var previous = existingObjects.get(new DbDatasetWrite.ObjectKey(family, source.targetTid()));
+            if (forward == ReferenceBinding.Forward.EXISTING_KEY && previous == null) {
+                throw new DbException("Immediate foreign key requires an existing target " + source.targetTid()
+                        + " at " + source.column().slot().name().declared());
+            }
             var reserved = reservations.get(source.targetTid());
             if (reserved == null) {
-                var family = mapping.identityFamily(source.column().targetRelation());
-                var previous = existingObjects.get(new DbDatasetWrite.ObjectKey(family, source.targetTid()));
                 reserved = new ReferenceReservation(previous == null ? db.nextId() : previous.id(), new ArrayList<>());
                 reservations.put(source.targetTid(), reserved);
             }

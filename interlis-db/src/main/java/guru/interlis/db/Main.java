@@ -122,7 +122,9 @@ public final class Main {
             }
             return;
         }
-        var plan = SchemaPlan.read(options.models(), options.file(), options.modelFiles(), options.gpkg() != null,
+        var roots = options.srsModels().map(DbCrsPair.Models::names).orElse(options.models());
+        var sources = SchemaSources.read(roots, options.file(), options.modelFiles(), cancellation);
+        var plan = SchemaPlan.plan(sources, options.gpkg() != null,
                 options.splitGeometries(), options.defaultEpsg(), options.multiSrs(), options.srsModels(), new SqlNames(),
                 options.inheritance(), options.transformations(), options.strokeArcs(), options.enumOptions(),
                 options.schemaOptions(), options.sqlNotNull(), cancellation);
@@ -147,7 +149,7 @@ public final class Main {
                 statement.execute("LOCK TABLE " + tables + " IN SHARE ROW EXCLUSIVE MODE NOWAIT");
             }
         }
-        var settings = DbSchemaReader.readSettings(db, options.models());
+        var settings = StoredLayout.readSettings(db, options.models());
         if (!Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
             throw new DbException("--add-models requires the standard T_Id primary key");
         }
@@ -163,25 +165,9 @@ public final class Main {
                 || !settings.schemaOptions().containsAll(options.schemaOptions())) {
             throw new DbException("Schema options conflict with the existing ili2db SETTINGS");
         }
-        var names = DbSchemaReader.namesForExtension(db, options.models(), settings.inheritance());
-        var plan = SchemaPlan.read(options.models(), options.file(), options.modelFiles(), db.gpkg(),
-                settings.splitGeometries(), settings.defaultEpsg(), settings.multiSrs(), Optional.empty(), names,
-                settings.inheritance(), settings.structureTransformations(), settings.strokeArcs(), settings.enumOptions(),
-                settings.schemaOptions(), !settings.sqlEnableNull(), cancellation);
-        var newFiles = DbSchemaReader.newModelFiles(db, plan.modelFiles(), cancellation);
-        plan = plan.withModelFiles(newFiles);
-        if (plan.addedTables().isEmpty() && plan.modelFiles().isEmpty()) {
-            throw new DbException("No new model tables or sources to add");
-        }
-        DbSchemaReader.checkAdditiveExtension(db, plan, names, cancellation);
-        if (db.gpkg()) GeoPackageSchema.addModels(db, plan, settings.createGeometryIndexes(), cancellation);
-        else SchemaSql.addTables(db, plan, settings.createGeometryIndexes(), cancellation);
-
-        var transfer = plan.mapping().plan();
-        var byVersion = transfer.rootModels().stream().map(model -> transfer.model(model).orElseThrow())
-                .collect(Collectors.groupingBy(model -> model.languageVersion(),
-                        Collectors.mapping(model -> model.name().declared().last(), Collectors.toList())));
-        for (var models : byVersion.values()) DbSchemaReader.read(db, models, cancellation);
+        var sources = SchemaSources.read(options.models(), options.file(), options.modelFiles(), cancellation);
+        var delta = SchemaDelta.plan(db, options.models(), sources, settings, cancellation);
+        delta.apply(db, cancellation);
     }
 
     private static void importData(Options options, String password, CancellationToken cancellation)
