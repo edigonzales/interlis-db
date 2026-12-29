@@ -137,7 +137,7 @@ class DatabaseCommandTest {
                 "--sqlEnableNull=false", "--metaConfig", config.toString(), "--noSmartMapping", "--smart2Inheritance",
                 "--coalesceMultiSurface", "--createDatasetCol", "--createFk", "--createFkIdx", "--createMetaInfo",
                 "--createEnumTabs", "--createEnumTxtCol", "--createGeomIdx", "--gpkgMultiGeomPerTable", file.toString());
-        var schema = assertInstanceOf(CreateSchema.class, cli.resolve(CancellationToken.none()).command());
+        var schema = assertInstanceOf(EnsureSchema.class, cli.resolve(CancellationToken.none()).command()).create();
         assertTrue(schema.sqlNotNull());
         assertEquals(2056, schema.schema().defaultEpsg());
         assertTrue(schema.schema().createGeometryIndexes());

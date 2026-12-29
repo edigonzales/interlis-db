@@ -10,7 +10,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 
 | Parameterform | G | P | Vorgabe | Wirkung, Ergebnis und Grenzen |
 |---|---|---|---|---|
-| `--schemaimport[=B]` | [Austausch][proc] | [Austausch][proc] | keine Aktion | Legt Schema und Modellmetadaten an. Für Erweiterungen bestehender Modelle gelten eigene Grenzen. |
+| `--schemaimport[=B]` | [Austausch][proc] | [Austausch][proc] | keine Aktion | Legt Schema und Modellmetadaten an. [Wiederholung und additive Ergänzung](compatibility.md#bestehende-schemata-ergänzen) sind für geprüfte Profile möglich. |
 | `--import[=B]` | [Austausch][proc] | [Austausch][proc] | keine Aktion | Importiert eine XTF-Lieferung in einer Transaktion. |
 | `--update[=B]` | [Austausch][mutation] | [Austausch][mutation] | keine Aktion | Aktualisiert ausgewählte Baskets des benannten Datensatzes unter Erhalt bestehender Identitäten. |
 | `--replace[=B]` | [Austausch][mutation] | [Austausch][mutation] | keine Aktion | Ersetzt den Datensatzinhalt. Filter gelten für die neue Lieferung. |
@@ -19,7 +19,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--validate[=B]` | [Austausch][proc] | [Austausch][proc] | keine Aktion | Prüft die DB-Auswahl ohne Ausgabe einer Datendatei. |
 | `--exportMetaConfig[=B]` | [L][ops] | [L][ops] | keine Aktion | Schreibt die aus SETTINGS abgeleitete INI über --metaConfig. |
 | `--export3` | Aus | Aus | aus | Liest das alte 3.x-Layout mit anderer Modellablage. Es fehlt ein Leser für die alte Struktur. Bestehende 3.x-Jobs bleiben beim Original. |
-| `--doSchemaImport[=B]` | [Austausch][mutation] | [Austausch][mutation] | aus | Erzeugt Schema und importiert gemeinsam oder bindet den vorhandenen Bestand. |
+| `--doSchemaImport[=B]` | [Austausch][mutation] | [Austausch][mutation] | aus | Erzeugt, bindet oder ergänzt das Schema und importiert in derselben Transaktion. |
 | `--ver4-noSchemaImport[=B]` | [L][ops] | [L][ops] | aus | Schaltet die implizite Anlage beim Import in Argumentreihenfolge aus. Veraltet. |
 | `--deleteData[=B]` | [Austausch][mutation] | [Austausch][mutation] | aus | Leert beim Import das ganze abgedeckte Schema. Schutz vor unvollständiger Modellauswahl und leerer Lieferung. Beim Schemaimport bleiben Daten erhalten. |
 | `--gui[=B]` | Aus | Aus | ohne Argumente GUI | Startet den grafischen Dialog. Die Starter sind für nichtinteraktive Jobs ausgelegt. Auch ohne Argumente erscheint keine GUI. |

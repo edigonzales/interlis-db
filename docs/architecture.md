@@ -10,7 +10,8 @@ Zwei Änderungen sollen unabhängig voneinander möglich sein. Ein bestehender i
 | Neue Datenbank, SQL-Funktion oder Speicherform | [Backend-Vertrag und Anleitung für einen weiteren Vendor](architecture/database-backends.md) |
 | CLI, Validierung, Import, Export oder Transfer-SDK | [Aufruf, Kompatibilität und Transaktionsgrenzen](architecture/operations.md) |
 | Validator-API für Dateien und DB-Ereignisse | [Streaming und datensatzweite Validierung](architecture/validation.md) |
-| Nächster umsetzbarer Arbeitsschritt | [Refactoring-Plan mit Abnahmetests](development/refactoring-plan.md) |
+| Umbau der Architektur | [Refactoring-Plan mit Abnahmetests](development/refactoring-plan.md) |
+| Nächster Schritt zum Austausch von ili2db | [Stand nach N und Plan für die Featureparität](development/feature-parity-plan.md) |
 
 ## Wo der Umbau beginnt
 

@@ -333,7 +333,7 @@ final class Ili2dbCli {
             Path file = positional == null ? null : path(positional);
             if (models.isEmpty()) selection = ModelSelection.ili(file, token);
             var create = create(selection, file, resources, token);
-            command = enabled("--deleteData") || profile == Profile.ILI2DUCKDB ? new EnsureSchema(create) : create;
+            command = new EnsureSchema(create);
         } else if (writing) {
             if (positional == null) throw new DbException("Expected XTF input");
             var files = new ArrayList<DbTransfer.InputFile>();
@@ -416,6 +416,10 @@ final class Ili2dbCli {
                 enabled("--beautifyEnumDispName"), lookup);
         return new CreateSchema(schema, Optional.empty(), inheritance, transformations,
                 enabled("--strokeArcs"), enums, !enabled("--sqlEnableNull"),
-                new SqlNames.Options(options.getOrDefault("--t_id_Name", Ili2dbLayout.ID_COLUMN), enabled("--nameByTopic")));
+                new SqlNames.Options(options.getOrDefault("--t_id_Name", Ili2dbLayout.ID_COLUMN), enabled("--nameByTopic")),
+                options.keySet().stream().filter(Ili2dbCli::schemaOption)
+                        // False smart switches never clear defaults or earlier transformations in ili2db.
+                        .filter(key -> !Ili2dbSchemaOptions.MAPPING.containsKey(key) || enabled(key))
+                        .collect(java.util.stream.Collectors.toSet()));
     }
 }

@@ -15,12 +15,17 @@ import java.util.Set;
 final class PostgisCatalog implements CatalogReader {
     @Override public boolean hasLayout(Database db) throws SQLException {
         try (var query = db.connection().prepareStatement("""
-                SELECT 1 FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_class c ON c.relnamespace=n.oid
-                WHERE n.nspname=? AND c.relname=?
+                SELECT bool_or(c.relname=?) FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_class c ON c.relnamespace=n.oid
+                WHERE n.nspname=? AND c.relkind IN ('r','p','v','m','f')
                 """)) {
-            query.setString(1, db.schema());
-            query.setString(2, Ili2dbLayout.foldedName(Ili2dbLayout.SETTINGS));
-            try (var rows = query.executeQuery()) { return rows.next(); }
+            query.setString(1, Ili2dbLayout.foldedName(Ili2dbLayout.SETTINGS));
+            query.setString(2, db.schema());
+            try (var rows = query.executeQuery()) {
+                rows.next();
+                boolean present = rows.getBoolean(1);
+                if (!present && !rows.wasNull()) throw new DbException("Nonempty schema without ili2db SETTINGS");
+                return present;
+            }
         }
     }
 

@@ -7,3 +7,4 @@ AssocNtoN_OR.ili und AssocNtoN_OR.xtf stammen aus Assoc23, MultiPoint2.ili aus M
 View/View23.ili stammt aus View und enthält im Gegensatz zu MetaInfo/View23 eine übertragbare Projektion.
 Docu23.ili stammt aus Documentation.
 Update.ili und UpdateWithRef.xtf stammen aus Update, Assoc4.ili und Assoc4a.xtf aus Assoc23.
+Simple23.ili und Simple23a.xtf stammen aus Simple.

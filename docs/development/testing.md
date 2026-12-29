@@ -1035,3 +1035,9 @@ Objekts mit 32 polymorphen Referenzfeldern.
 Das Originalwerkzeug lädt das Modell für das neue Schema aus der Datenbank.
 
 Die JUnit-Rohberichte stehen unter `interlis-db/build/test-results/dbInteropTest/`.
+
+## Etappe O
+
+[SchemaExchangeDistributionInteropTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/SchemaExchangeDistributionInteropTest.java) prüft auf beiden Datenbanken die Wiederholung und Ergänzung eines befüllten Places-Schemas, den kombinierten Import, den Rückwechsel und den Katalog nach einem späten Fehler. Eine 2.4-Lieferung wählt ein vorhandenes und ein neues Modell zusammen. Die [Ausgangsmessung](parity-after-n/README.md) bleibt unverändert.
+
+Der Review mit OpenCode 2.6.7 und DeepSeek Flash über die DeepSeek-API führte zur gemeinsamen Modellauswahl, zum Erhalt der bisherigen Importisolation und zur Prüfung des früheren Abbruchs bei fremden Tabellen. Inaktive Smart-Schalter verändern wie in der Referenz keine aktive Abbildung.

@@ -324,7 +324,7 @@ public final class Main {
                             oneGeometryPerTable || (gpkg != null && !multipleGeoPackageGeometries), defaultEpsg, multiSrs, schemaOptions, SchemaPlan.SequenceBounds.DEFAULT);
                     yield addModels ? new ExtendSchema(schemaOptionsForPlan, epsg != null,
                             oneGeometryPerTable || multipleGeoPackageGeometries)
-                            : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull, SqlNames.Options.DEFAULT);
+                            : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull, SqlNames.Options.DEFAULT, Set.of());
                 }
                 case IMPORT, REPLACE, UPDATE -> {
                     var delivery = new Delivery(files, new ImportSession.InputSelection(Set.copyOf(baskets), Set.copyOf(topics)),

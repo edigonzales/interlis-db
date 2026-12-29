@@ -22,6 +22,12 @@ java -jar ili2gpkg-5.5.2.jar --export --dbfile demo.gpkg --models Assoc1 result.
 
 Die Vorwärtsreferenzen der beiden Links führen in der Ausgabe zu zwei verschiedenen Objekten der A-Hierarchie und zum selben B-Objekt. Für PostgreSQL das ZIP `ili2pg-5.5.2.zip` verwenden, den Starter `ili2pg-5.5.2.jar` aufrufen und `--dbfile demo.gpkg` durch die Verbindung ersetzen. Zum Beispiel mit `--dbhost localhost --dbport 5432 --dbdatabase gis --dbschema demo --dbusr editor --dbpwd "$PGPASSWORD"`. Passwörter in Prozessargumenten können lokal sichtbar sein. PostGIS muss eingerichtet sein. Für die reguläre Schemaanlage ein neues Zielschema verwenden. Bei `--import --doSchemaImport` darf der PostgreSQL-Namensraum schon bestehen.
 
+## Bestehende Schemata ergänzen
+
+Auf GeoPackage und PostGIS lässt sich `--schemaimport` mit derselben Quelle wiederholen. Für ein zusätzliches Modell genügen `--schemaimport` mit der neuen ILI-Datei oder `--import --doSchemaImport` mit auflösbaren Modellquellen. Der Starter prüft vorhandene Quellen und explizite Einstellungen. Weggelassene Optionen übernimmt er aus dem Bestand. Der [Mischtest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/SchemaExchangeDistributionInteropTest.java) wechselt zwischen den Distributionen und prüft Fachwerte, bestehende IDs sowie den Katalog nach einem späten Importfehler.
+
+Ergänzungen sind additiv. Bestehende Tabellen werden nicht umgebaut. Geänderte Modellquellen und widersprüchliche Einstellungen führen zum Abbruch. Für das Ergänzen gelten die [Grenzen der Erweiterung](database.md#bestehendes-schema-ergänzen) bei vorhandenen Zuordnungen, benutzerdefinierten technischen Schlüsseln und aktiven Pflichtprüfungen. Der kompatible Starter unterstützt auch die geprüfte unabhängige Ergänzung mit Smart1 und Pflichtspalten. Der native Aufruf bleibt unverändert.
+
 ## Stabile Identitäten und Prüfung
 
 Diese Befehle laufen im selben Arbeitsverzeichnis mit einem weiteren, neuen Ziel.
@@ -86,7 +92,7 @@ Die [Vergleiche der Betriebsoptionen](../development/parity-l/README.md) und der
 
 | Aufruf | Wirkung |
 |---|---|
-| `--import --doSchemaImport` | Legt fehlende Tabellen in einem neuen Schema an oder verwendet die gespeicherte Abbildung eines vorhandenen ili2db-Bestands. Keine Modellerweiterung. Bei einer bestehenden GeoPackage-Datei ist ein verwaltetes Schema erforderlich. |
+| `--import --doSchemaImport` | Legt das Schema an, verwendet die gespeicherte Abbildung oder ergänzt neue Modelle in derselben Transaktion wie der Import. Bei einer bestehenden GeoPackage-Datei ist ein verwaltetes Schema erforderlich. |
 | `--update --dataset NAME` | Ändert die ausgewählten Baskets und erhält passende Objekt- und Basket-IDs. Ohne `--importBid` ist eine stabile Basket-OID erforderlich. Ohne `--importTid` behalten erkannte Objekte ihre gewöhnliche TID, neue erhalten keine gespeicherte TID. |
 | `--replace --dataset NAME` | Ersetzt den ganzen Inhalt des Datensatzes. `--topics` und `--baskets` filtern die neue Lieferung. Ohne `--models` gilt der XTF-Header. |
 | `--delete --dataset NAME` | Löscht genau diesen Datensatz. Ohne `--models` ergeben sich die Modelle aus seinen Baskets. Topic- und Basketfilter sind gesperrt. |
@@ -118,4 +124,4 @@ java -jar ili2duckdb-5.5.2.jar --export --dbfile places.duckdb --dbschema survey
 - Der Prozessvergleich umfasst zwei feste Profile. Weitere Modelle, Einstellungen und Kombinationen brauchen eigene Nachweise. Unbekannte Optionen, wiederholte Schalter und nicht unterstützte Kombinationen werden vor der Mutation abgewiesen. Die native CLI behält ihre eigenen Defaults und ihre bisherigen Unterbefehle.
 - Keine GUI bei leerem Aufruf. Bei einem fehlgeschlagenen kombinierten Import veröffentlicht interlis-db kein GeoPackage. Die Referenz kann einen leeren Container hinterlassen. Bei einem fehlgeschlagenen Export mit `--exportTid` hat 5.5.2 in beiden Datenbanken eine bestehende XTF-Datei überschrieben. interlis-db ersetzt das Ziel bewusst erst nach vollständigem Erfolg. [DistributionInteropTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DistributionInteropTest.java) sichert beide Beobachtungen mit vorbelegten Dateien.
 - Logtexte und Diagnoselisten sind kürzer als beim Original. Die Prüfung verwendet Speicher im JVM-Prozess. Offene Prüfungen führen zum Fehler. Beim Transfer mit den kompatiblen Startern bleibt ein fehlender Modellkontext für uneingeschränkte CLASS- und ATTRIBUTE-Werte als Warnung sichtbar. `--validate` bleibt strikt. Für Updates wird die Lieferung geprüft. Die SQL-Prüfungen des Endbestands ersetzen keine vollständige fachliche Prüfung zurückbehaltener Baskets.
-- Remote-Zugriff nur über explizite Repositorys. Keine Freigabe für Schemaergänzung durch den kompatiblen Starter, ITF oder GML.
+- Remote-Zugriff nur über explizite Repositorys. ITF und GML sind ausgeschlossen.

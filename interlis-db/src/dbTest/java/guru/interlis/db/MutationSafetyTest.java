@@ -209,7 +209,7 @@ final class MutationSafetyTest {
             var diagnostic = new StringWriter();
             assertEquals(1, Ili2dbCli.run(DatabaseCommand.Profile.ILI2PG, args.toArray(String[]::new),
                     new PrintWriter(diagnostic), CancellationToken.none()), diagnostic::toString);
-            assertTrue(diagnostic.toString().contains("SQL code"), diagnostic::toString);
+            assertTrue(diagnostic.toString().contains("Nonempty schema without ili2db SETTINGS"), diagnostic::toString);
             assertEquals("control", scalar(sql, "SELECT label FROM " + db.table("entry")));
             assertEquals("1", scalar(sql, "SELECT count(*) FROM information_schema.tables WHERE table_schema='" + db.schema + "'"));
         }

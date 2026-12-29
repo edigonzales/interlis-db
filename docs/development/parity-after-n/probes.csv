@@ -1,0 +1,24 @@
+Fall,Start,Argumente,G_Original,G_Ersatz,P_Original,P_Ersatz,Fehler_Ersatz
+repeat,Places (Original),--schemaimport --defaultSrsCode 2056 Places.ili,0,1,0,1,GeoPackage already exists / PostgreSQL schema already exists
+more,Places (Original),--schemaimport --defaultSrsCode 2056 Simple23.ili,0,1,0,1,GeoPackage already exists / PostgreSQL schema already exists
+combined,Places (Original),--import --doSchemaImport --models Simple23 --defaultSrsCode 2056 Simple23a.xtf,0,1,0,1,No MODEL source for Simple23
+mix,leer,--schemaimport --noSmartMapping --sqlColsAsText --createEnumTabs Enum23b.ili,0,1,0,1,Unsupported ili2db mapping (SqlColsAsText with enumeration schema options)
+generics,leer,--schemaimport --models UniqueIndex24 --noSmartMapping --createFk --createTidCol --createBasketCol --createUnique --defaultSrsAuth EPSG --defaultSrsCode 21781 --multiSrs [G] UniqueIndex24.ili,0,1,0,1,Unsupported ili2db mapping (--sql-not-null at UniqueIndex24.Topic.ClassA.attr2)
+limited,leer,--schemaimport --models UniqueIndex24 --noSmartMapping --createFk --createTidCol --createBasketCol --createUnique --defaultSrsAuth EPSG --defaultSrsCode 21781 --multiSrs [G] --maxNameLength 20 UniqueIndex24.ili,0,1,0,1,--maxNameLength: unknown option]
+transnames,leer,--schemaimport --models 'BasisC;TranslatedBasisB;EnumOkX;EnumOkA;EnumOkB' --noSmartMapping --createFk --createTidCol --createBasketCol --nameLang 'de;it' EnumOk.ili,0,1,0,1,--nameLang: unknown option]
+nls,leer,--schemaimport --models 'EnumOkA;EnumOkB' --noSmartMapping --createFk --createTidCol --createBasketCol --createNlsTab --createMetaInfo EnumOk.ili,0,1,0,1,--createNlsTab: unknown option]
+nosmart,leer,--schemaimport --models 'EnumOkA;EnumOkB' --noSmartMapping --createFk --createTidCol --createBasketCol --createMetaInfo EnumOk.ili,0,0,0,0,
+plain,leer,--schemaimport --models Simple23 --disableNameOptimization Simple23.ili,0,1,0,1,--disableNameOptimization: unknown option]
+AssocNtoN_Extended,leer,--schemaimport --models AssocNtoN_Extended --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol AssocNtoN_Extended.ili,0,1,0,1,Unsupported ili2db mapping (class layout or identity rules for AssocNtoN_Extended.ExtendedKonst.Gebaeude_BesitzerIn)
+MultiCrs24,leer,--schemaimport --models MultiCrs24 --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol --multiSrs MultiCrs24.ili,0,0,0,0,
+Dataset2,leer,--schemaimport --models Dataset2 --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol Dataset2.ili,0,0,0,0,
+Model,leer,--schemaimport --models Model --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol BagOfTopicInheritance.ili,0,0,0,0,
+ExtRef23,leer,--schemaimport --models ExtRef23 --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol ExtRef23.ili,0,0,0,0,
+BidDomain23,leer,--schemaimport --models BidDomain23 --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol BidDomain23.ili,0,0,0,0,
+ClassesInTopics23,leer,--schemaimport --models ClassesInTopics23 --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol ClassesInTopics23.ili,0,0,0,0,
+Bid5,leer,--schemaimport --models Bid5 --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol Bid5.ili,0,0,0,0,
+Oid2,leer,--schemaimport --models Oid2 --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol Oid2.ili,0,0,0,0,
+UniqueIndex24,leer,--schemaimport --models UniqueIndex24 --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --createTidCol --createBasketCol --multiSrs UniqueIndex24.ili,0,0,0,0,
+enumImport,nosmart (jeweils eigenes Schema),--import --models 'EnumOkA;EnumOkB' --importTid --importBid EnumOka.xtf,0,0,0,0,
+exportRef,enumImport (Original),--export --models 'EnumOkA;EnumOkB' --exportTid out.xtf,0,1,0,1,Missing or inconsistent INHERITANCE mapping for Basis.Struct2
+exportDB,enumImport (interlis-db),--export --models 'EnumOkA;EnumOkB' --exportTid out.xtf,0,0,0,0,

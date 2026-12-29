@@ -153,7 +153,7 @@ final class OptionContractTest {
         var request = Ili2dbCli.parse(Profile.ILI2GPKG, "--schemaimport", "--metaConfig", meta.toString(),
                 "--modeldir", work.toString(), "--dbfile", "out.gpkg", "--createTidCol").resolve(CancellationToken.none());
         assertEquals(List.of("Places"), request.models());
-        assertTrue(((DatabaseCommand.CreateSchema) request.command()).schema().schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN));
+        assertTrue(((DatabaseCommand.EnsureSchema) request.command()).create().schema().schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN));
         var invalid = Files.writeString(work.resolve("rules.ini"), "[PARAMETER]\nadditionalModels=Other\n");
         for (var options : List.of(List.of("--validConfig", invalid.toString()), List.of("--proxyPort", "1234"),
                 List.of("--disableValidation", "--forceTypeValidation"), List.of("--skipGeometryErrors", "--skipPolygonBuildingErrors"))) {

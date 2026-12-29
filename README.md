@@ -2,7 +2,9 @@
 
 Die CLI erstellt ili2db-kompatible Datenbankschemata für INTERLIS 2.3 und 2.4. Sie importiert und exportiert XTF mit GeoPackage und PostgreSQL/PostGIS. Das [Referenzprofil](docs/usage/database.md#referenzprofil) beschreibt die unterstützten Abbildungen für ili2db 5.5.2.
 
-Für bestehende `java -jar`-Jobs gibt es drei [kompatible Starter für ili2gpkg, ili2pg und ili2duckdb 5.5.2](docs/usage/compatibility.md). Der erste getestete Austauschfall umfasst Anlage, Import, Update, Validierung und Export über GeoPackage und PostGIS. Für DuckDB gelten die [geprüften XY-Jobs](docs/development/parity-n/README.md) und ein [eigenes Inventar mit 112 Optionen](docs/usage/ili2duckdb-5.5.2.md). [Messwerte und offene Fälle](docs/development/parity-f/README.md) sowie die [120 Referenzoptionen](docs/usage/ili2db-process.md) grenzen die Zusage ein.
+Für bestehende `java -jar`-Jobs gibt es drei [kompatible Starter für ili2gpkg, ili2pg und ili2duckdb 5.5.2](docs/usage/compatibility.md). Die [geprüften Auftragsfolgen](docs/development/parity-m/README.md) umfassen Anlage, Import, Update, Validierung, Export und Rückwechsel auf GeoPackage und PostGIS. Für DuckDB gelten die [geprüften XY-Jobs](docs/development/parity-n/README.md) und ein [eigenes Inventar mit 112 Optionen](docs/usage/ili2duckdb-5.5.2.md).
+
+Der [Stand der Featureparität und der Plan für die verbleibenden Lücken](docs/development/feature-parity-plan.md) ergänzen den [Nachweis für 120 Referenzoptionen](docs/usage/ili2db-process.md).
 
 ## Voraussetzungen
 

@@ -78,7 +78,9 @@ final class DatabaseApplication {
         var file = target.options().file();
         if (initial != null) for (var input : initial.delivery().files()) checkPath(input.path());
         if (file == null || Files.isRegularFile(file)) {
-            try (var db = target.open(initial == null ? Access.IMPORT : importAccess(initial), password)) {
+            var access = initial != null ? importAccess(initial)
+                    : request.profile() == Profile.ILI2DUCKDB ? Access.IMPORT : Access.EXTEND;
+            try (var db = target.open(access, password)) {
                 complete(db, session -> {
                     if (!session.catalog().hasLayout(session)) {
                         var plan = planSchema(create, initial);
@@ -88,13 +90,7 @@ final class DatabaseApplication {
                     } else if (!create.schema().sequence().equals(SchemaPlan.SequenceBounds.DEFAULT)) {
                         throw new DbException("Sequence bounds require a new schema");
                     } else {
-                        if (request.profile() == Profile.ILI2DUCKDB && create.schema().file() != null) {
-                            var sources = SchemaSources.read(request.models(), create.schema().file(),
-                                    create.schema().modelFiles(), cancellation);
-                            if (!StoredLayout.newModelFiles(session, sources.modelFiles(), cancellation).isEmpty()) {
-                                throw new DbException("Cannot add models to an existing DuckDB layout");
-                            }
-                        }
+                        reconcileSchema(session, create);
                         if (initial == null) DbSchemaReader.read(session, request.models(), cancellation);
                     }
                     if (initial != null) importData(session, initial.dataset(), initial.delivery(), importMode(initial));
@@ -103,6 +99,23 @@ final class DatabaseApplication {
             }
         }
         createSchema(create, initial);
+    }
+
+    private void reconcileSchema(Database db, CreateSchema create) throws IOException, SQLException {
+        var schema = create.schema();
+        boolean duck = request.profile() == Profile.ILI2DUCKDB;
+        if (!duck) db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
+        var settings = StoredLayout.readSettings(db, request.models());
+        if (!duck) Ili2dbSchemaOptions.checkStored(create, settings);
+        if (schema.file() == null) return; // A combined import may use only %ILI_FROM_DB.
+        var sources = SchemaSources.read(request.models(), schema.file(), schema.modelFiles(), cancellation);
+        var additions = StoredLayout.newModelFiles(db, sources.modelFiles(), cancellation);
+        if (additions.isEmpty()) return;
+        if (duck) throw new DbException("Cannot add models to an existing DuckDB layout");
+        // The plan still needs all selected roots, but only fresh ones must have no existing SQL names.
+        var fresh = additions.stream().flatMap(file -> StoredLayout.storedDeclarations(file.modelNames()).keySet().stream())
+                .filter(request.models()::contains).toList();
+        applyAddition(db, settings, sources, fresh);
     }
 
     private String fileType() {
@@ -147,12 +160,6 @@ final class DatabaseApplication {
         var options = extension.schema();
         db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
         var settings = StoredLayout.readSettings(db, request.models());
-        if (!Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
-            throw new DbException("--add-models requires the standard T_Id primary key");
-        }
-        if (!settings.sqlEnableNull() && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS)) {
-            throw DbMapping.unsupported("extending strict schemas with active mandatory checks");
-        }
         boolean smart = settings.inheritance() != DbInheritance.Profile.NEW_CLASS;
         if ((smart && !settings.sqlEnableNull()) || settings.defaultEpsg() == 0
                 || (extension.explicitEpsg() && options.defaultEpsg() != settings.defaultEpsg())
@@ -163,7 +170,18 @@ final class DatabaseApplication {
             throw new DbException("Schema options conflict with the existing ili2db SETTINGS");
         }
         var sources = SchemaSources.read(request.models(), options.file(), options.modelFiles(), cancellation);
-        var delta = SchemaDelta.plan(db, request.models(), sources, settings, cancellation);
+        applyAddition(db, settings, sources, request.models());
+    }
+
+    private void applyAddition(Database db, LayoutSettingsCodec.Settings settings, SchemaSources sources,
+                               List<String> newRoots) throws SQLException {
+        if (!Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
+            throw new DbException("--add-models requires the standard T_Id primary key");
+        }
+        if (!settings.sqlEnableNull() && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS)) {
+            throw DbMapping.unsupported("extending strict schemas with active mandatory checks");
+        }
+        var delta = SchemaDelta.plan(db, newRoots, sources, settings, cancellation);
         delta.apply(db, cancellation);
     }
 
