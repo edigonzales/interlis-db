@@ -1,0 +1,123 @@
+package guru.interlis.db;
+
+import guru.interlis.db.DatabaseCommand.Profile;
+import guru.interlis.execution.CancellationToken;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+final class OptionContractTest {
+    @TempDir Path work;
+
+    private List<String[]> inventory(String path) throws Exception {
+        try (var input = getClass().getResourceAsStream("/" + path)) {
+            return new String(Objects.requireNonNull(input).readAllBytes(), StandardCharsets.UTF_8).lines()
+                    .filter(line -> line.startsWith("| `--")).map(line -> line.split(" *\\| *")).toList();
+        }
+    }
+
+    @Test void eachReferenceNameHasAnExplicitDecisionAndParameterForm() throws Exception {
+        var reference = new LinkedHashMap<String, String>();
+        for (var row : inventory("ili2db-5.5.2.md")) {
+            if (row[2].matches("[AGP][0-9]+")) assertNull(reference.put(row[1], row[2]));
+        }
+        assertEquals(120, reference.size());
+        for (var row : inventory("ili2db-process.md")) {
+            String form = row[1];
+            var origin = reference.remove(form);
+            assertNotNull(origin, form);
+            assertFalse(row[4].isBlank(), form);
+            assertFalse(row[5].isBlank(), form);
+            String key = form.split("[ \\[`]")[1];
+            for (var profile : List.of(Profile.ILI2GPKG, Profile.ILI2PG)) {
+                boolean pg = profile == Profile.ILI2PG;
+                var status = row[pg ? 3 : 2];
+                assertEquals(origin.startsWith(pg ? "G" : "P"), status.equals("–"), form);
+                if (status.equals("–")) continue;
+                var args = new ArrayList<String>();
+                if (!Set.of("--schemaimport", "--import", "--update", "--replace", "--delete", "--export",
+                        "--validate", "--exportMetaConfig", "--help", "--version").contains(key)) args.add("--schemaimport");
+                args.add(key);
+                if (form.contains(" ")) args.add("10");
+                if (status.equals("Aus")) {
+                    var error = assertThrows(DbException.class, () -> Ili2dbCli.parse(profile, args.toArray(String[]::new))
+                            .resolve(CancellationToken.none()), form);
+                    assertTrue(error.getMessage().contains(key), error::getMessage);
+                } else {
+                    assertTrue(status.startsWith("["), form);
+                    if (key.equals("--help") || key.equals("--version")) {
+                        assertEquals(0, Ili2dbCli.run(profile, new String[]{key}, new PrintWriter(new StringWriter()), CancellationToken.none()));
+                    } else {
+                        assertDoesNotThrow(() -> Ili2dbCli.parse(profile, args.toArray(String[]::new)), form);
+                        if (form.contains("[=B]")) {
+                            args.set(args.size() - 1, key + "=TRUE");
+                            assertDoesNotThrow(() -> Ili2dbCli.parse(profile, args.toArray(String[]::new)), form);
+                            args.set(args.size() - 1, key + "=invalid");
+                            assertThrows(DbException.class, () -> Ili2dbCli.parse(profile, args.toArray(String[]::new)), form);
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(reference.isEmpty(), reference::toString);
+    }
+
+    @Test void parametersAndLogsCannotOverrideOrDiscloseCredentials() throws Exception {
+        var file = Files.writeString(work.resolve("jdbc.properties"), "user=alice\npassword=redacted-secret\nconnectTimeout=4\n");
+        var args = new ArrayList<>(List.of("--validate", "--models", "Places", "--dbdatabase", "gis", "--dbschema", "test",
+                "--dbparams", file.toString()));
+        var request = Ili2dbCli.parse(Profile.ILI2PG, args.toArray(String[]::new)).resolve(CancellationToken.none());
+        assertEquals("alice", request.target().options().user());
+        assertEquals(Map.of("connectTimeout", "4"), request.target().options().parameters());
+        args.addAll(List.of("--xtflog", file.toString()));
+        var err = new StringWriter();
+        assertEquals(1, Ili2dbCli.run(Profile.ILI2PG, args.toArray(String[]::new), new PrintWriter(err), CancellationToken.none()));
+        assertTrue(err.toString().contains("Log must be separate"));
+        assertTrue(Files.readString(file).contains("redacted-secret"));
+        assertFalse(err.toString().contains("redacted-secret"));
+        Files.writeString(file, "unknown=redacted-secret\n");
+        var failure = assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2PG,
+                args.toArray(String[]::new)).resolve(CancellationToken.none()));
+        assertFalse(failure.getMessage().contains("redacted-secret"));
+    }
+
+    @Test void logOpenFailurePreservesBothFilesAndScriptTextIsNeverSilentlyRewritten() throws Exception {
+        var log = Files.writeString(work.resolve("previous.log"), "keep");
+        var err = new StringWriter();
+        assertEquals(1, Ili2dbCli.run(Profile.ILI2GPKG, new String[]{"--validate", "--dbfile", "data.gpkg",
+                "--models", "Places", "--log", log.toString(), "--xtflog", work.toString()},
+                new PrintWriter(err), CancellationToken.none()));
+        assertEquals("keep", Files.readString(log));
+        var script = Files.writeString(work.resolve("value.sql"), "UPDATE item SET label='first\n--literal\nlast';");
+        var options = Map.of("--preScript", script.toString());
+        assertThrows(DbException.class, () -> ExecutionOptions.resolve(options, new ArrayList<>()));
+        Files.writeString(script, "UPDATE item SET label='first\r\n\r\nlast';");
+        assertEquals(List.of("UPDATE item SET label='first\r\n\r\nlast'"), ExecutionOptions.resolve(options, new ArrayList<>()).before());
+    }
+
+    @Test void configurationAndJobBoundaries() throws Exception {
+        var base = Files.writeString(work.resolve("base.ini"), "[ch.ehi.ili2db]\nmodels=Other\ncreateTidCol=true\n");
+        var meta = Files.writeString(work.resolve("meta.ini"), "[CONFIGURATION]\nbaseConfig=" + base
+                + "\n[ch.ehi.ili2db]\nmodels=Places\ncreateTidCol=false\n");
+        Files.writeString(work.resolve("Places.ili"), "INTERLIS 2.3; MODEL Places (en) AT \"https://example.org\" VERSION \"1\" = END Places.");
+        var request = Ili2dbCli.parse(Profile.ILI2GPKG, "--schemaimport", "--metaConfig", meta.toString(),
+                "--modeldir", work.toString(), "--dbfile", "out.gpkg", "--createTidCol").resolve(CancellationToken.none());
+        assertEquals(List.of("Places"), request.models());
+        assertTrue(((DatabaseCommand.CreateSchema) request.command()).schema().schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN));
+        var invalid = Files.writeString(work.resolve("rules.ini"), "[PARAMETER]\nadditionalModels=Other\n");
+        for (var options : List.of(List.of("--validConfig", invalid.toString()), List.of("--proxyPort", "1234"),
+                List.of("--disableValidation", "--forceTypeValidation"), List.of("--skipGeometryErrors", "--skipPolygonBuildingErrors"))) {
+            var args = new ArrayList<>(List.of("--import", "--models", "Places", "--dbfile", "out.gpkg", "in.xtf"));
+            args.addAll(options);
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, args.toArray(String[]::new)).resolve(CancellationToken.none()));
+        }
+    }
+}

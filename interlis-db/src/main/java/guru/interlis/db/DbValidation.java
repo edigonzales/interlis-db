@@ -18,10 +18,11 @@ final class DbValidation implements AutoCloseable {
     private final DatasetValidationSession session;
     private final boolean ili2db;
     private final java.io.PrintWriter diagnostics;
+    private final ValidationPolicy.Findings findings;
     private int inputs;
 
     DbValidation(DbMapping mapping, boolean validate, boolean round, boolean partial, CancellationToken token,
-                 boolean ili2db, java.io.PrintWriter diagnostics) {
+                 boolean ili2db, java.io.PrintWriter diagnostics, ValidationPolicy policy) {
         this.ili2db = ili2db;
         this.diagnostics = diagnostics;
         this.mapping = mapping;
@@ -38,7 +39,9 @@ final class DbValidation implements AutoCloseable {
         storage = validate ? new InMemoryValidationStorage() : null;
         var options = new DatasetOptions(ValidationOptions.defaults().withNumericRounding(round),
                 partial ? DatasetScope.PARTIAL_DATASET : DatasetScope.SUPPLIED_DATASET);
-        session = validate ? DatasetValidator.session(plan, options, storage) : null;
+        findings = validate && !policy.equals(ValidationPolicy.DEFAULT) ? policy.new Findings(mapping) : null;
+        session = !validate ? null : findings == null ? DatasetValidator.session(plan, options, storage)
+                : DatasetValidator.session(plan, options, storage, findings);
     }
 
     private InputDescriptor input() {
@@ -111,7 +114,8 @@ final class DbValidation implements AutoCloseable {
     void finish() {
         if (session == null) return;
         var report = session.finish(token);
-        if (report.detectedViolations() != 0) {
+        if (findings != null) findings.check(diagnostics);
+        else if (report.detectedViolations() != 0) {
             var codes = report.examples().stream().map(d -> d.code().toString()).distinct().toList();
             throw new DbException("Validation failed (" + report.detectedViolations() + "): " + codes);
         }
@@ -122,6 +126,7 @@ final class DbValidation implements AutoCloseable {
                 || !session.missingRequirements().isEmpty() || !session.unavailableSources().isEmpty()
                 || coverage.datasetRules().stream().anyMatch(rule -> switch (rule.outcome()) {
                     case SATISFIED, NOT_APPLICABLE -> false;
+                    case VIOLATED -> findings == null || !findings.covers(rule);
                     default -> true;
                 })) {
             throw new DbException("Incomplete validation scope: " + coverage.unavailableFamilies()

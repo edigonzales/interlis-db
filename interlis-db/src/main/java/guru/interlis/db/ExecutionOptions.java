@@ -11,12 +11,12 @@ import java.util.List;
 import java.util.Map;
 
 /** Resolved local scripts and JDBC hints. Script contents never appear in request diagnostics. */
-record ExecutionOptions(List<String> before, List<String> after, int fetchSize, int batchSize) {
-    static final ExecutionOptions DEFAULT = new ExecutionOptions(List.of(), List.of(), 0, 1);
+record ExecutionOptions(List<String> before, List<String> after, int fetchSize, int batchSize, ValidationPolicy validation) {
+    static final ExecutionOptions DEFAULT = new ExecutionOptions(List.of(), List.of(), 0, 1, ValidationPolicy.DEFAULT);
 
-    static ExecutionOptions resolve(Map<String, String> options) throws IOException {
+    static ExecutionOptions resolve(Map<String, String> options, List<String> warnings) throws IOException {
         return new ExecutionOptions(script(options.get("--preScript")), script(options.get("--postScript")),
-                positive(options, "--exportFetchSize", 0), positive(options, "--importBatchSize", 1));
+                positive(options, "--exportFetchSize", 0), positive(options, "--importBatchSize", 1), ValidationPolicy.resolve(options, warnings));
     }
 
     private static int positive(Map<String, String> options, String name, int fallback) {
@@ -30,18 +30,29 @@ record ExecutionOptions(List<String> before, List<String> after, int fetchSize, 
         throw new DbException("Expected a positive integer for " + name);
     }
 
-    // Deliberately restricted to trusted, single-line DML. Never pass transaction control to JDBC.
+    // One explicitly terminated DML command per block. Do not pass transaction control or
+    // ambiguous statement boundaries (embedded semicolons, comments, dollar quoting) to JDBC.
     private static List<String> script(String file) throws IOException {
         if (file == null) return List.of();
         var statements = new ArrayList<String>();
-        for (var line : Files.readAllLines(Path.of(file))) {
-            String sql = line.strip();
-            if (sql.isEmpty() || sql.startsWith("--")) continue;
-            if (!sql.matches("(?i)(INSERT INTO|UPDATE|DELETE FROM)\\s+[^;]+;") || sql.contains("/*") || sql.contains("--")) {
-                throw new DbException("Expected one INSERT, UPDATE or DELETE per line ending with a semicolon");
+        var pending = new StringBuilder();
+        for (var line : Files.readString(Path.of(file)).split("(?<=\\n)|(?<=\\r)(?!\\n)")) {
+            String text = line.strip();
+            if (pending.isEmpty() && (text.isEmpty() || text.startsWith("--"))) continue;
+            if (text.contains("/*") || text.contains("--") || text.contains("$$")
+                    || text.indexOf(';') >= 0 && text.indexOf(';') != text.length() - 1) {
+                throw new DbException("Expected one DML statement ending with a semicolon");
+            }
+            pending.append(line);
+            if (!text.endsWith(";")) continue;
+            String sql = pending.toString().strip();
+            if (!sql.matches("(?is)(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+[^;]+;")) {
+                throw new DbException("Expected INSERT, UPDATE or DELETE");
             }
             statements.add(sql.substring(0, sql.length() - 1));
+            pending.setLength(0);
         }
+        if (!pending.isEmpty()) throw new DbException("Missing semicolon at end of SQL script");
         return List.copyOf(statements);
     }
 

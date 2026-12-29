@@ -157,9 +157,12 @@ abstract class SchemaDialect {
     static final class Postgres extends SchemaDialect {
         private final String geometry;
 
-        Postgres(String schema, String geometry, DbEnumOptions options) {
+        private final SchemaPlan.SequenceBounds sequence;
+
+        Postgres(String schema, String geometry, DbEnumOptions options, SchemaPlan.SequenceBounds sequence) {
             super(schema, PostgisBackend.FORMAT, options);
             this.geometry = geometry;
+            this.sequence = sequence;
         }
 
         @Override boolean inlineKeys() { return false; }
@@ -213,7 +216,11 @@ abstract class SchemaDialect {
                     + " (" + columns + ")";
         }
 
-        @Override void addAllocator(List<String> commands) { commands.add("CREATE SEQUENCE " + table(SEQUENCE)); }
+        @Override void addAllocator(List<String> commands) {
+            commands.add("CREATE SEQUENCE " + table(SEQUENCE)
+                    + (sequence.minimum() == null ? "" : " MINVALUE " + sequence.minimum())
+                    + (sequence.maximum() == null ? "" : " MAXVALUE " + sequence.maximum()));
+        }
         @Override void addMetadata(List<String> ddl) {
             ddl.add(uniqueIndex(DATASET_KEY, DATASET, "datasetName"));
             ddl.add(uniqueIndex(MODEL_KEY, MODEL, "modelName, iliversion"));

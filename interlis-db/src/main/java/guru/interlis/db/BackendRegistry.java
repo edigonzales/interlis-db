@@ -30,7 +30,11 @@ final class BackendRegistry {
         return new Target(provider, options);
     }
 
-    record ConnectionOptions(Path file, String url, String schema, String user) {
+    record ConnectionOptions(Path file, String url, String schema, String user, Map<String, String> parameters) {
+        ConnectionOptions(Path file, String url, String schema, String user) {
+            this(file, url, schema, user, Map.of());
+        }
+        int busyTimeout() { return Integer.parseInt(parameters.getOrDefault("busy_timeout", "5000")); }
         @Override public String toString() { return "ConnectionOptions[redacted]"; }
     }
 

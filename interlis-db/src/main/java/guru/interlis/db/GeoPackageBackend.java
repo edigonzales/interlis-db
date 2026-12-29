@@ -35,7 +35,7 @@ final class GeoPackageBackend implements BackendProvider {
         // setReadOnly(true) already clears CREATE. A writable session must also require an existing file.
         config.setReadOnly(!importing);
         if (importing) config.resetOpenMode(SQLiteOpenMode.CREATE);
-        config.setBusyTimeout(5000);
+        config.setBusyTimeout(options.busyTimeout());
         config.enforceForeignKeys(true);
         var connection = DriverManager.getConnection("jdbc:sqlite:" + options.file().toUri(), config.toProperties());
         try {
@@ -64,7 +64,7 @@ final class GeoPackageBackend implements BackendProvider {
 
     @Override public void create(ConnectionOptions options, SchemaPlan plan, boolean indexes, String password,
                                  CancellationToken token, Work initial) throws IOException, SQLException {
-        GeoPackageSchema.create(options.file(), plan, indexes, token, initial);
+        GeoPackageSchema.create(options.file(), plan, indexes, token, initial, options.busyTimeout());
     }
 
     @Override public void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException {

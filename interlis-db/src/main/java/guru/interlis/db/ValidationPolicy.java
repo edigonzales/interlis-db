@@ -1,0 +1,109 @@
+package guru.interlis.db;
+
+import guru.interlis.model.SymbolRef;
+import guru.interlis.validation.DatasetRuleCoverage;
+import guru.interlis.validation.ValidationCode;
+import guru.interlis.validation.ValidationDiagnostic;
+import guru.interlis.validation.ValidationDiagnosticSink;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.*;
+
+/** Host-side assessment of every finding. No changes to validator options, messages or coverage. */
+record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean forceType,
+                        List<JobConfig.Entry> rules) {
+    static final ValidationPolicy DEFAULT = new ValidationPolicy(false, false, false, List.of());
+
+    static ValidationPolicy resolve(Map<String, String> options, List<String> warnings) throws IOException {
+        boolean area = Boolean.parseBoolean(options.get("--disableAreaValidation"));
+        boolean geometry = Boolean.parseBoolean(options.get("--skipGeometryErrors"));
+        boolean force = Boolean.parseBoolean(options.get("--forceTypeValidation"));
+        var rules = new ArrayList<JobConfig.Entry>();
+        if (options.containsKey("--validConfig")) {
+            for (var entry : JobConfig.read(Path.of(options.get("--validConfig")))) {
+                if (entry.section().equals("PARAMETER")) {
+                    if (entry.key().equals("multiplicity") && Set.of("on", "off", "warning").contains(entry.value())) {
+                        rules.add(entry);
+                    } else if (Set.of("areaOverlapValidation", "defaultGeometryTypeValidation", "allowOnlyMultiplicityReduction")
+                            .contains(entry.key()) && Set.of("on", "off").contains(entry.value())) {
+                        // 5.5.2 writes these three parameters after loading the INI, even when absent on the CLI.
+                        warnings.add("CLI validation defaults override PARAMETER." + entry.key() + " in --validConfig");
+                    } else throw new DbException("Unsupported validation parameter " + entry.key());
+                } else {
+                    if (!Set.of("type", "multiplicity").contains(entry.key()) || !Set.of("on", "off", "warning").contains(entry.value())) {
+                        throw new DbException("Unsupported validation setting " + entry.key());
+                    }
+                    rules.add(entry);
+                }
+            }
+        }
+        if (force && (geometry || rules.stream().anyMatch(r -> r.key().equals("type") && !r.value().equals("on")))) {
+            warnings.add("--forceTypeValidation keeps type and geometry checks active");
+        }
+        return new ValidationPolicy(area, geometry, force, List.copyOf(rules));
+    }
+
+    /** Unlike the report's bounded example list, the sink sees all findings, including late failures. */
+    final class Findings implements ValidationDiagnosticSink {
+        private final Map<SymbolRef, String> types = new HashMap<>();
+        private final Map<SymbolRef, String> counts = new HashMap<>();
+        private final Set<ValidationCode> failures = EnumSet.noneOf(ValidationCode.class);
+        private final Set<ValidationCode> warnings = EnumSet.noneOf(ValidationCode.class);
+        private final Map<SymbolRef, Long> waivedGeometry = new HashMap<>();
+        private long errors;
+        private String multiplicity;
+
+        Findings(DbMapping mapping) {
+            for (var rule : rules) {
+                if (rule.section().equals("PARAMETER")) {
+                    multiplicity = rule.value();
+                    continue;
+                }
+                var slot = mapping.plan().objects().stream().flatMap(o -> o.slots().stream())
+                        .filter(s -> rule.section().equals(s.name().declared().toString())).findFirst()
+                        .orElseThrow(() -> new DbException("Unknown validation attribute " + rule.section()));
+                (rule.key().equals("type") ? types : counts).put(slot.symbol(), rule.value());
+            }
+        }
+
+        @Override public void accept(ValidationDiagnostic finding) {
+            var symbol = finding.rule().declaration();
+            String level = switch (finding.code()) {
+                case REQUIRED_VALUE_MISSING, REQUIRED_VALUE_UNDEFINED, CARDINALITY_VIOLATION -> counts.getOrDefault(symbol, multiplicity);
+                case TEXT_TOO_LONG, TEXT_CHARACTER_NOT_ALLOWED, INVALID_NAME, INVALID_URI, VALUE_OUT_OF_RANGE,
+                     ENUM_VALUE_NOT_ALLOWED, INVALID_TEMPORAL_VALUE, INVALID_FORMATTED_VALUE -> forceType ? null : types.get(symbol);
+                case GEOMETRY_AREA_OVERLAP -> disableArea ? "off" : null;
+                case GEOMETRY_DEGENERATE_SEGMENT, GEOMETRY_INVALID_ARC, GEOMETRY_RING_NOT_CLOSED,
+                     GEOMETRY_SELF_INTERSECTION, GEOMETRY_HOLE_OUTSIDE_SHELL, GEOMETRY_INTERIOR_DISCONNECTED ->
+                        skipGeometry && !forceType ? "off" : null;
+                default -> null;
+            };
+            if ("off".equals(level)) {
+                if (finding.code().name().startsWith("GEOMETRY_")) waivedGeometry.merge(symbol, 1L, Long::sum);
+                return;
+            }
+            if ("warning".equals(level)) warnings.add(finding.code());
+            else {
+                errors++;
+                failures.add(finding.code());
+            }
+        }
+
+        // A completed coverage check can also report the same geometry violations as the sink.
+        // Never waive an unevaluated candidate, another declaration or an unrelated rule.
+        boolean covers(DatasetRuleCoverage rule) {
+            var declaration = rule.rule().declaration();
+            // The AREA engine rechecks each shape but does not emit local findings twice.
+            // A VIOLATED scope can therefore have zero additional pairwise findings.
+            long waived = waivedGeometry.getOrDefault(declaration, 0L);
+            return rule.rule().slot().filter(declaration::equals).isPresent()
+                    && rule.undecidedCandidates() == 0 && waived > 0 && waived >= rule.violations();
+        }
+
+        void check(java.io.PrintWriter diagnostics) {
+            for (var code : warnings) diagnostics.println("Warning: " + code);
+            if (errors > 0) throw new DbException("Validation failed (" + errors + "): " + failures);
+        }
+    }
+}

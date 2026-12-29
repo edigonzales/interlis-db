@@ -23,6 +23,8 @@ distributions.main {
 
 dependencies {
     implementation "guru.interlis:interlis-compiler:$interlisVersion"
+    implementation "guru.interlis:interlis-repository:$interlisVersion"
+    implementation "guru.interlis:interlis-datasets:$transferVersion"
     implementation "guru.interlis:interlis-model:$interlisVersion"
     implementation "guru.interlis:interlis-transfer:$transferVersion"
     implementation "guru.interlis:interlis-xtf:$transferVersion"
@@ -76,6 +78,12 @@ def downloadIli2dbReferences = tasks.register('downloadIli2dbReferences') {
     }
 }
 
+tasks.named('processTestResources') {
+    from(rootProject.file('docs/usage')) {
+        include 'ili2db-5.5.2.md', 'ili2db-process.md'
+    }
+}
+
 tasks.named('test') {
     jvmArgs '--enable-native-access=duckdb.jdbc,org.xerial.sqlitejdbc'
 }
@@ -123,6 +131,7 @@ testing.suites {
         requires.add('org.junit.jupiter.api')
         requires.add('java.xml')
         if (suiteName == 'dbTest') requires.add('org.junit.jupiter.params')
+        else requires.add('jdk.httpserver')
     }
 
     tasks.named(testing.suites.getByName(suiteName).sources.compileJavaTaskName) {

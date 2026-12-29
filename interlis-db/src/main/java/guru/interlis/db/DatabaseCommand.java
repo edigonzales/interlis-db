@@ -26,7 +26,7 @@ sealed interface DatabaseCommand {
     }
 
     record Schema(Path file, List<Path> modelFiles, boolean createGeometryIndexes, boolean splitGeometries,
-                  int defaultEpsg, boolean multiSrs, Set<SchemaOption> schemaOptions) {
+                  int defaultEpsg, boolean multiSrs, Set<SchemaOption> schemaOptions, SchemaPlan.SequenceBounds sequence) {
         public Schema {
             modelFiles = List.copyOf(modelFiles);
             schemaOptions = Set.copyOf(schemaOptions);
@@ -77,6 +77,7 @@ sealed interface DatabaseCommand {
         }
     }
 
+    record ExportMetaConfig(Path file) implements DatabaseCommand { }
     record ExportData(Query query, Path file) implements DatabaseCommand { }
     record ValidateData(Query query) implements DatabaseCommand {
         public ValidateData {

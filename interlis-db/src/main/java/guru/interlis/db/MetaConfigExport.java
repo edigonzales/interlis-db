@@ -1,0 +1,64 @@
+package guru.interlis.db;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.TreeMap;
+
+import static guru.interlis.db.Ili2dbLayout.AttributeTransformation.*;
+
+/** Serialize the stored schema settings, never the connection or invocation's input files. */
+final class MetaConfigExport {
+    private MetaConfigExport() { }
+
+    static void write(Database db, List<String> models, Path path) throws SQLException, IOException {
+        var layout = StoredLayout.readSettings(db, models);
+        var result = new TreeMap<String, Object>();
+        if (!models.isEmpty()) result.put("models", String.join(";", models));
+        if (layout.modelEpsgAssignments() != null || layout.srsModels().isPresent()) {
+            throw new DbException("Cannot export model-specific CRS settings");
+        }
+        if (layout.defaultEpsg() != 0) result.put("defaultSrsCode", layout.defaultEpsg());
+        result.put("defaultSrsAuth", "EPSG");
+        result.put("multiSrs", layout.multiSrs());
+        result.put("nameByTopic", layout.nameByTopic());
+        result.put("maxNameLength", 60);
+        result.put("sqlEnableNull", layout.sqlEnableNull());
+        result.put("createGeomIdx", layout.createGeometryIndexes());
+        result.put("strokeArcs", layout.strokeArcs());
+        var enums = layout.enumOptions();
+        result.put("createEnumTxtCol", enums.textColumns());
+        result.put("createEnumColAsItfCode", enums.itfCodes());
+        result.put("beautifyEnumDispName", enums.beautify());
+        switch (enums.lookup()) {
+            case SINGLE -> result.put("createSingleEnumTab", true);
+            case PER_DEFINITION -> result.put("createEnumTabs", true);
+            case WITH_ID -> result.put("createEnumTabsWithId", true);
+            case NONE -> { }
+        }
+        Ili2dbSchemaOptions.FLAGS.forEach((key, flag) -> result.put(key.substring(2), layout.schemaOptions().contains(flag)));
+        if (layout.inheritance() == DbInheritance.Profile.NEW_CLASS && layout.transformations().isEmpty()) {
+            result.put("noSmartMapping", true);
+        } else {
+            if (layout.inheritance() == DbInheritance.Profile.SMART1) result.put("smart1Inheritance", true);
+            if (layout.inheritance() == DbInheritance.Profile.SMART2) result.put("smart2Inheritance", true);
+            Ili2dbSchemaOptions.MAPPING.forEach((key, mapping) -> {
+                if (mapping != EXPANDED_STRUCTURE) result.put(key.substring(2), layout.transformations().contains(mapping));
+            });
+            // 5.5.2 stores both settings under coalesceJson. Keep the separate switch when they differ.
+            if (layout.transformations().contains(EXPANDED_STRUCTURE) != layout.transformations().contains(JSON_STRUCTURE)) {
+                result.put("expandStruct", layout.transformations().contains(EXPANDED_STRUCTURE));
+            }
+        }
+        for (var key : List.of("ILIGML20", "createNlsTab", "disableAreaValidation", "disableNameOptimization",
+                "disableRounding", "exportTid", "forceTypeValidation", "importBid", "importTid", "keepAreaRef",
+                "skipGeometryErrors", "skipReferenceErrors", "ver3-translation")) result.put(key, false);
+        result.put("disableBoundaryRecoding", true);
+        result.put("disableValidation", true);
+        var text = new StringBuilder("[CONFIGURATION]\n[ch.ehi.ili2db]\n");
+        result.forEach((key, value) -> text.append(key).append('=').append(value).append('\n'));
+        Files.writeString(path, text);
+    }
+}

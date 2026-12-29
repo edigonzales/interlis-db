@@ -321,7 +321,7 @@ public final class Main {
                 case DELETE -> new DeleteDataset(dataset);
                 case SCHEMAIMPORT -> {
                     var schemaOptionsForPlan = new Schema(file, modelFiles, schemaFlags.contains("--create-geom-index"),
-                            oneGeometryPerTable || (gpkg != null && !multipleGeoPackageGeometries), defaultEpsg, multiSrs, schemaOptions);
+                            oneGeometryPerTable || (gpkg != null && !multipleGeoPackageGeometries), defaultEpsg, multiSrs, schemaOptions, SchemaPlan.SequenceBounds.DEFAULT);
                     yield addModels ? new ExtendSchema(schemaOptionsForPlan, epsg != null,
                             oneGeometryPerTable || multipleGeoPackageGeometries)
                             : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull, SqlNames.Options.DEFAULT);

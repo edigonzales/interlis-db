@@ -41,6 +41,54 @@ final class CompatibilityStorageTest {
     }
 
     @ParameterizedTest @EnumSource(Backend.class)
+    void validationRulesLeaveUnrelatedAndLateViolationsFatal(Backend backend) throws Exception {
+        var db = SERVER.target(work.resolve("validation.gpkg"), backend);
+        var fixtures = new ProfileFixtures(work, 23);
+        var source = fixtures.source("Places", "CLASS Item = Label : MANDATORY TEXT*32; Amount : 0 .. 10; END Item;");
+        run(db, 0, "--schemaimport", "--sqlEnableNull", "--createBasketCol", source.toString());
+        var relax = Files.writeString(work.resolve("relax.ini"), "[Places.Data.Item.Label]\nmultiplicity=off\n");
+        StringBuilder objects = new StringBuilder();
+        for (int i = 0; i < 210; i++) objects.append(fixtures.object("Places", "Item", "t" + i, ""));
+        objects.append(fixtures.object("Places", "Item", "last", "<Amount>11</Amount>"));
+        var data = fixtures.data("Places", "example", objects.toString());
+        var result = run(db, 1, "--import", "--validConfig", relax.toString(), data.toString());
+        assertTrue(result.contains("VALUE_OUT_OF_RANGE"), result);
+        Files.writeString(relax, "[Places.Data.Item.Label]\nmultiplicity=off\n[Places.Data.Item.Amount]\ntype=warning\n");
+        assertTrue(run(db, 1, "--import", "--forceTypeValidation", "--validConfig", relax.toString(), data.toString())
+                .contains("VALUE_OUT_OF_RANGE"));
+        try (var sql = db.connect()) {
+            assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("item")));
+        }
+        assertTrue(run(db, 0, "--import", "--validConfig", relax.toString(), data.toString())
+                .contains("Warning: VALUE_OUT_OF_RANGE"));
+        run(db, 1, "--validate");
+        run(db, 0, "--validate", "--validConfig", relax.toString());
+    }
+
+    @ParameterizedTest @EnumSource(Backend.class)
+    void metaConfigRoundTripAndScriptBoundaries(Backend backend) throws Exception {
+        var db = SERVER.target(work.resolve("source.gpkg"), backend);
+        var source = Files.writeString(work.resolve("Places.ili"), fixture("Places.ili"));
+        var data = Files.writeString(work.resolve("Places.xtf"), fixture("Places.xtf"));
+        run(db, 0, "--schemaimport", "--createBasketCol", "--createTidCol", "--defaultSrsCode", "2056", source.toString());
+        Path config = work.resolve("replay.ini");
+        run(db, 0, "--exportMetaConfig", "--metaConfig", config.toString());
+        var copy = SERVER.target(work.resolve("copy.gpkg"), backend);
+        run(copy, 0, "--schemaimport", "--metaConfig", config.toString());
+        var script = Files.writeString(work.resolve("change.sql"), "-- modify one item\nUPDATE " + copy.table("item")
+                + "\n SET amount=4\n WHERE amount=3;\n");
+        run(copy, 0, "--import", "--importTid", "--dataset", "original", "--postScript", script.toString(), data.toString());
+        try (var sql = copy.connect()) {
+            assertEquals("4", scalar(sql, "SELECT sum(amount) FROM " + copy.table("item") + " WHERE t_ili_tid IS NOT NULL"));
+        }
+        Files.writeString(script, "UPDATE " + copy.table("item") + " SET amount=7; COMMIT;");
+        run(copy, 1, "--delete", "--dataset", "original", "--postScript", script.toString());
+        try (var sql = copy.connect()) {
+            assertEquals("4", scalar(sql, "SELECT sum(amount) FROM " + copy.table("item")));
+        }
+    }
+
+    @ParameterizedTest @EnumSource(Backend.class)
     void localRepositoryBatchScriptsAndDatasetIsolation(Backend backend) throws Exception {
         var db = SERVER.target(work.resolve("isolated.gpkg"), backend);
         Files.writeString(work.resolve("delivery-v1.ili"), fixture("Places.ili"));

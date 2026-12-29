@@ -1,5 +1,7 @@
 module guru.interlis.db {
     requires java.sql;
+    requires guru.interlis.datasets;
+    requires guru.interlis.repository;
     requires com.google.gson;
     requires guru.interlis.compiler;
     requires guru.interlis.model;

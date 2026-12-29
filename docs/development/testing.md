@@ -21,6 +21,8 @@ Der [Schemavergleich aus Etappe G](parity-g/README.md) prüft beide installierte
 
 [Etappe K](parity-k/README.md) wechselt nach Änderungen an bestehenden Daten zwischen beiden Installationen. Die Gegenproben prüfen den Löschumfang, die Wiederholung nach Fehlern und den Abbruch vor dem Commit.
 
+[Etappe L](parity-l/README.md) bindet den Optionsnachweis an den Parser und prüft Konfigurationsdateien, Proxy, Repository, Prüfregeln und Protokolle mit installierten Distributionen.
+
 ## Aufbau der Datenbanktests
 
 Die Testquellen liegen unter `interlis-db/src/`.

@@ -24,7 +24,7 @@ final class DbTransfer {
     record InputFile(Path path, String argument) { }
 
     static void importData(Database db, DbMapping mapping, String dataset, DatabaseCommand.Delivery data,
-                           WriteMode mode, boolean boundModels, java.io.PrintWriter diagnostics, CancellationToken token)
+                           WriteMode mode, boolean boundModels, java.io.PrintWriter diagnostics, ValidationPolicy policy, CancellationToken token)
             throws IOException, SQLException {
         token.throwIfCancellationRequested();
         var files = data.files();
@@ -33,7 +33,7 @@ final class DbTransfer {
                 rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid(), boundModels);
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
         try (var validation = new DbValidation(mapping, data.validate(), data.round(), data.selection().filtered(), token,
-                boundModels, diagnostics);
+                boundModels, diagnostics, policy);
              var delivery = new ImportSession(db, mapping, options, token)) {
             for (var file : files) {
                 token.throwIfCancellationRequested();

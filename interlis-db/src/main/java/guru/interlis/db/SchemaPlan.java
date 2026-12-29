@@ -53,7 +53,18 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                   boolean splitGeometries, int defaultEpsg, boolean multiSrs, boolean strokeArcs, DbEnumOptions enumOptions,
                   Set<AttributeTransformation> transformations, List<DbEnumLookup> enumLookups,
                   Map<String, List<List<String>>> uniqueKeys, Map<String, ColumnChecks> columnChecks,
-                  List<DbMetaInfo.Row> metaInformation, boolean sqlNotNull, Map<String, Set<String>> requiredColumns) {
+                  List<DbMetaInfo.Row> metaInformation, boolean sqlNotNull, Map<String, Set<String>> requiredColumns,
+                  SequenceBounds sequence) {
+    record SequenceBounds(Long minimum, Long maximum) {
+        static final SequenceBounds DEFAULT = new SequenceBounds(null, null);
+
+        SequenceBounds {
+            if (minimum != null && minimum < 1 || maximum != null && maximum <= (minimum == null ? 1 : minimum)) {
+                throw new DbException("Expected positive, increasing sequence bounds");
+            }
+        }
+    }
+
     record ModelFile(String filename, LanguageVersion version, String modelNames, String content) { }
 
     record ColumnProperty(String table, String subtype, String column, String key, String value) { }
@@ -165,7 +176,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                 splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations,
                 enumLookups, Map.copyOf(uniqueKeys), Map.copyOf(columnChecks),
                 schemaOptions.contains(SchemaOption.META_INFO) ? DbMetaInfo.plan(mapping, token) : List.of(),
-                sqlNotNull, required);
+                sqlNotNull, required, SequenceBounds.DEFAULT);
     }
 
     private static void addEnumerationForeignKey(List<ColumnProperty> properties, DbMapping mapping,
@@ -490,9 +501,17 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
     }
 
     SchemaPlan withModelFiles(List<ModelFile> files) {
+        return copy(files, sequence);
+    }
+
+    SchemaPlan withSequence(SequenceBounds bounds) {
+        return sequence.equals(bounds) ? this : copy(modelFiles, bounds);
+    }
+
+    private SchemaPlan copy(List<ModelFile> files, SequenceBounds bounds) {
         return new SchemaPlan(mapping, names, files, viewNames, addedTables, addedVirtualClasses, addedAssociations, addedCompositionColumns, columnProperties,
                 geometryColumns, splitGeometries, defaultEpsg, multiSrs, strokeArcs, enumOptions, transformations, enumLookups,
-                uniqueKeys, columnChecks, metaInformation, sqlNotNull, requiredColumns);
+                uniqueKeys, columnChecks, metaInformation, sqlNotNull, requiredColumns, bounds);
     }
 
     List<Integer> geometryEpsgCodes() {

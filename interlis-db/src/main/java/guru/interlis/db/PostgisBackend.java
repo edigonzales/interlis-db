@@ -34,6 +34,7 @@ final class PostgisBackend implements BackendProvider {
             properties.setProperty("password", password);
         }
         properties.setProperty("connectTimeout", "10");
+        properties.putAll(options.parameters());
         var connection = DriverManager.getConnection(options.url(), properties);
         try {
             connection.setTransactionIsolation(isolation);

@@ -64,7 +64,7 @@ final class PostgisSchema {
             checkPostgresSrs(db, epsg);
         }
         if (plan.addedTables().stream().anyMatch(DbMapping.Table::uuidIdentity)) requireUuidDefault(db.connection());
-        return new SchemaDialect.Postgres(db.schema(), db.sql().extensionObject("geometry"), plan.enumOptions());
+        return new SchemaDialect.Postgres(db.schema(), db.sql().extensionObject("geometry"), plan.enumOptions(), plan.sequence());
     }
 
     private static void checkPostgresSchemaName(Connection connection, String schema) throws SQLException {

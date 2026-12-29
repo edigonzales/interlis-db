@@ -38,7 +38,9 @@ final class DatabaseApplication {
             case EnsureSchema ensure -> ensureSchema(ensure.create(), null);
             case ImportWithSchema combined -> ensureSchema(combined.create(), combined.data());
             case ExtendSchema extension -> transaction(Access.EXTEND, db -> appendModels(db, extension));
-            case ExportData export -> exportData(export);
+            case ExportData export -> publish(export.file(), tmp -> transaction(Access.EXPORT, db -> query(db, export.query(), tmp)));
+            case ExportMetaConfig export -> publish(export.file(), tmp -> transaction(Access.EXPORT,
+                    db -> MetaConfigExport.write(db, request.models(), tmp)));
             case ValidateData validate -> transaction(Access.EXPORT, db -> query(db, validate.query(), null));
             case DeleteDataset delete -> transaction(Access.DELETE, db ->
                     DbDatasetWrite.deleteDataset(db, request.models(), delete.dataset(), cancellation));
@@ -82,6 +84,8 @@ final class DatabaseApplication {
                         boolean indexes = create.schema().createGeometryIndexes();
                         target.profile().validate(Access.CREATE, plan.mapping(), indexes);
                         target.provider().install(session, plan, indexes, cancellation);
+                    } else if (!create.schema().sequence().equals(SchemaPlan.SequenceBounds.DEFAULT)) {
+                        throw new DbException("Sequence bounds require a new schema");
                     } else if (initial == null) {
                         DbSchemaReader.read(session, request.models(), cancellation);
                     }
@@ -112,7 +116,8 @@ final class DatabaseApplication {
         var target = request.target();
         var plan = SchemaPlan.plan(sources, target.profile(), options.splitGeometries(), options.defaultEpsg(),
                 options.multiSrs(), create.srsModels(), new SqlNames(create.names()), create.inheritance(), create.transformations(),
-                create.strokeArcs(), create.enumOptions(), options.schemaOptions(), create.sqlNotNull(), cancellation);
+                create.strokeArcs(), create.enumOptions(), options.schemaOptions(), create.sqlNotNull(), cancellation)
+                .withSequence(options.sequence());
         if (initial != null) {
             target.profile().validate(Access.IMPORT, plan.mapping(), false);
             requireDataset(plan.mapping(), initial.dataset() != null);
@@ -168,7 +173,8 @@ final class DatabaseApplication {
         if (request.profile() != Profile.NATIVE && delivery.importTid() && !mapping.storesTransferTids()) {
             throw new DbException("TID import requires a T_Ili_Tid column");
         }
-        DbTransfer.importData(db, mapping, dataset, delivery, mode, request.profile() != Profile.NATIVE, diagnostics, cancellation);
+        DbTransfer.importData(db, mapping, dataset, delivery, mode, request.profile() != Profile.NATIVE, diagnostics,
+                request.execution().validation(), cancellation);
     }
 
     private static void requireDataset(DbMapping mapping, boolean requested) {
@@ -177,13 +183,16 @@ final class DatabaseApplication {
         }
     }
 
-    private void exportData(ExportData export) throws IOException, SQLException {
-        checkPath(export.file());
-        Path temporary = Files.createTempFile(export.file().getParent(), ".interlis-db-", ".xtf");
+    @FunctionalInterface
+    private interface Output { void write(Path temporary) throws IOException, SQLException; }
+
+    private void publish(Path destination, Output output) throws IOException, SQLException {
+        checkPath(destination);
+        Path temporary = Files.createTempFile(destination.getParent(), ".interlis-db-", ".tmp");
         try {
-            transaction(Access.EXPORT, db -> query(db, export.query(), temporary));
+            output.write(temporary);
             cancellation.throwIfCancellationRequested();
-            Files.move(temporary, export.file(), ATOMIC_MOVE, REPLACE_EXISTING);
+            Files.move(temporary, destination, ATOMIC_MOVE, REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temporary);
         }
@@ -216,7 +225,8 @@ final class DatabaseApplication {
             throws SQLException {
         try (var validation = new DbValidation(mapping, query.validate(), query.validate(),
                 !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation,
-                request.profile() != Profile.NATIVE && !(request.command() instanceof ValidateData), diagnostics)) {
+                request.profile() != Profile.NATIVE && !(request.command() instanceof ValidateData), diagnostics,
+                request.execution().validation())) {
             validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, query.ids())
                     .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels()));
         }

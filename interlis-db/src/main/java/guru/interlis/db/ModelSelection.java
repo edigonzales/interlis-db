@@ -38,7 +38,7 @@ record ModelSelection(List<String> names, Origin origin) {
         return new ModelSelection(List.copyOf(names), Origin.HEADER);
     }
 
-    List<Path> sources(Path explicit, List<Path> directories, boolean allowStored, CancellationToken token) throws IOException {
+    List<Path> sources(Path explicit, JobResources resources, boolean allowStored, CancellationToken token) throws IOException {
         var paths = new LinkedHashSet<Path>();
         var pending = new LinkedHashSet<>(names);
         if (explicit != null) paths.add(explicit);
@@ -49,7 +49,7 @@ record ModelSelection(List<String> names, Origin origin) {
             if (path == null) {
                 var name = pending.getFirst();
                 if (!name.matches("[a-zA-Z][a-zA-Z0-9_]*")) throw new DbException("Invalid model name");
-                path = locate(name, directories, token);
+                path = resources.model(name);
                 if (path == null) {
                     // A combined import may bind an existing schema using only %ILI_FROM_DB.
                     if (allowStored) return List.of();
@@ -70,25 +70,22 @@ record ModelSelection(List<String> names, Origin origin) {
         return List.copyOf(paths);
     }
 
-    private static Path locate(String name, List<Path> directories, CancellationToken token) throws IOException {
-        for (Path directory : directories) {
-            Path named = directory.resolve(name + ".ili");
-            if (Files.isRegularFile(named)) return named;
-            Path candidate = null;
-            try (var entries = Files.newDirectoryStream(directory, "*.ili")) {
-                for (var file : entries) {
-                    token.throwIfCancellationRequested();
-                    if (!Files.isRegularFile(file)) continue;
-                    var parsed = SyntaxServices.create().parse(SchemaSources.readSource(file),
-                            ParseOptions.defaults(ParseMode.EDITOR), token);
-                    if (parsed.root().models().stream().noneMatch(model -> model.name().equals(name))) continue;
-                    if (candidate != null) throw new DbException("Ambiguous local model: " + name);
-                    candidate = file;
-                }
+    static Path locate(String name, Path directory, CancellationToken token) throws IOException {
+        Path named = directory.resolve(name + ".ili");
+        if (Files.isRegularFile(named)) return named;
+        Path candidate = null;
+        try (var entries = Files.newDirectoryStream(directory, "*.ili")) {
+            for (var file : entries) {
+                token.throwIfCancellationRequested();
+                if (!Files.isRegularFile(file)) continue;
+                var parsed = SyntaxServices.create().parse(SchemaSources.readSource(file),
+                        ParseOptions.defaults(ParseMode.EDITOR), token);
+                if (parsed.root().models().stream().noneMatch(model -> model.name().equals(name))) continue;
+                if (candidate != null) throw new DbException("Ambiguous local model: " + name);
+                candidate = file;
             }
-            if (candidate != null) return candidate;
         }
-        return null;
+        return candidate;
     }
 
     static List<String> stored(Database db, Query query) throws SQLException {

@@ -28,7 +28,7 @@ Invocation(profile, operation, orderedArguments, sources)
 
 ### Optionen und Herkunft
 
-Der [Stand der beiden Starter](../usage/compatibility.md) deckt lokale Modellquellen und explizite Argumente ab. Die folgenden Regeln beschreiben auch noch offene Quellen wie MetaConfig und Repositories.
+Der [Stand der beiden Starter](../usage/compatibility.md) umfasst lokale und explizit gewählte HTTP(S)-Repositorys, INI-Dateien und JDBC-Parameter. `JobResources` besitzt die Zugriffe und temporären Quelldateien genau eines Auftrags. `JobConfig` löst die Vorrangregeln vor der Auftragsbildung auf. `ValidationPolicy` bewertet bei angepassten Regeln alle Diagnosen über den Sink der Validator-API. Sie ändert weder die Diagnoseerzeugung noch die Prüfung der Abdeckung. `JobLog` schreibt die Prozessmeldungen in die ausgewählten Ausgabeformate. Die folgenden Regeln beschreiben auch noch offene Quellen wie MetaConfig und Repositories.
 
 1. **Lexikalisch lesen.** Operation und Optionen je Starter, wiederholte Vorkommen, Schalter mit `=false`, Listen, Positionsargumente und den Originalpfad für die Statistik erhalten. Eine einfache Map würde Duplikate und Reihenfolge verlieren. Ein unbekannter Schalter scheitert vor dem Öffnen eines Schreibziels.
 2. **Quellen auflösen.** Für native Aufrufe die heutigen Anforderungen beibehalten. Im Referenzprofil explizite Modellnamen, ILI-Dateien, XTF-Header, `%ILI_FROM_DB`, Modellpfade, MetaConfig und die Auswahl aus der Datenbank gemäss der jeweiligen Operation auswerten. Bei `--export --dataset demo` können die Wurzeln erst aus den gespeicherten Topics folgen. Lokale Dateien und Repository-Cache gehören zum Host.
