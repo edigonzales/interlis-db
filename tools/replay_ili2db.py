@@ -22,6 +22,8 @@ parser.add_argument("reference", nargs="?", type=Path, help="unpacked reference 
 parser.add_argument("candidate", nargs="?", type=Path, help="unpacked replacement jar")
 parser.add_argument("work", type=Path, help="new, private directory for this run")
 parser.add_argument("--workers", type=int, default=3)
+parser.add_argument("--published-sdks", action="store_true", help="resolve SDK artifacts instead of sibling builds")
+parser.add_argument("--frozen", action="store_true", help="reuse the prefetched archives and dependencies offline")
 args = parser.parse_args()
 work = args.work.resolve()
 root = args.sources.resolve()
@@ -331,8 +333,12 @@ if matrix:
                 ili = case["ILI"]
                 source = (root / ili).resolve(strict=True)
                 jobs.write("\t".join([case["Profil"], ili, models[ili], str(source), *case["Optionen"].split()]) + "\n")
-    subprocess.run([str(project / "gradlew"), "--include-build", "../interlis-transfer",
-                    "--include-build", "../interlis-validator", ":interlis-db:dbInteropTest",
+    gradle = [str(project / "gradlew")]
+    if not args.published_sdks:
+        gradle.extend(["--include-build", "../interlis-transfer", "--include-build", "../interlis-validator"])
+    if args.frozen:
+        gradle.extend(["--offline", "-PduckdbSpatial=true", "-x", ":interlis-db:downloadIli2dbReferences"])
+    subprocess.run([*gradle, ":interlis-db:dbInteropTest",
                     "--tests", "*SchemaReplayTest", "--rerun"], cwd=project, check=True,
                    env=dict(os.environ, ILI2DB_SCHEMA_REPLAY=str(work), ILI2DB_WORKERS=str(args.workers),
                             ILI2DB_CROSS_EXPORT=str(args.cross_export), ILI2DB_TRANSFER=str(args.transfer_matrix)))

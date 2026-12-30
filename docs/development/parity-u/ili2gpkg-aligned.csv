@@ -1,0 +1,47 @@
+job,creator,launcher,operation,file,exit,elapsed_ms,max_rss_bytes,version,arguments
+life23,reference,reference,import,live.xtf,0,1123,,5.5.2,--modeldir . --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --import --doSchemaImport --createBasketCol --createTidCol --createImportTabs --dataset main --importTid --importBid live.xtf
+life23,reference,replacement,export,out.xtf,0,2267,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,reference,replacement,update,update.xtf,0,2253,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life23,reference,replacement,update,update.xtf,0,2445,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life23,reference,replacement,validate,,0,2310,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life23,reference,replacement,update,bad.xtf,1,2450,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid bad.xtf
+life23,reference,reference,export,out.xtf,0,913,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,reference,reference,update,retry.xtf,0,1241,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid retry.xtf
+life23,reference,reference,validate,,0,996,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life23,reference,replacement,export,out.xtf,0,2563,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,replacement,replacement,import,live.xtf,0,2927,,5.5.2,--modeldir . --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --import --doSchemaImport --createBasketCol --createTidCol --createImportTabs --dataset main --importTid --importBid live.xtf
+life23,replacement,reference,export,out.xtf,0,1201,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,replacement,reference,update,update.xtf,0,1284,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life23,replacement,reference,update,update.xtf,0,1170,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life23,replacement,reference,validate,,0,947,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life23,replacement,reference,update,bad.xtf,1,1054,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid bad.xtf
+life23,replacement,replacement,export,out.xtf,0,1735,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,replacement,replacement,update,retry.xtf,0,2079,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid retry.xtf
+life23,replacement,replacement,validate,,0,1694,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life23,replacement,reference,export,out.xtf,0,965,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,reference,reference,import,live.xtf,0,952,,5.5.2,--modeldir . --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --import --doSchemaImport --createBasketCol --createTidCol --createImportTabs --dataset main --importTid --importBid live.xtf
+life24,reference,replacement,export,out.xtf,0,2200,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,reference,replacement,update,update.xtf,0,2193,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life24,reference,replacement,update,update.xtf,0,2341,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life24,reference,replacement,validate,,0,2452,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life24,reference,replacement,update,bad.xtf,1,2018,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid bad.xtf
+life24,reference,reference,export,out.xtf,0,1134,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,reference,reference,update,retry.xtf,0,1119,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid retry.xtf
+life24,reference,reference,validate,,0,922,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life24,reference,replacement,export,out.xtf,0,2308,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,replacement,replacement,import,live.xtf,0,2670,,5.5.2,--modeldir . --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --import --doSchemaImport --createBasketCol --createTidCol --createImportTabs --dataset main --importTid --importBid live.xtf
+life24,replacement,reference,export,out.xtf,0,1306,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,replacement,reference,update,update.xtf,0,1229,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life24,replacement,reference,update,update.xtf,0,870,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life24,replacement,reference,validate,,0,895,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life24,replacement,reference,update,bad.xtf,1,897,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid bad.xtf
+life24,replacement,replacement,export,out.xtf,0,2162,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,replacement,replacement,update,retry.xtf,0,2011,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid retry.xtf
+life24,replacement,replacement,validate,,0,1915,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life24,replacement,reference,export,out.xtf,0,863,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+bulk,reference,reference,import,bulk.xtf,0,15362,424624128,5.5.2,--modeldir . --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --import --doSchemaImport bulk.xtf
+bulk,reference,reference,export,out.xtf,0,8915,376389632,5.5.2,--modeldir %ILI_FROM_DB --export --models Ledger out.xtf
+bulk,reference,replacement,export,out.xtf,0,5469,368115712,5.5.2,--modeldir %ILI_FROM_DB --export --models Ledger out.xtf
+bulk,replacement,replacement,import,bulk.xtf,0,8105,412827648,5.5.2,--modeldir . --noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056 --import --doSchemaImport bulk.xtf
+bulk,replacement,reference,export,out.xtf,0,8822,381173760,5.5.2,--modeldir %ILI_FROM_DB --export --models Ledger out.xtf
+bulk,replacement,replacement,export,out.xtf,0,6229,359022592,5.5.2,--modeldir %ILI_FROM_DB --export --models Ledger out.xtf

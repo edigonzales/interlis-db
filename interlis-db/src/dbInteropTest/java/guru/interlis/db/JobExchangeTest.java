@@ -45,7 +45,7 @@ final class JobExchangeTest {
         launcher = tool + "-" + System.getProperty("ili2db.reference.version");
         DistributionInteropTest.unpack(work, launcher, ORIGINAL);
         DistributionInteropTest.unpack(work, launcher, REPLACEMENT);
-        report.add("job,creator,launcher,operation,file,exit,elapsed_ms,max_rss_bytes");
+        report.add("job,creator,launcher,operation,file,exit,elapsed_ms,max_rss_bytes,version,arguments");
         try (var server = new PostgisTestServer()) {
             var postgres = tool.equals("ili2pg") ? server.container() : null;
             for (int version : List.of(23, 24)) {
@@ -164,6 +164,7 @@ final class JobExchangeTest {
         command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         command.addAll(List.of("-Xmx1g", "-Duser.home=" + work, "-jar", "installed/" + launcher + ".jar"));
         command.addAll(db.referenceOptions());
+        int firstOption = command.size();
         boolean create = args[0].equals("--import");
         command.addAll(List.of("--modeldir", create ? "." : "%ILI_FROM_DB"));
         if (create) command.addAll(mapping);
@@ -194,7 +195,9 @@ final class JobExchangeTest {
             if (expected != 0) assertTrue(log.contains("missing-target-42"), log);
             String file = action.equals("validate") ? "" : args[args.length - 1];
             report.add(String.join(",", job, creator, tool, action, file, Integer.toString(process.exitValue()),
-                    Long.toString(elapsed), bulk ? Long.toString(VolumeJob.rss(log)) : ""));
+                    Long.toString(elapsed), bulk ? Long.toString(VolumeJob.rss(log)) : "",
+                    System.getProperty("ili2db.reference.version"),
+                    String.join(" ", command.subList(firstOption, command.size()))));
         } finally {
             Files.move(installed, work.resolve(tool));
         }

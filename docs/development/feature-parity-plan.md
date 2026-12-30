@@ -2,7 +2,7 @@
 
 **Ausgangsmessung vom 29. Dezember 2026 · interlis-db `9168f4c` · Referenz 5.5.2**
 
-**O bis T sind umgesetzt.** Die [Mischtests](testing.md#etappe-o) und die [CRS-Gegenproben](testing.md#etappe-r) prüfen den Werkzeugwechsel. Die [Transferreihe S](parity-s/README.md) zeigt bei 297 von 306 Varianten mit erfolgreichem Referenzimport gleichwertige Ergebnisse. Neun Varianten sind bewusst ausgeschlossen. Der [Optionsnachweis](../usage/ili2db-process.md) umfasst nach den [Betriebsaufträgen in T](testing.md#etappe-t) 111 von 120 Namen, davon 104 von 112 für GeoPackage und 109 von 118 für PostGIS. Das ist noch keine allgemeine Austauschfreigabe. U prüft vollständige Einsatzprofile. Java 25 bleibt Voraussetzung.
+**O bis U sind umgesetzt.** Die [Mischtests](testing.md#etappe-o) und die [CRS-Gegenproben](testing.md#etappe-r) prüfen den Werkzeugwechsel. Die [Transferreihe S](parity-s/README.md) zeigt bei 297 von 306 Varianten mit erfolgreichem Referenzimport gleichwertige Ergebnisse. Neun Varianten sind bewusst ausgeschlossen. Der [Optionsnachweis](../usage/ili2db-process.md) umfasst nach den [Betriebsaufträgen in T](testing.md#etappe-t) 111 von 120 Namen, davon 104 von 112 für GeoPackage und 109 von 118 für PostGIS. Das ist noch keine allgemeine Austauschfreigabe. [U](parity-u/README.md) prüft vollständige Einsatzprofile. Java 25 bleibt Voraussetzung.
 
 Der Massstab ist ein vollständiger Auftrag. Wir tauschen das entpackte Verzeichnis am selben Pfad aus. Argumente, Konfiguration, Arbeitsverzeichnis, Laufzeit und Datenbank bleiben gleich. Das Original muss danach ohne Migration wieder übernehmen können. GeoPackage und PostGIS haben für INTERLIS 2.3 und 2.4 gleichen Vorrang. DuckDB behält seine bisherigen Tests und folgt bei der Erweiterung zuletzt.
 
@@ -97,12 +97,19 @@ Unter `test/data` des Referenz-Tags liegen 128 ILI- und 139 XTF-Dateien. 47 bzw.
 
 ## Was bewusst ausserhalb des nächsten Ausbaus bleibt
 
-Von den 120 Namen der [Optionsmatrix](../usage/ili2db-process.md) sind nach Q noch 18 auf beiden Datenbanken ausgenommen. R bis T behandeln davon neun. Für die übrigen neun schlage ich folgende Grenzen vor.
+Von den 120 Namen der [Optionsmatrix](../usage/ili2db-process.md) sind nach Q noch 18 auf beiden Datenbanken ausgenommen. R bis T behandeln davon neun. Acht Ausnahmen bleiben bestehen. Die Installation von Erweiterungen ist separat eingeplant.
 
 | Bereich | Optionen | Begründung |
 |---|---|---|
 | INTERLIS 1 und ILIGML | `--translation`, `--skipPolygonBuilding`, `--keepAreaRef`, `--ILIGML20` | Eigene Transferformate und Abbildungsregeln ausserhalb des XTF-2.3/2.4-Profils |
 | Ältere Datenbanklayouts | `--export3`, `--ver3-translation` | Eigene Lese- und Zuordnungsregeln für Altbestände |
-| Laufzeit und Administration | `--gui`, `--plugins`, `--setupPgExt` | Interaktive Oberfläche, externe Laufzeiterweiterungen und serverweite Installation getrennt beurteilen |
+| Laufzeit | `--gui`, `--plugins` | Interaktive Oberfläche und externe Laufzeiterweiterungen bleiben ausgeschlossen |
 
 Die [Schutzregeln für Änderungen am Bestand](parity-k/README.md) und die atomare Veröffentlichung von Exporten bleiben erhalten. Für jede Ausnahme den konkreten Aufruf, die Referenzwirkung, die Entscheidung, den betroffenen Folgejob und eine Gegenprobe festhalten. Gespeicherte IDs, BIDs, TIDs, Verweise und geordnete Inhalte bleiben fest. Nur bei unabhängigen Neuanlagen oder Importen dürfen neu vergebene technische IDs mit eindeutiger Zuordnung abweichen.
+
+
+## Eingeplant für PostgreSQL
+
+`--setupPgExt` soll wie in ili2pg 5.5.2 nur auf expliziten Wunsch nach dem Verbindungsaufbau zuerst `postgis` und dann `"uuid-ossp"` mit `CREATE EXTENSION IF NOT EXISTS` in der Zieldatenbank aktivieren. Voraussetzung sind die serverseitig verfügbaren Erweiterungen. Der Starter installiert keine Systempakete und erhöht keine Rechte. Ohne Schalter bleibt das heutige Verhalten bestehen.
+
+Vor Freigabe beide Werkzeuge in isolierten Testcontainern gegen eine leere Datenbank, bereits vorhandene Erweiterungen und einen Benutzer ohne Installationsrecht prüfen. Beim zweiten Versuch sowie bei Fehlern während der zweiten Installation und der anschliessenden Schemaanlage die Transaktionsgrenzen des Originals, Exitcode, `pg_extension`, Katalog und bestehende Nutzdaten vergleichen. Danach Schema, Import und Rückexport in beiden Werkzeugreihenfolgen prüfen und die Optionsmatrix aktualisieren. Bis dahin bleibt der Schalter ausgeschlossen.

@@ -46,7 +46,7 @@ abstract class DistributionJob {
         var process = new ProcessBuilder(command).directory(work.toFile())
                 .redirectError(log.toFile()).redirectOutput(stdout.toFile()).start();
         try {
-            assertTrue(process.waitFor(90, java.util.concurrent.TimeUnit.SECONDS), log.toString());
+            assertTrue(process.waitFor(timeoutSeconds(), java.util.concurrent.TimeUnit.SECONDS), log.toString());
         } finally {
             if (process.isAlive()) process.destroyForcibly();
         }
@@ -59,6 +59,8 @@ abstract class DistributionJob {
         assertEquals(expected, code, () -> dist + " " + List.of(args) + " " + text);
         return text;
     }
+
+    int timeoutSeconds() { return 90; }
 
     DbSchemaCatalog catalog() throws Exception {
         try (var sql = db.connect()) { return DbSchemaCatalog.physical(sql, db.postgis(), db.schema()); }

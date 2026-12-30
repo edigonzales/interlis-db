@@ -94,6 +94,15 @@ testing.suites {
     dbInteropTest(JvmTestSuite) {
         targets.configureEach {
             testTask.configure {
+                // Optional qualification jobs use external input and produce per-run reports.
+                def qualification = ['ILI2DB_JOB_REPORT', 'ILI2DB_U_SOURCES', 'ILI2DB_SCHEMA_REPLAY'].any {
+                    providers.environmentVariable(it).isPresent()
+                }
+                inputs.property('qualification', qualification)
+                if (qualification) {
+                    outputs.upToDateWhen { false }
+                    outputs.doNotCacheIf('Local qualification run') { true }
+                }
                 inputs.files(downloadIli2dbReferences).withPathSensitivity(PathSensitivity.NONE)
                 systemProperty 'ili2db.reference.version', ili2dbReferenceVersion
                 systemProperty 'ili2db.reference.dir', ili2dbReferenceDirectory.get().asFile.absolutePath

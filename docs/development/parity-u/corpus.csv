@@ -1,0 +1,98 @@
+Pfad,Referenztest,Kategorie,Auftrag
+test/data/Area10/Beispiel1.ili,Area10Test,Format,INTERLIS 1
+test/data/Assoc23/Assoc2.ili,Assoc23Test,Mapping,Assoc2.TestB.a2b2 zwischen Topics. b1 und b2 sind Teillieferungen
+test/data/CHBase_Part1_GEOMETRY_20110830_20150220.ili,MultilineTest / MultisurfaceTest,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/CHBase_Part2_LOCALISATION_20110830.ili,MultilingualTextTest,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/CHBase_Part3_CATALOGUEOBJECTS_20110830.ili,MetaInfo23Test,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/CatalogueObjects/CHBase_Part2_LOCALISATION_20110830.ili,CatalogueObjectsTest,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/CatalogueObjects/CHBase_Part3_CATALOGUEOBJECTS_20110830.ili,CatalogueObjectsTest,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/CatalogueObjects/CatalogueObjects1.ili,CatalogueObjectsTest,Compiler,CHBase-Namensauflösung in CatalogueObjects1
+test/data/Crs/MultiCrs23.ili,MultiCrs23Test,Vergleich,CrsDistributionInteropTest
+test/data/Crs/MultiCrs23woEPSG.ili,MultiCrs23Test,Vergleich,CorpusExchangeTest.projection mit explizitem modelSrsCode
+test/data/Dataset10/Dataset10.ili,Dataset10Test,Format,INTERLIS 1
+test/data/Datatypes10/Datatypes10.ili,Datatypes10Test,Format,INTERLIS 1
+test/data/Enum23/Enum23.ili,Enum23Test,Vergleich,CorpusExchangeTest.exchange mit Enum23
+test/data/ExtRef/CHBase_Part3_CATALOGUEOBJECTS_20110830.ili,ExtRefTest,Kopie,Identisch mit dem Pfad unter CatalogueObjects bzw. MultiLine
+test/data/ExtRef/ExtRef1.ili,ExtRefTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/ExtendedModel/ExtendedModel.ili,ExtendedModel23Test,Vergleich,CorpusExchangeTest.multipleModels mit BaseModel und ExtendedModel. Ohne BaseModel scheitert auch das Original
+test/data/GenericValueRanges24/GenericValueRanges24.ili,GenericValueRanges24Test,Vergleich,CrsDistributionInteropTest
+test/data/GeomIndex/GeomIndex10.ili,GeomIndex10Test,Format,INTERLIS 1
+test/data/MandatoryChecks/CatalogRef23.ili,MandatoryChecks23PgTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/MetaInfo/MetaInfo23.ili,MetaInfo23Test,Modellquelle,Die Suche mit dem übergeordneten Modellverzeichnis scheitert beim Lesen (Input length = 1)
+test/data/MultiLine/CHBase_Part1_GEOMETRY_20110830.ili,MultilineTest,Abhängigkeit,GeometryCHLV95_V1
+test/data/MultiLine/CoordSys-20151124.ili,MultilineTest,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/MultiLine/MultiLine1.ili,MultilineTest,Mapping,Standardprofil ohne MODEL-Quelle für GeometryCHLV95_V1 im Ersatz. Ohne Smart-Mapping fehlt dem Original classa1_point
+test/data/MultiLine/Units-20120220.ili,MultilineTest,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/MultiSurface/CHBase_Part1_GEOMETRY_20110830.ili,MultilineTest,Kopie,Identisch mit dem Pfad unter CatalogueObjects bzw. MultiLine
+test/data/MultiSurface/CoordSys-20151124.ili,MultilineTest,Kopie,Identisch mit dem Pfad unter CatalogueObjects bzw. MultiLine
+test/data/MultiSurface/MultiSurface1.ili,MultilineTest,Mapping,Standardprofil ohne MODEL-Quelle für GeometryCHLV95_V1 im Ersatz. Ohne Smart-Mapping fehlt dem Original classa1_point
+test/data/MultiSurface/Units-20120220.ili,MultilineTest,Kopie,Identisch mit dem Pfad unter CatalogueObjects bzw. MultiLine
+test/data/MultilingualText/CHBase_Part2_LOCALISATION_20110830.ili,MultilingualTextTest,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/MultilingualText/CHBase_Part2_LOCALISATION_V2.ili,MultilingualText24Test,Abhängigkeit,CHBase bzw. Hilfsmodell
+test/data/MultilingualText/MultilingualText1.ili,MultilingualTextTest,Mapping,Modellquelle einer CHBase-Abhängigkeit fehlt beim Import
+test/data/MultilingualText/MultilingualTextCustom.ili,MultilingualTextTest,Mapping,Modellquelle einer CHBase-Abhängigkeit fehlt beim Import
+test/data/MultilingualText/MultilingualText_V2.ili,MultilingualText24Test,Mapping,Geerbte Komposition in Localisation_V2
+test/data/Simple/SimpleCoord10.ili,SimpleTest,Format,INTERLIS 1
+test/data/Translation/EnumOk.ili,TranslationTest,Vergleich,SchemaExchangeDistributionInteropTest.translated
+test/data/Translation/ModelAsimple10.ili,TranslationTest,Format,INTERLIS 1
+test/data/Translation/ModelBsimple10.ili,TranslationTest,Format,INTERLIS 1
+test/data/Translation/ModelCsimple10.ili,TranslationTest,Format,INTERLIS 1
+test/data/Translation/Translation23.ili,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/UniqueIndex/UniqueIndex10.ili,UniqueIndex10Test,Format,INTERLIS 1
+test/data/Validation/Simple23Zusatz.ili,ValidationTest,Abhängigkeit,Zusatzmodell zur Validierung von Simple23
+test/data/XtfHeader/Simple23.ili,XtfHeaderTest,Vergleich,CorpusExchangeTest.exchange mit SimpleA und SimpleB
+test/data/XtfVersion/repos/Basis22-20200322.ili,XtfVersionTest,Format,INTERLIS 2.2
+test/data/XtfVersion/repos/Simple10-20200310.ili,XtfVersionTest,Format,INTERLIS 1
+test/data/XtfVersion/repos/Simple22-20200322.ili,XtfVersionTest,Format,INTERLIS 2.2
+test/data/XtfVersion/repos/Simple23-20200323.ili,XtfVersionTest,Vergleich,CorpusExchangeTest.versions mit versionsreinem Modellverzeichnis
+test/data/XtfVersion/repos/Simple24-20200324.ili,XtfVersionTest,Vergleich,CorpusExchangeTest.versions mit versionsreinem Modellverzeichnis
+test/data/Assoc23/Assoc2a.xtf,Assoc23Test,Mapping,Assoc2.TestB.a2b2 zwischen Topics. b1 und b2 sind Teillieferungen
+test/data/Assoc23/Assoc2b1.xtf,Assoc23Test,Mapping,Assoc2.TestB.a2b2 zwischen Topics. b1 und b2 sind Teillieferungen
+test/data/Assoc23/Assoc2b2.xtf,Assoc23Test,Mapping,Assoc2.TestB.a2b2 zwischen Topics. b1 und b2 sind Teillieferungen
+test/data/Assoc23/Assoc2c.xtf,Assoc23Test,Mapping,Assoc2.TestB.a2b2 zwischen Topics. b1 und b2 sind Teillieferungen
+test/data/Assoc23/AssocNtoN_Extended.xtf,Assoc23Test,Vergleich,CorpusExchangeTest.exchange mit AssocNtoN_Extended
+test/data/CatalogueObjects/CatalogueObjects1a.xtf,CatalogueObjectsTest,Compiler,CHBase-Namensauflösung in CatalogueObjects1
+test/data/Crs/MultiCrs23.xtf,MultiCrs23Test,Vergleich,CrsDistributionInteropTest
+test/data/Crs/MultiCrs23woEPSG.xtf,MultiCrs23Test,Vergleich,CorpusExchangeTest.projection mit explizitem modelSrsCode
+test/data/Crs/MultiCrs24.xtf,MultiCrs24Test,Vergleich,CrsDistributionInteropTest
+test/data/Dataset23Smart1/Dataset2a.xtf,Dataset23Smart1Test,Vergleich,CorpusExchangeTest.exchange in zwei Importen
+test/data/Dataset23Smart1/Dataset2b.xtf,Dataset23Smart1Test,Vergleich,CorpusExchangeTest.exchange in zwei Importen
+test/data/Enum23/Enum23a.xtf,Enum23Test,Vergleich,CorpusExchangeTest.exchange mit Enum23
+test/data/ExtRef/ExtRef1a.xtf,ExtRefTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/ExtRef/ExtRef1a_refUpperCase.xtf,ExtRefTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/ExtRef/ExtRef1a_tidUpperCase.xtf,ExtRefTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/ExtRef/ExtRef1b.xtf,ExtRefTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/ExtRef/ExtRef1cat_tidUpperCase.xtf,ExtRefTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/ExtRef/ExtRef1data_tidUpperCase.xtf,ExtRefTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/ExtendedModel/ExtendedModel1.xtf,ExtendedModel23Test,Vergleich,CorpusExchangeTest.multipleModels mit BaseModel und ExtendedModel. Ohne BaseModel scheitert auch das Original
+test/data/FetchSize/FetchSize.xtf,FetchTest,Vergleich,CorpusExchangeTest.exchange mit Rounding23. Bytegleich mit der Lieferung unter Rounder
+test/data/GenericValueRanges24/GenericValueRanges24.xtf,GenericValueRanges24Test,Vergleich,CrsDistributionInteropTest
+test/data/MandatoryChecks/CatalogRef23a.xtf,MandatoryChecks23PgTest,Compiler,Abstraktes Reference-Ziel in CatalogueObjects_V1. Separater Austausch mit CatalogueSurvey23/24
+test/data/MetaConfig/ExtRef23a.xtf,MetaConfigTest,Vergleich,OperationsDistributionInteropTest mit MetaConfig
+test/data/MetaConfig/repos/ExtRef23base.xtf,MetaConfigTest,Vergleich,OperationsDistributionInteropTest mit MetaConfig
+test/data/MetaConfig/repos/ExtRef23forward.xtf,MetaConfigTest,Vergleich,OperationsDistributionInteropTest mit MetaConfig
+test/data/MetaInfo/MetaInfo23a.xtf,MetaInfo23Test,Modellquelle,Die Suche mit dem übergeordneten Modellverzeichnis scheitert beim Lesen (Input length = 1)
+test/data/MultiLine/MultiLine1a.xtf,MultilineTest,Mapping,Standardprofil ohne MODEL-Quelle für GeometryCHLV95_V1 im Ersatz. Ohne Smart-Mapping fehlt dem Original classa1_point
+test/data/MultiSurface/MultiSurface1a.xtf,MultisurfaceTest,Mapping,Standardprofil ohne MODEL-Quelle für GeometryCHLV95_V1 im Ersatz. Ohne Smart-Mapping fehlt dem Original classa1_point
+test/data/MultiSurface/MultiSurface1null.xtf,MultisurfaceTest,Mapping,Standardprofil ohne MODEL-Quelle für GeometryCHLV95_V1 im Ersatz. Ohne Smart-Mapping fehlt dem Original classa1_point
+test/data/MultilingualText/MultilingualText1a.xtf,MultilingualTextTest,Mapping,Modellquelle einer CHBase-Abhängigkeit fehlt beim Import
+test/data/MultilingualText/MultilingualTextCustom-a.xtf,MultilingualTextTest,Mapping,Modellquelle einer CHBase-Abhängigkeit fehlt beim Import
+test/data/MultilingualText/MultilingualText_V2.xtf,MultilingualText24Test,Mapping,Geerbte Komposition in Localisation_V2
+test/data/Oid23/Oid2a.xtf,Oid23Test,Teilprofil,CorpusExchangeTest.splitOid mit aufgeschobener Validierung der zweiten Datei
+test/data/Oid23/Oid2b.xtf,Oid23Test,Teilprofil,CorpusExchangeTest.splitOid mit aufgeschobener Validierung der zweiten Datei
+test/data/Translation/EnumOka.xtf,TranslationTest,Vergleich,SchemaExchangeDistributionInteropTest.translated
+test/data/Translation/EnumOkb.xtf,TranslationTest,Vergleich,CorpusExchangeTest.multipleModels mit EnumOkb
+test/data/Translation/assoc_root2root_Ok.xtf,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/Translation/assoc_root2translated_Ok.xtf,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/Translation/assoc_translated2root_Ok.xtf,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/Translation/assoc_translated2translated_Ok.xtf,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/Translation/refattr_root2root_Ok.xtf,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/Translation/refattr_root2translated_Ok.xtf,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/Translation/refattr_translated2root_Ok.xtf,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/Translation/refattr_translated2translated_Ok.xtf,TranslationTest,Mapping,Translation23_de.TestB_de.StructB0_de.refA_de wird nicht unterstützt
+test/data/XtfHeader/Simple23a-ref.xtf,XtfHeaderTest,Sollausgabe,Header-Vergleich des Originals
+test/data/XtfHeader/Simple23a.xtf,XtfHeaderTest,Vergleich,CorpusExchangeTest.exchange mit SimpleA und SimpleB
+test/data/XtfHeader/Simple23b-ref.xtf,XtfHeaderTest,Sollausgabe,Header-Vergleich des Originals
+test/data/XtfVersion/Simple22a.xtf,XtfVersionTest,Format,INTERLIS 2.2
+test/data/XtfVersion/Simple23a.xtf,XtfVersionTest,Vergleich,CorpusExchangeTest.versions mit versionsreinem Modellverzeichnis
+test/data/XtfVersion/Simple24a.xtf,XtfVersionTest,Teilprofil,CorpusExchangeTest.versions prüft Ablehnung des 2.3-Headers und Gegenprobe mit korrigiertem Header

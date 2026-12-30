@@ -1109,3 +1109,23 @@ Der Review mit OpenCode 2.6.7 und DeepSeek Flash führte zur Unterstützung der 
 ```
 
 Der gemeinsame Abschlusslauf für R bis T mit JDK 25 bestand aus 63 dienstfreien JVM-Tests, 18 Prozesstests und 155 ausgewählten Datenbanktests. Kein Test wurde ausgelassen. Zusätzlich bestanden die 161 Tests des XTF-Moduls und die fünf Python-Tests. Der vollständige Transfervergleich ergab 364 Zeilen aus 1 456 isolierten Versuchen. Nach den Review-Korrekturen lief die Auswahl der neun Lieferungen mit Flächen, Innenringen oder Mehrfachflächen nochmals auf dem Stand von T. Alle 160 Versuche für diese 40 Varianten bestätigten die Werte aus S. Die vollständige Freigabesuite mit der separaten Schemamatrix ist Gegenstand von U.
+
+## Etappe U
+
+Die [Freigabeprüfung](parity-u/README.md) benötigt JDK 25, Python ab 3.9, Docker, das zu DuckDB 1.5.2 passende spatial und einen lokalen Git-Klon von ili2db mit dem Commit von 5.5.2. Das Zielverzeichnis muss neu sein und ausserhalb des Projekts liegen. Für eine lokale Messung mit den benachbarten SDK-Checkouts gilt folgender Aufruf.
+
+```sh
+python3 tools/qualify_ili2db.py ../ili2db "$(mktemp -d)/qualification" --workers 3
+```
+
+Mit `--published-sdks` verwendet Gradle die im Build deklarierten Artefakte. In GitHub Actions startet **Run workflow** im Workflow **JVM snapshots** ausschliesslich diesen Vergleich. Die automatische Snapshot-Publikation bleibt auf Pushes nach main beschränkt. Die CI archiviert Prüfsummen und CSV-Dateien. Das private Arbeitsverzeichnis enthält auch temporäre Datenbanken und Prozessprotokolle. Nicht als Ganzes hochladen.
+
+Für eine gezielte Wiederholung der Zusatzfälle im lokalen Checkout von 5.5.2 kann man die beiden Verzeichnisse vorgeben. Die Freigabeprüfung selbst extrahiert die Eingaben aus dem festgelegten Commit und prüft die Zuordnung der Dateien.
+
+```sh
+ILI2DB_JOB_REPORT="$(mktemp -d)" ILI2DB_U_SOURCES="$(cd ../ili2db/test/data && pwd)" \
+  ./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator \
+  :interlis-db:dbInteropTest --tests '*JobExchangeTest' --tests '*NetworkExchangeTest' --tests '*CorpusExchangeTest'
+```
+
+`JobExchangeTest` legt die vier CSV-Dateien neu an. Ein bereits verwendetes Berichtsverzeichnis führt absichtlich zum Fehler. Die XTF- und Schemamatrizen laufen anschliessend separat mit `SchemaReplayTest`. Der normale JVM-Check verlangt weder Docker noch den Referenzklon.

@@ -2,6 +2,7 @@ name: JVM snapshots
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 
@@ -11,6 +12,7 @@ concurrency:
 
 jobs:
   verify:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -41,3 +43,37 @@ jobs:
         run: |
           test -n "$MAVEN_USERNAME" && test -n "$MAVEN_PASSWORD" || exit 1
           ./gradlew :interlis-db:publishMavenJavaPublicationToJvmSnapshotsRepository
+
+  qualify:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: claeis/ili2db
+          ref: 4607cc3a1171ed8a885ed83076c197a12559b41f
+          path: reference-ili2db
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Prepare matching DuckDB spatial extension
+        run: |
+          ./gradlew :interlis-db:installDist
+          java --enable-native-access=ALL-UNNAMED -cp 'interlis-db/build/install/interlis-db/lib/*' tools/InstallDuckDbSpatial.java
+      - name: Verify release jobs and full schema and transfer matrices
+        run: python3 tools/qualify_ili2db.py --published-sdks reference-ili2db "$RUNNER_TEMP/qualification"
+      - name: Retain qualification summaries
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: qualification
+          path: |
+            ${{ runner.temp }}/qualification/archives.sha256
+            ${{ runner.temp }}/qualification/suites.csv
+            ${{ runner.temp }}/qualification/jobs/*.csv
+            ${{ runner.temp }}/qualification/schema/*.csv
+            ${{ runner.temp }}/qualification/transfer/*.csv

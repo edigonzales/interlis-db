@@ -1,0 +1,47 @@
+job,creator,launcher,operation,file,exit,elapsed_ms,max_rss_bytes,version,arguments
+life23,reference,reference,import,live.xtf,0,1961,,5.5.2,--modeldir . --import --doSchemaImport --createBasketCol --createTidCol --createImportTabs --dataset main --importTid --importBid live.xtf
+life23,reference,replacement,export,out.xtf,0,2605,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,reference,replacement,update,update.xtf,0,3708,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life23,reference,replacement,update,update.xtf,0,2639,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life23,reference,replacement,validate,,0,3107,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life23,reference,replacement,update,bad.xtf,1,3202,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid bad.xtf
+life23,reference,reference,export,out.xtf,0,1628,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,reference,reference,update,retry.xtf,0,1827,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid retry.xtf
+life23,reference,reference,validate,,0,2436,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life23,reference,replacement,export,out.xtf,0,4289,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,replacement,replacement,import,live.xtf,0,2925,,5.5.2,--modeldir . --import --doSchemaImport --createBasketCol --createTidCol --createImportTabs --dataset main --importTid --importBid live.xtf
+life23,replacement,reference,export,out.xtf,0,1757,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,replacement,reference,update,update.xtf,0,1828,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life23,replacement,reference,update,update.xtf,0,1466,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life23,replacement,reference,validate,,0,1366,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life23,replacement,reference,update,bad.xtf,1,1744,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid bad.xtf
+life23,replacement,replacement,export,out.xtf,0,2538,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life23,replacement,replacement,update,retry.xtf,0,3606,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid retry.xtf
+life23,replacement,replacement,validate,,0,2709,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life23,replacement,reference,export,out.xtf,0,1617,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,reference,reference,import,live.xtf,0,2461,,5.5.2,--modeldir . --import --doSchemaImport --createBasketCol --createTidCol --createImportTabs --dataset main --importTid --importBid live.xtf
+life24,reference,replacement,export,out.xtf,0,3249,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,reference,replacement,update,update.xtf,0,3022,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life24,reference,replacement,update,update.xtf,0,3403,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life24,reference,replacement,validate,,0,3117,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life24,reference,replacement,update,bad.xtf,1,3443,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid bad.xtf
+life24,reference,reference,export,out.xtf,0,1837,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,reference,reference,update,retry.xtf,0,1560,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid retry.xtf
+life24,reference,reference,validate,,0,1958,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life24,reference,replacement,export,out.xtf,0,2363,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,replacement,replacement,import,live.xtf,0,2591,,5.5.2,--modeldir . --import --doSchemaImport --createBasketCol --createTidCol --createImportTabs --dataset main --importTid --importBid live.xtf
+life24,replacement,reference,export,out.xtf,0,1962,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,replacement,reference,update,update.xtf,0,2793,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life24,replacement,reference,update,update.xtf,0,2439,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid update.xtf
+life24,replacement,reference,validate,,0,1930,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life24,replacement,reference,update,bad.xtf,1,2630,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid bad.xtf
+life24,replacement,replacement,export,out.xtf,0,3495,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+life24,replacement,replacement,update,retry.xtf,0,4315,,5.5.2,--modeldir %ILI_FROM_DB --update --dataset main --importTid --importBid retry.xtf
+life24,replacement,replacement,validate,,0,3324,,5.5.2,--modeldir %ILI_FROM_DB --validate --dataset main
+life24,replacement,reference,export,out.xtf,0,1757,,5.5.2,--modeldir %ILI_FROM_DB --export --dataset main --exportTid out.xtf
+bulk,reference,reference,import,bulk.xtf,0,189130,411140096,5.5.2,--modeldir . --import --doSchemaImport bulk.xtf
+bulk,reference,reference,export,out.xtf,0,9012,387350528,5.5.2,--modeldir %ILI_FROM_DB --export --models Ledger out.xtf
+bulk,reference,replacement,export,out.xtf,0,6711,365215744,5.5.2,--modeldir %ILI_FROM_DB --export --models Ledger out.xtf
+bulk,replacement,replacement,import,bulk.xtf,0,176240,308805632,5.5.2,--modeldir . --import --doSchemaImport bulk.xtf
+bulk,replacement,reference,export,out.xtf,0,9595,386088960,5.5.2,--modeldir %ILI_FROM_DB --export --models Ledger out.xtf
+bulk,replacement,replacement,export,out.xtf,0,4890,363905024,5.5.2,--modeldir %ILI_FROM_DB --export --models Ledger out.xtf
