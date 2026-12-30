@@ -89,6 +89,61 @@ final class DuckDbStorageTest {
         assertFalse(snapshot().contains("selected"));
     }
 
+    @Test void extensionReservesExistingIndexNamesAndBoundsSuffixes() throws Exception {
+        var places = copy("Places.ili");
+        run(0, "--schemaimport", "--strokeArcs", "--createGeomIdx", "--defaultSrsCode", "2056",
+                "--maxNameLength", "19", places.toString());
+        var target = BackendTestFactory.duckdb(work);
+        // Six characters per component, plus separators and "idx". Three digits require shortening.
+        String base = "sensor_coords_idx";
+        try (var db = target.open(EXTEND, null); var sql = db.connection().createStatement()) {
+            for (int n = 0; n < 100; n++) {
+                String name = n == 0 ? "SENSOR_COORDS_IDX" : base + n;
+                sql.execute("CREATE INDEX " + name + " ON survey.site(label)");
+            }
+            db.commit();
+        }
+        var sensors = Files.writeString(work.resolve("Sensors.ili"), """
+                INTERLIS 2.3;
+                MODEL Sensors (en) AT "https://example.org" VERSION "1" =
+                  TOPIC Data =
+                    CLASS Sensor = Coords : COORD 0.00..100.00, 0.00..100.00; END Sensor;
+                  END Data;
+                END Sensors.
+                """);
+        var diagnostic = new StringWriter();
+        assertEquals(0, Ili2dbCli.run(DatabaseCommand.Profile.ILI2DUCKDB, new String[]{
+                "--dbfile", work.resolve("places.duckdb").toString(), "--dbschema", "survey",
+                "--modeldir", work.toString(), "--models", "Sensors", "--schemaimport", "--strokeArcs",
+                sensors.toString()}, new PrintWriter(diagnostic), CancellationToken.none()), diagnostic::toString);
+        try (var db = target.open(EXPORT, null)) {
+            assertEquals("100", DbTestSupport.scalar(db.connection(), """
+                    SELECT count(*) FROM duckdb_indexes() WHERE schema_name='survey' AND table_name='site'
+                    AND starts_with(lower(index_name), 'sensor_coords_idx')
+                    """));
+            var name = DbTestSupport.scalar(db.connection(), """
+                    SELECT index_name FROM duckdb_indexes() WHERE schema_name='survey' AND table_name='sensor'
+                    """);
+            assertNotNull(name);
+            assertTrue(name.endsWith("100") && name.length() <= 19, name);
+        }
+    }
+
+    @Test void allocatorMustBeASequenceInTheSelectedSchema() throws Exception {
+        try (var db = BackendTestFactory.duckdb(work).open(CREATE, null);
+             var sql = db.connection().createStatement()) {
+            sql.execute("CREATE SCHEMA survey");
+            sql.execute("CREATE SEQUENCE main.t_ili2db_seq");
+            sql.execute("CREATE TABLE survey.t_ili2db_seq(n INTEGER)");
+            var tables = java.util.Set.of("t_ili2db_seq");
+            assertFalse(db.catalog().hasAllocator(db, tables));
+            sql.execute("DROP TABLE survey.t_ili2db_seq");
+            sql.execute("CREATE SEQUENCE survey.T_ILI2DB_SEQ START 42");
+            assertTrue(db.catalog().hasAllocator(db, java.util.Set.of()));
+            assertEquals("42", DbTestSupport.scalar(db.connection(), "SELECT nextval('survey.t_ili2db_seq')"));
+        }
+    }
+
     @Test void refusesForeignTablesInTargetSchema() throws Exception {
         var model = copy("Places.ili");
         try (var db = BackendTestFactory.duckdb(work).open(CREATE, null);

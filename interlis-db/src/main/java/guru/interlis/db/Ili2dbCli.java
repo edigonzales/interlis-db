@@ -65,18 +65,21 @@ final class Ili2dbCli {
                 err.println(profile == Profile.ILI2PG ? "--dbhost HOST --dbport PORT --dbdatabase DB --dbschema SCHEMA --dbusr USER --dbpwd PASSWORD" : "--dbfile FILE");
                 err.println("--models A;B --modeldir DIR --dataset NAME --baskets BIDS --topics TOPICS --log FILE");
                 boolean duck = profile == Profile.ILI2DUCKDB;
-                if (duck) err.println("--dbschema SCHEMA (default main), schema creation requires --strokeArcs");
-                else err.println("--deleteData --exportMetaConfig --importBatchSize N --domains A=B --exportCrsModels MODEL");
+                if (duck) {
+                    err.println("--dbschema SCHEMA (default main), schema creation requires --strokeArcs");
+                    err.println("--deleteData --importBatchSize N");
+                } else err.println("--deleteData --exportMetaConfig --importBatchSize N --domains A=B --exportCrsModels MODEL");
                 err.println("--doSchemaImport --createTidCol --createBasketCol --createImportTabs --sqlEnableNull --defaultSrsCode CODE");
                 err.println("--metaConfig FILE --preScript FILE --postScript FILE --logtime --verbose --trace --xtflog FILE");
                 err.println("--validConfig FILE --disableAreaValidation --forceTypeValidation --skipGeometryErrors --skipPolygonBuildingErrors");
                 err.println("--proxy HOST --proxyPort PORT --ver4-noSchemaImport --ver4-translation");
-                if (profile != Profile.ILI2DUCKDB) err.println("--dbparams FILE --disableBoundaryRecoding --skipReferenceErrors");
+                if (duck) err.println("--disableBoundaryRecoding --skipReferenceErrors");
+                else err.println("--dbparams FILE --disableBoundaryRecoding --skipReferenceErrors");
                 if (!duck) err.println("--createscript FILE --dropscript FILE --attachmentsPath DIR");
                 err.println("--idSeqMin MIN --idSeqMax MAX");
                 err.println("--exportFetchSize N --exportModels A;B --defaultSrsAuth EPSG");
                 var flags = new java.util.TreeSet<>(SCHEMA);
-                if (duck) flags.removeAll(Set.of("--modelSrsCode", "--altSrsModel", "--disableNameOptimization", "--maxNameLength", "--nameLang",
+                if (duck) flags.removeAll(Set.of("--altSrsModel", "--nameLang",
                         "--createNlsTab", "--iliMetaAttrs", "--nameByTopic", "--t_id_Name", "--gpkgMultiGeomPerTable", "--oneGeomPerTable"));
                 err.println(String.join(" ", flags));
                 err.println(String.join(" ", Ili2dbSchemaOptions.FLAGS.keySet()));
@@ -298,20 +301,21 @@ final class Ili2dbCli {
                 case "--idSeqMin", "--idSeqMax" -> creating;
                 case "--dbparams" -> profile != Profile.ILI2DUCKDB;
                 case "--disableBoundaryRecoding", "--skipReferenceErrors" ->
-                        profile != Profile.ILI2DUCKDB && (writing || export || operation.equals("--validate"));
+                        writing || export || operation.equals("--validate");
                 case "--validConfig", "--disableAreaValidation", "--forceTypeValidation", "--skipGeometryErrors" ->
                         (writing || export || operation.equals("--validate")) && !enabled("--disableValidation");
                 case "--ver4-translation" -> creating;
                 case "--ver4-noSchemaImport", "--doSchemaImport" -> operation.equals("--import");
-                case "--deleteData" -> (operation.equals("--import") || schema) && profile != Profile.ILI2DUCKDB;
+                case "--deleteData" -> operation.equals("--import") || (schema && profile != Profile.ILI2DUCKDB);
                 case "--importTid", "--importBid", "--disableRounding" -> writing;
                 case "--domains", "--exportCrsModels" -> export && profile != Profile.ILI2DUCKDB;
                 case "--exportTid", "--exportModels", "--exportFetchSize" -> export;
-                case "--importBatchSize" -> operation.equals("--import") && profile != Profile.ILI2DUCKDB;
+                case "--importBatchSize" -> operation.equals("--import");
                 case "--preScript" -> writing && !creating || delete;
                 case "--postScript" -> writing || schema || delete;
                 case "--logtime" -> options.containsKey("--log");
-                case "--modelSrsCode", "--altSrsModel", "--t_id_Name", "--nameByTopic", "--disableNameOptimization", "--maxNameLength",
+                case "--modelSrsCode", "--disableNameOptimization", "--maxNameLength" -> creating;
+                case "--altSrsModel", "--t_id_Name", "--nameByTopic",
                         "--nameLang", "--createNlsTab", "--iliMetaAttrs" -> creating && profile != Profile.ILI2DUCKDB;
                 case "--gpkgMultiGeomPerTable" -> creating && profile == Profile.ILI2GPKG;
                 case "--oneGeomPerTable" -> creating && profile == Profile.ILI2PG;

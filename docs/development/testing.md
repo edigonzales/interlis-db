@@ -45,7 +45,7 @@ Die reale DuckDB-Suite verlangt eine vorinstallierte lokale spatial-Erweiterung 
 ```sh
 ./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator \
   -PduckdbSpatial=true :interlis-db:dbTest --tests '*DuckDbStorageTest' \
-  :interlis-db:dbInteropTest --tests '*DuckDbDistributionInteropTest'
+  :interlis-db:dbInteropTest --tests '*DuckDb*DistributionInteropTest'
 ```
 
 Für GeoPackage und PostGIS ergänzen `CompatibilityStorageTest` und `DistributionInteropTest` die [wiederholbare Korpusprüfung](parity-f/README.md).
@@ -1129,3 +1129,13 @@ ILI2DB_JOB_REPORT="$(mktemp -d)" ILI2DB_U_SOURCES="$(cd ../ili2db/test/data && p
 ```
 
 `JobExchangeTest` legt die vier CSV-Dateien neu an. Ein bereits verwendetes Berichtsverzeichnis führt absichtlich zum Fehler. Die XTF- und Schemamatrizen laufen anschliessend separat mit `SchemaReplayTest`. Der normale JVM-Check verlangt weder Docker noch den Referenzklon.
+
+## Etappe V
+
+Die [DuckDB-Aufträge](parity-v/README.md) setzen JDK 25 und das lokal installierte spatial für DuckDB 1.5.2 voraus. Der folgende Lauf prüft auch die zuvor unterstützten 48 Kombinationen. Ohne `-PduckdbSpatial=true` bleiben die Tests mit spatial deaktiviert.
+
+```sh
+./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator -PduckdbSpatial=true \
+  :interlis-db:check :interlis-db:dbTest --tests '*DuckDbStorageTest' \
+  :interlis-db:dbInteropTest --tests '*DuckDb*DistributionInteropTest'
+```

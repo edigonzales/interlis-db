@@ -80,8 +80,7 @@ final class DatabaseApplication {
         var file = target.options().file();
         if (initial != null) for (var input : initial.delivery().files()) checkPath(input.path());
         if (file == null || Files.isRegularFile(file)) {
-            var access = initial != null ? importAccess(initial)
-                    : request.profile() == Profile.ILI2DUCKDB ? Access.IMPORT : Access.EXTEND;
+            var access = initial != null ? importAccess(initial) : Access.EXTEND;
             try (var db = target.open(access, password)) {
                 complete(db, session -> {
                     if (!session.catalog().hasLayout(session)) {
@@ -108,17 +107,15 @@ final class DatabaseApplication {
 
     private void reconcileSchema(Database db, CreateSchema create) throws IOException, SQLException {
         var schema = create.schema();
-        boolean duck = request.profile() == Profile.ILI2DUCKDB;
-        if (!duck) db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
+        db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
         var settings = StoredLayout.readSettings(db, request.models());
-        if (!duck) Ili2dbSchemaOptions.checkStored(create, settings);
+        Ili2dbSchemaOptions.checkStored(create, settings);
         if (schema.file() == null) return; // A combined import may use only %ILI_FROM_DB.
         var sources = SchemaSources.read(settings.srsModels().map(DbCrsPair.Models::names).orElse(request.models()),
                 schema.file(), schema.modelFiles(), create.metadata(),
                 settings.naming(), cancellation);
         var additions = StoredLayout.newModelFiles(db, sources.modelFiles(), cancellation);
         if (additions.isEmpty()) return;
-        if (duck) throw new DbException("Cannot add models to an existing DuckDB layout");
         // The plan still needs all selected roots, but only fresh ones must have no existing SQL names.
         var fresh = additions.stream().flatMap(file -> StoredLayout.storedDeclarations(file.modelNames()).keySet().stream())
                 .filter(request.models()::contains).toList();

@@ -200,7 +200,8 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
             while (rows.next()) relations.add(foldedName(rows.getString("TABLE_NAME")));
         }
         String ids = db.sql().allocatorName();
-        if (!relations.contains(ids)) throw new DbException("Missing ili2db ID allocator " + ids);
+        if (!db.catalog().hasAllocator(db, relations)) throw new DbException("Missing ili2db ID allocator " + ids);
+        relations.add(ids);
         var classes = new HashMap<String, String>();
         String classTable = foldedName(CLASSNAME);
         requireMetadataColumns(db, classTable, "iliname", "sqlname");

@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class DuckDbBackend implements BackendProvider {
     static final BackendProfile PROFILE = new BackendProfile("duckdb",
             new IdentifierRules(false, true, Integer.MAX_VALUE, Set.of(), "", "identifier limit"),
-            BackendProfile.ArrayStorage.NONE, false, EnumSet.complementOf(EnumSet.of(Access.EXTEND)),
+            BackendProfile.ArrayStorage.NONE, false, EnumSet.allOf(Access.class),
             Set.of("POINT", "LINESTRING", "POLYGON", "MULTIPOINT", "MULTILINESTRING", "MULTIPOLYGON"), 2, true);
     static final LayoutSettingsCodec.Format FORMAT = new LayoutSettingsCodec.Format("ili2duckdb", false, "uuid()", PROFILE.names());
     private static final Set<Path> WRITERS = ConcurrentHashMap.newKeySet();
@@ -52,6 +52,10 @@ final class DuckDbBackend implements BackendProvider {
         } catch (SQLException | RuntimeException | Error failure) {
             if (connection != null) BackendProvider.closeAfterFailure(connection, failure);
             if (write) WRITERS.remove(file);
+            if (connection == null && failure instanceof SQLException && failure.getMessage() != null
+                    && failure.getMessage().contains("Could not set lock on file")) {
+                throw new DbException("DuckDB file is locked by another process", failure);
+            }
             throw failure;
         }
     }
@@ -83,11 +87,12 @@ final class DuckDbBackend implements BackendProvider {
         try (var sql = db.connection().createStatement()) {
             sql.execute("CREATE SCHEMA IF NOT EXISTS " + Database.quote(db.schema()));
         }
-        SchemaSql.apply(db.connection(), plan, new DuckDbSchema(db.schema(), plan), true, indexes, token);
+        SchemaSql.apply(db.connection(), plan, new DuckDbSchema(db.schema(), plan, Set.of()), true, indexes, token);
     }
 
-    @Override public void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) {
-        PROFILE.require(Access.EXTEND);
+    @Override public void extend(Database db, SchemaPlan plan, boolean indexes, CancellationToken token) throws SQLException {
+        var dialect = new DuckDbSchema(db.schema(), plan, DuckDbCatalog.indexNames(db));
+        SchemaSql.apply(db.connection(), plan, dialect, false, indexes, token);
     }
 
     @Override public PreparedStatement allocator(Database db) throws SQLException {

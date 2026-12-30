@@ -1,10 +1,10 @@
 # ili2duckdb 5.5.2 · Optionsinventar
 
-Die [Qualifikation](../development/parity-n/README.md) gilt für die dort genannten Jobs. Die Tabelle erfasst alle 112 Parsernamen. A verweist auf die Zeile in [AbstractMain](https://github.com/claeis/ili2db/blob/4607cc3a1171ed8a885ed83076c197a12559b41f/src/ch/ehi/ili2db/AbstractMain.java), D auf [DuckDBMain](https://github.com/claeis/ili2db/blob/4607cc3a1171ed8a885ed83076c197a12559b41f/ili2duckdb/src/ch/ehi/ili2duckdb/DuckDBMain.java). Die Originalhilfe nennt 109 Namen, darunter fälschlich den Plural `--createTypeConstraints`. Vier gültige Schreibweisen fehlen.
+Die [Qualifikation](../development/parity-v/README.md) gilt für die dort genannten Jobs. Von 112 Optionen haben 52 einen Prozessnachweis, 39 nur einen Parsernachweis und 21 sind ausgeschlossen. Die Tabelle erfasst alle 112 Parsernamen. A verweist auf die Zeile in [AbstractMain](https://github.com/claeis/ili2db/blob/4607cc3a1171ed8a885ed83076c197a12559b41f/src/ch/ehi/ili2db/AbstractMain.java), D auf [DuckDBMain](https://github.com/claeis/ili2db/blob/4607cc3a1171ed8a885ed83076c197a12559b41f/ili2duckdb/src/ch/ehi/ili2duckdb/DuckDBMain.java). Die Originalhilfe nennt 109 Namen, darunter fälschlich den Plural `--createTypeConstraints`. Vier gültige Schreibweisen fehlen.
 
-* **Prozess** belegt mindestens eine Kombination im [ZIP-Vergleich](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DuckDbDistributionInteropTest.java). Bei `--createFk` wird lediglich die Einstellung gespeichert. `--strokeArcs` ist für die Schemaanlage nötig. Die Vorgabe für `--dbschema` ist `main`.
+* **Prozess** belegt mindestens eine Kombination in den ZIP-Vergleichen für [XY](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DuckDbDistributionInteropTest.java), [Bestände und Betrieb](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DuckDbExchangeDistributionInteropTest.java) oder [Abbildungsvarianten](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DuckDbMappingDistributionInteropTest.java). Bei `--createFk` wird lediglich die Einstellung gespeichert. `--strokeArcs` ist für die Schemaanlage nötig. Die Vorgabe für `--dbschema` ist `main`.
 * **Parser** bedeutet, dass der Starter die Parameterform kennt. Die Wirkung ist für DuckDB offen. Insbesondere sind SQL-Arrays und zusätzliche Prüfbedingungen damit nicht freigegeben.
-* **Aus** kennzeichnet ausgeschlossene Optionen. Zusätzlich zu den gemeinsamen [Ausnahmen](ili2db-process.md) bleiben JDBC-Parameterdatei, Meta-Export, Gesamtleerung, Batch-Grösse und abweichende Tabellen- oder ID-Namen im DuckDB-Starter gesperrt.
+* **Aus** kennzeichnet ausgeschlossene Optionen. Zusätzlich zu den gemeinsamen [Ausnahmen](ili2db-process.md) bleiben JDBC-Parameterdatei, Meta-Export, SQL-Skripterzeugung, ZIP-Anhänge und abweichende ID-Namen im DuckDB-Starter gesperrt.
 * `[=B]` erlaubt einen booleschen Wert, andere Parameter folgen als eigenes Argument. Die Spalte Hilfe betrifft das Original.
 
 | Parameterform | Quelle | Hilfe | DuckDB |
@@ -19,8 +19,8 @@ Die [Qualifikation](../development/parity-n/README.md) gilt für die dort genann
 | `--exportMetaConfig[=B]` | A146 | ja | Aus |
 | `--export3` | A151 | nein | Aus |
 | `--doSchemaImport[=B]` | A460 | ja | Prozess |
-| `--ver4-noSchemaImport[=B]` | A454 | ja | Parser |
-| `--deleteData[=B]` | A169 | ja | Aus |
+| `--ver4-noSchemaImport[=B]` | A454 | ja | Prozess |
+| `--deleteData[=B]` | A169 | ja | Prozess |
 | `--gui[=B]` | A119 | ja | Aus |
 | `--help` | A507 | ja | Prozess |
 | `--version` | A490 | ja | Prozess |
@@ -30,9 +30,9 @@ Die [Qualifikation](../development/parity-n/README.md) gilt für die dort genann
 | `--modeldir PFADLISTE` | A87 | ja | Prozess |
 | `--models MODELLLISTE` | A91 | ja | Prozess |
 | `--dataset NAME` | A107 | ja | Prozess |
-| `--baskets BIDLISTE` | A111 | ja | Parser |
-| `--topics TOPICLISTE` | A115 | ja | Parser |
-| `--exportModels MODELLLISTE` | A95 | ja | Parser |
+| `--baskets BIDLISTE` | A111 | ja | Prozess |
+| `--topics TOPICLISTE` | A115 | ja | Prozess |
+| `--exportModels MODELLLISTE` | A95 | ja | Prozess |
 | `--exportCrsModels MODELL` | A99 | ja | Aus |
 | `--translation PAARE` | A472 | ja | Aus |
 | `--ver3-translation[=B]` | A469 | ja | Aus |
@@ -64,12 +64,12 @@ Die [Qualifikation](../development/parity-n/README.md) gilt für die dort genann
 | `--expandStruct[=B]` | A313 | ja | Parser |
 | `--expandMultilingual[=B]` | A317 | ja | Parser |
 | `--expandLocalised[=B]` | A321 | ja | Parser |
-| `--disableNameOptimization[=B]` | A375 | ja | Aus |
+| `--disableNameOptimization[=B]` | A375 | ja | Prozess |
 | `--nameByTopic[=B]` | A379 | ja | Aus |
 | `--nameLang SPRACHE` | A103 | ja | Aus |
-| `--maxNameLength LÄNGE` | A383 | ja | Aus |
+| `--maxNameLength LÄNGE` | A383 | ja | Prozess |
 | `--sqlEnableNull[=B]` | A391 | ja | Prozess |
-| `--sqlColsAsText[=B]` | A387 | ja | Parser |
+| `--sqlColsAsText[=B]` | A387 | ja | Prozess |
 | `--sqlExtRefCols[=B]` | A395 | ja | Parser |
 | `--createFk[=B]` | A325 | ja | Prozess |
 | `--createFkIdx[=B]` | A329 | ja | Prozess |
@@ -85,39 +85,39 @@ Die [Qualifikation](../development/parity-n/README.md) gilt für die dort genann
 | `--createNlsTab[=B]` | A487 | ja | Aus |
 | `--iliMetaAttrs DATEI` | A493 | ja | Aus |
 | `--createSingleEnumTab[=B]` | A253 | ja | Parser |
-| `--createEnumTabs[=B]` | A257 | ja | Parser |
+| `--createEnumTabs[=B]` | A257 | ja | Prozess |
 | `--createEnumTabsWithId[=B]` | A261 | ja | Parser |
 | `--createEnumTxtCol[=B]` | A265 | ja | Parser |
 | `--createEnumColAsItfCode[=B]` | A269 | ja | Parser |
 | `--beautifyEnumDispName[=B]` | A273 | ja | Parser |
 | `--defaultSrsAuth AUTH` | A199 | ja | Prozess |
 | `--defaultSrsCode CODE` | A207 | ja | Prozess |
-| `--modelSrsCode PAARE` | A211 | ja | Aus |
-| `--multiSrs[=B]` | A215 | ja | Parser |
+| `--modelSrsCode PAARE` | A211 | ja | Prozess |
+| `--multiSrs[=B]` | A215 | ja | Prozess |
 | `--domains ZUORDNUNG` | A218 | ja | Aus |
 | `--altSrsModel A=B` | A222 | ja | Aus |
 | `--strokeArcs[=B]` | A399 | ja | Prozess |
 | `--disableRounding[=B]` | A244 | ja | Parser |
-| `--disableBoundaryRecoding[=B]` | A247 | ja | Aus |
+| `--disableBoundaryRecoding[=B]` | A247 | ja | Prozess |
 | `--skipPolygonBuilding[=B]` | A403 | ja | Aus |
 | `--keepAreaRef[=B]` | A417 | ja | Aus |
 | `--validConfig DATEI` | A230 | ja | Parser |
 | `--disableValidation[=B]` | A238 | ja | Parser |
 | `--disableAreaValidation[=B]` | A241 | ja | Parser |
 | `--forceTypeValidation[=B]` | A250 | ja | Parser |
-| `--skipReferenceErrors[=B]` | A411 | ja | Aus |
+| `--skipReferenceErrors[=B]` | A411 | ja | Prozess |
 | `--skipGeometryErrors[=B]` | A414 | ja | Parser |
 | `--skipPolygonBuildingErrors[=B]` | A407 | nein | Parser |
 | `--plugins VERZEICHNIS` | A503 | ja | Aus |
-| `--metaConfig DATEI` | A234 | ja | Parser |
-| `--preScript DATEI` | A161 | ja | Parser |
-| `--postScript DATEI` | A165 | ja | Parser |
+| `--metaConfig DATEI` | A234 | ja | Prozess |
+| `--preScript DATEI` | A161 | ja | Prozess |
+| `--postScript DATEI` | A165 | ja | Prozess |
 | `--createscript DATEI` | A184 | ja | Aus |
 | `--dropscript DATEI` | A180 | ja | Aus |
-| `--log DATEI` | A188 | ja | Parser |
-| `--logtime` | A192 | ja | Parser |
+| `--log DATEI` | A188 | ja | Prozess |
+| `--logtime` | A192 | ja | Prozess |
 | `--xtflog DATEI` | A195 | ja | Parser |
 | `--verbose` | A500 | ja | Parser |
 | `--trace[=B]` | A173 | ja | Parser |
-| `--exportFetchSize INT` | A434 | ja | Parser |
-| `--importBatchSize INT` | A438 | ja | Aus |
+| `--exportFetchSize INT` | A434 | ja | Prozess |
+| `--importBatchSize INT` | A438 | ja | Prozess |

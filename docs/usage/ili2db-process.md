@@ -34,7 +34,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--dbpwd PASSWORT` | – | [Austausch][proc] | kein Passwort | JDBC-Passwort. Expliziter Wert hat Vorrang vor password in der Property-Datei. |
 | `--dbschema SCHEMA` | – | [Austausch][proc] | nicht gesetzt | Wählt den PostgreSQL-Namensraum. Der Ersatz verlangt ihn ausdrücklich. |
 | `--oneGeomPerTable[=B]` | – | [L][ops] | aus | Lagert weitere Geometriespalten in eigene Tabellen aus. |
-| `--setupPgExt[=B]` | – | Aus | aus | Richtet PostGIS und uuid-ossp ein. Die Installation serverweiter Erweiterungen bleibt der Administration vorbehalten. Der Starter setzt vorhandene Erweiterungen voraus. |
+| `--setupPgExt[=B]` | – | Aus | aus | Das Original aktiviert PostGIS und uuid-ossp in der Zieldatenbank. Benötigte Erweiterungen müssen beim Ersatz bereits verfügbar sein. Die [automatische Einrichtung](../development/feature-parity-plan.md#eingeplant-für-postgresql) ist eingeplant. |
 | `--dbparams DATEI` | [L][ops] | [L][ops] | keine Datei | UTF-8-Properties für JDBC. Nur die dokumentierten Treiberoptionen werden zugelassen. |
 | `--modeldir PFADLISTE` | [L][ops] | [L][ops] | Suchpfad laut L | Lokale Verzeichnisse, Platzhalter und explizite HTTP(S)-Indizes für Modelle. DatasetIdx16 für ilidata. |
 | `--models MODELLLISTE` | [L][ops] | [L][ops] | aus Quelle | Setzt die Modellwurzeln aus der Liste, sonst aus ILI, XTF-Header oder ausgewähltem Bestand. |

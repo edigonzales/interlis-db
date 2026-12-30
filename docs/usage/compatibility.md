@@ -1,6 +1,6 @@
 # Kompatible Starter für ili2gpkg, ili2pg und ili2duckdb 5.5.2
 
-**Für die unten beschriebenen XTF-Jobs kann die entpackte Distribution ausgetauscht werden.** Die drei ZIPs enthalten interlis-db und nennen die Implementierung bei `--version`. Die Namen der Archive und der ausführbaren JARs entsprechen der Referenz. Der Versionsbestandteil 5.5.2 bezeichnet das Aufrufprofil. Der [Optionsnachweis](ili2db-process.md) und die [Auftragsprüfung mit Rückwechsel](../development/parity-m/README.md) zeigen die Grenzen.
+**Für die unten beschriebenen XTF-Jobs kann die entpackte Distribution ausgetauscht werden.** Die drei ZIPs enthalten interlis-db und nennen die Implementierung bei `--version`. Die Namen der Archive und der ausführbaren JARs entsprechen der Referenz. Der Versionsbestandteil 5.5.2 bezeichnet das Aufrufprofil. Der [Optionsnachweis](ili2db-process.md) und die [Auftragsprüfung mit Rückwechsel](../development/parity-u/README.md) zeigen die Grenzen.
 
 **Vor dem Austausch** die Java-Version im ausführenden Job prüfen. Die Referenz startet auch unter Java 17 und 21. Die Ersatzstarter benötigen Java 25. Das gesamte entpackte Verzeichnis einschliesslich `libs` austauschen und die bisherige Installation für den Rückwechsel behalten.
 
@@ -103,11 +103,13 @@ Bei Replace und beim Leeren vor dem Import muss mindestens ein ausgewählter Bas
 
 ## DuckDB
 
-Die [Freigabe für DuckDB](../development/parity-n/README.md) umfasst die geprüften XY-Aufträge für Punkte, Linien, Flächen und ihre Mehrfachgeometrien. Die [Optionsliste](ili2duckdb-5.5.2.md) trennt Prozessnachweise, reine Parserabdeckung und Ausnahmen.
+Die [Freigabe für DuckDB](../development/parity-v/README.md) umfasst die geprüften XY-Aufträge für Punkte, Linien, Flächen und ihre Mehrfachgeometrien sowie die beschriebenen Fälle für Namen, Enumerationstabellen und Verknüpfungen. Die [Optionsliste](ili2duckdb-5.5.2.md) trennt Prozessnachweise, reine Parserabdeckung und Ausnahmen.
 
 Für die Schemaanlage ist `--strokeArcs` erforderlich. Bögen werden linearisiert. `--createGeomIdx` legt R-Tree-Indizes an. `--createFkIdx` erzeugt zusätzliche Indizes. **Auch mit `--createFk` entstehen wie beim Original keine physischen Fremdschlüssel.** Für XYZ kann die Referenz beim Import die Höhe verlieren. Der Ersatz lehnt diese Geometrien ab.
 
-Ohne `--dbschema` gilt `main`. In einer bestehenden Datei kann ein weiteres Schema angelegt werden. Bei einem vorhandenen ili2db-Layout bindet der Starter den gespeicherten Bestand. Wiederholtes `--schemaimport` führt keine Migration aus. Die Sequenzgrenzen `--idSeqMin` und `--idSeqMax` gelten nur für eine Neuanlage. Bei einer konkurrierenden Schreibsitzung den Auftrag nach Freigabe der Datei erneut starten.
+Ohne `--dbschema` gilt `main`. In einer bestehenden Datei kann ein weiteres Schema angelegt werden. Bei einem vorhandenen ili2db-Layout bindet der Starter den gespeicherten Bestand. Wiederholtes `--schemaimport` bindet unveränderte Modelle und kann unabhängige Modelle ergänzen. Das gilt auch für `--import --doSchemaImport`. Geänderte Modelltexte und widersprüchliche explizite Optionen führen zum Abbruch. Die Sequenzgrenzen `--idSeqMin` und `--idSeqMax` gelten nur für eine Neuanlage. Bei einer konkurrierenden Schreibsitzung den Auftrag nach Freigabe der Datei erneut starten.
+
+`--deleteData` beim Import entfernt die bisherigen Daten der vollständigen Modellauswahl. `--importBatchSize` ist auf flache Klassen beschränkt. Bei `--metaConfig` werden die wirksamen Schemaeinstellungen ohne den lokalen Dateinamen gespeichert. Das Original kann im Test seine eigene Array23-Lieferung nicht exportieren. SQL-Arrays bleiben daher ausgeschlossen.
 
 Das ZIP `ili2duckdb-5.5.2.zip` enthält den Starter mit demselben Namen und der Endung `.jar`. Das [XY-Profil](../architecture/database-backends.md#duckdb-als-eingeschränktes-drittes-profil) benötigt die vorinstallierte DuckDB-Erweiterung spatial für Version 1.5.2. Beispiel für eine neue Datei mit den [Testdaten](../../interlis-db/src/dbTestSupport/resources/Places.ili) und [XTF](../../interlis-db/src/dbTestSupport/resources/Places.xtf) im Arbeitsverzeichnis.
 

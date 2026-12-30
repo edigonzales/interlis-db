@@ -13,6 +13,11 @@ import java.util.Set;
 interface CatalogReader {
     // Return false only if the provider can install the layout in the open transaction.
     default boolean hasLayout(Database db) throws SQLException { return true; }
+    /** Some drivers omit sequences from JDBC getTables. Never advance the allocator to check it. */
+    default boolean hasAllocator(Database db, Set<String> relations) throws SQLException {
+        return relations.contains(db.sql().allocatorName());
+    }
+
     Set<String> immediateForeignKeys(Database db, String table) throws SQLException;
     Map<String, Set<String>> mandatoryCheckColumns(Database db, List<Table> tables) throws SQLException;
     default String metadataTable(Database db, String table) throws SQLException { return table; }

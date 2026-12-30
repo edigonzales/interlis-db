@@ -34,6 +34,9 @@ final class DuckDbCatalogSnapshot {
                 .replace("PRIMARY KEY(modelName, iliversion)", "PRIMARY KEY(iliversion, modelName)")));
         var indexes = orderedRows(db, "SELECT lower(sql) FROM duckdb_indexes() WHERE schema_name='survey' ORDER BY 1");
         indexes.forEach(row -> row.set(0, row.getFirst()
+                // The same two composite keys under --maxNameLength 20.
+                .replace("t_me_sqme_coer_key on survey.t_ili2db_attrname", "t_me_coer_sqme_key on survey.t_ili2db_attrname")
+                .replace("t_el_mome_ilon_key on survey.t_ili2db_model", "t_el_ilon_mome_key on survey.t_ili2db_model")
                 .replace("attrname_sqlname_colowner_key", "attrname_colowner_sqlname_key")
                 .replace("attrname(sqlname, colowner)", "attrname(colowner, sqlname)")
                 .replace("model_modelname_iliversion_key", "model_iliversion_modelname_key")

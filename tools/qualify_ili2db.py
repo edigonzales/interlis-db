@@ -83,7 +83,8 @@ def check_reports(work):
             if not suites:
                 raise SystemExit(f"No results for {task}")
             if task == "dbInteropTest":
-                required = set(REQUIRED) | {"SchemaExchangeDistributionInteropTest", "DuckDbDistributionInteropTest"}
+                required = set(REQUIRED) | {"SchemaExchangeDistributionInteropTest", "DuckDbDistributionInteropTest",
+                                            "DuckDbMappingDistributionInteropTest", "DuckDbExchangeDistributionInteropTest"}
                 if not required <= suites:
                     raise SystemExit(f"Missing jobs: {required - suites}")
     for tool in TOOLS[:2]:

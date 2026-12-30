@@ -2,9 +2,9 @@
 
 **Ausgangsmessung vom 29. Dezember 2026 · interlis-db `9168f4c` · Referenz 5.5.2**
 
-**O bis U sind umgesetzt.** Die [Mischtests](testing.md#etappe-o) und die [CRS-Gegenproben](testing.md#etappe-r) prüfen den Werkzeugwechsel. Die [Transferreihe S](parity-s/README.md) zeigt bei 297 von 306 Varianten mit erfolgreichem Referenzimport gleichwertige Ergebnisse. Neun Varianten sind bewusst ausgeschlossen. Der [Optionsnachweis](../usage/ili2db-process.md) umfasst nach den [Betriebsaufträgen in T](testing.md#etappe-t) 111 von 120 Namen, davon 104 von 112 für GeoPackage und 109 von 118 für PostGIS. Das ist noch keine allgemeine Austauschfreigabe. [U](parity-u/README.md) prüft vollständige Einsatzprofile. Java 25 bleibt Voraussetzung.
+**O bis V sind umgesetzt.** Die [Mischtests](testing.md#etappe-o) und die [CRS-Gegenproben](testing.md#etappe-r) prüfen den Werkzeugwechsel. Die [Transferreihe S](parity-s/README.md) zeigt bei 297 von 306 Varianten mit erfolgreichem Referenzimport gleichwertige Ergebnisse. Neun Varianten sind bewusst ausgeschlossen. Der [Optionsnachweis](../usage/ili2db-process.md) umfasst nach den [Betriebsaufträgen in T](testing.md#etappe-t) 111 von 120 Namen, davon 104 von 112 für GeoPackage und 109 von 118 für PostGIS. Das ist noch keine allgemeine Austauschfreigabe. [U](parity-u/README.md) prüft vollständige Einsatzprofile. Java 25 bleibt Voraussetzung.
 
-Der Massstab ist ein vollständiger Auftrag. Wir tauschen das entpackte Verzeichnis am selben Pfad aus. Argumente, Konfiguration, Arbeitsverzeichnis, Laufzeit und Datenbank bleiben gleich. Das Original muss danach ohne Migration wieder übernehmen können. GeoPackage und PostGIS haben für INTERLIS 2.3 und 2.4 gleichen Vorrang. DuckDB behält seine bisherigen Tests und folgt bei der Erweiterung zuletzt.
+Der Massstab ist ein vollständiger Auftrag. Wir tauschen das entpackte Verzeichnis am selben Pfad aus. Argumente, Konfiguration, Arbeitsverzeichnis, Laufzeit und Datenbank bleiben gleich. Das Original muss danach ohne Migration wieder übernehmen können. GeoPackage und PostGIS haben für INTERLIS 2.3 und 2.4 gleichen Vorrang. [DuckDB](parity-v/README.md) behält die bisherigen 48 Kombinationen und ergänzt Prüfungen für bestehende Schemata, SQL-Namen, Betrieb und weitere XY-Geometrien.
 
 ## Ausgangslage nach N
 
@@ -91,7 +91,7 @@ Unter `test/data` des Referenz-Tags liegen 128 ILI- und 139 XTF-Dateien. 47 bzw.
 
 ### V · P2 · DuckDB erweitern
 
-[N](parity-n/README.md) belegt 48 Kombinationen für ausgewählte XY-Jobs. Von [112 Optionen](../usage/ili2duckdb-5.5.2.md) haben 32 einen Prozessbeleg, 52 nur einen Parsernachweis und 28 sind ausgeschlossen. Zuerst die in O bis U tatsächlich benötigten Varianten mit DuckDB wiederholen, dann Layout-Ergänzung, Arrays und weitere Geometrien prüfen.
+[N](parity-n/README.md) belegt 48 Kombinationen für ausgewählte XY-Jobs. Vor V hatten von [112 Optionen](../usage/ili2duckdb-5.5.2.md) 32 einen Prozessbeleg, 52 nur einen Parsernachweis und 28 waren ausgeschlossen. [V](parity-v/README.md) erreicht 52 Prozessnachweise, 39 Parsernachweise und 21 Ausnahmen. Zuerst die in O bis U tatsächlich benötigten Varianten mit DuckDB wiederholen, dann Layout-Ergänzung, Arrays und weitere Geometrien prüfen.
 
 **Abnahme.** Die bisherigen 48 Kombinationen bleiben grün. Neue Zusagen brauchen Katalog-, SQL-, XTF- und Rückwechselprüfung einschliesslich Dateisperre und Rollback. XYZ bleibt ausgeschlossen, solange der Rückweg die Z-Koordinate verliert. `--strokeArcs` und die fehlende physische FK-Erzwingung bleiben im Profil sichtbar.
 

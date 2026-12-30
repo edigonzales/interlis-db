@@ -40,6 +40,31 @@ final class DuckDbCatalog implements CatalogReader {
         return true;
     }
 
+    static Set<String> indexNames(Database db) throws SQLException {
+        var names = new HashSet<String>();
+        try (var query = db.connection().prepareStatement("""
+                SELECT index_name FROM duckdb_indexes()
+                WHERE database_name = current_database() AND schema_name = ?
+                """)) {
+            query.setString(1, db.schema());
+            try (var rows = query.executeQuery()) {
+                while (rows.next()) names.add(Ili2dbLayout.foldedName(rows.getString(1)));
+            }
+        }
+        return names;
+    }
+
+    @Override public boolean hasAllocator(Database db, Set<String> relations) throws SQLException {
+        try (var query = db.connection().prepareStatement("""
+                SELECT 1 FROM duckdb_sequences()
+                WHERE database_name = current_database() AND schema_name = ? AND lower(sequence_name) = lower(?)
+                """)) {
+            query.setString(1, db.schema());
+            query.setString(2, db.sql().allocatorName());
+            try (var rows = query.executeQuery()) { return rows.next(); }
+        }
+    }
+
     // SQL identifiers are case insensitive, JDBC catalog patterns are case sensitive.
     @Override public String metadataTable(Database db, String table) throws SQLException {
         try (var query = db.connection().prepareStatement("""
