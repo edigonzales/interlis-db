@@ -1,6 +1,6 @@
 # Gegenproben nach V
 
-[Plan und Abnahme](../feature-parity-plan.md) · [Messwerte je Fall und Starter](probes.csv)
+[Plan und Abnahme](../feature-parity-plan-w-ae.md) · [Messwerte je Fall und Starter](probes.csv)
 
 **31. Dezember 2026 · interlis-db `1b9c01c` · ili2db 5.5.2 · Temurin 25.0.5.** 36 Auftragsvarianten je Backend, 474 Prozessaufrufe einschliesslich der Einrichtung. Die fünf separaten Aufrufe zu `--setupPgExt` sind weiter unten ausgewiesen. Die Auswahl konzentriert sich auf Hinweise aus dem [Korpus U](../parity-u/corpus.csv), Abbrüche im Code und passende Kontrollfälle. Mehrere Varianten betreffen dieselbe Ursache.
 

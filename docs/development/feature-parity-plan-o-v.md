@@ -1,6 +1,6 @@
 # Archiv des Featureparitätsplans O bis V
 
-Die folgenden Messungen und Arbeitsaufträge beschreiben den früheren Stand. Der [aktuelle Plan nach V](feature-parity-plan.md) führt die offenen Punkte weiter.
+Die folgenden Messungen und Arbeitsaufträge beschreiben den früheren Stand. Der [aktuelle Plan nach AE](feature-parity-plan.md) führt die offenen Punkte weiter.
 
 **Ausgangsmessung vom 29. Dezember 2026 · interlis-db `9168f4c` · Referenz 5.5.2**
 

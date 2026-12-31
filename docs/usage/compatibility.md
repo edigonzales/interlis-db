@@ -6,10 +6,10 @@
 
 ## Bauen und starten
 
-JDK 25 und die lokalen Versionen der beiden SDKs verwenden, bis die Änderungen in deren Snapshots verfügbar sind. Die drei Repositories liegen hier nebeneinander. Zum Ausführen genügt Java 25. Die Bibliotheken bleiben im Unterverzeichnis `libs` neben dem Starter.
+Mit JDK 25 und den deklarierten SDK-Snapshots lassen sich die drei ZIPs [bauen und gezielt prüfen](../development/parity-after-ae/README.md#umgebung-und-wiederholung). Die vollständige Freigabe mit diesen Artefakten steht noch aus. Zum Ausführen genügt Java 25. Die Bibliotheken bleiben im Unterverzeichnis `libs` neben dem Starter.
 
 ```sh
-./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator \
+./gradlew \
   :interlis-db:ili2gpkgZip :interlis-db:ili2pgZip :interlis-db:ili2duckdbZip
 work=$(mktemp -d)
 unzip -q interlis-db/build/distributions/ili2gpkg-5.5.2.zip -d "$work"
@@ -142,8 +142,14 @@ java -jar ili2duckdb-5.5.2.jar --export --dbfile places.duckdb --dbschema survey
 
 ## Grenzen und offene Differenzen
 
+Die [Gegenproben nach AE](../development/parity-after-ae/README.md) zeigen zusätzliche Grenzen. Für Assoc1 mit `--createTypeDiscriminator --createMandatoryChecks` ist der Wechsel inzwischen bei Smart1 und Smart2 geprüft. Eine zusätzliche ATTRNAME-Zeile für eine Pflichtprüfung darf keine weitere physische Referenzspalte bezeichnen. Bei `--createImportTabs` ohne Basketspalte scheitern Anlage und Import. Mit `--t_id_Name objectid` scheitert die eigene Anlage.
+
+**Kein sicherer Rückwechsel bei Array24 mit `--sqlColsAsText`.** Das Original verliert auf GeoPackage einen Wert. Auf beiden Anbietern kann der Originalstarter den vom Ersatz importierten Bestand in diesem Profil nicht korrekt exportieren.
+
+**Exportierte INI vor der Wiederverwendung prüfen.** Mit `disableValidation=true` in der INI hat ili2gpkg 5.5.2 selbst bei `--validate` einen zu langen Text akzeptiert. interlis-db lehnt dieses vollständige Profil bei `--validate` und `--export` bereits beim Auflösen der Einstellungen ab. Die [Negativprobe](../development/parity-after-ae/README.md#bestehende-skripte) beschreibt die getesteten Aufrufe.
+
 - Der [Werkzeugwechsel mit 89 XTF-Lieferungen](../development/parity-s/README.md) zeigt die Grenzen für GeoPackage und PostGIS. Ein zweiter Punkt in einer einzelnen BAG-Geometriespalte führt zum Rollback. MultiSurfaceArea24 ist bei aktiver Prüfung in beiden Richtungen lesbar. Bei ExpandStruct24a im angeglichenen Profil kann das Original die Daten nicht zurücklesen. Der Bericht nennt auch Unterschiede bei XML-Fragmenten und geerbten Geometrien.
-- Der Prozessvergleich umfasst zwei feste Profile. Weitere Modelle, Einstellungen und Kombinationen brauchen eigene Nachweise. Unbekannte Optionen, wiederholte Schalter und nicht unterstützte Kombinationen werden vor der Mutation abgewiesen. Die native CLI behält ihre eigenen Defaults und ihre bisherigen Unterbefehle.
+- Der Prozessvergleich umfasst zwei feste Profile. Weitere Modelle, Einstellungen und Kombinationen brauchen eigene Nachweise. Unbekannte Optionen, doppelte Wertparameter und nicht unterstützte Kombinationen werden vor der Mutation abgewiesen. Die native CLI behält ihre eigenen Defaults und ihre bisherigen Unterbefehle.
 - Keine GUI bei leerem Aufruf. Bei einem fehlgeschlagenen kombinierten Import veröffentlicht interlis-db kein GeoPackage. Die Referenz kann einen leeren Container hinterlassen. Bei einem fehlgeschlagenen Export mit `--exportTid` hat 5.5.2 in beiden Datenbanken eine bestehende XTF-Datei überschrieben. interlis-db ersetzt das Ziel bewusst erst nach vollständigem Erfolg. [DistributionInteropTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DistributionInteropTest.java) sichert beide Beobachtungen mit vorbelegten Dateien.
 - Logtexte und Diagnoselisten sind kürzer als beim Original. Die Prüfung verwendet Speicher im JVM-Prozess. Offene Prüfungen führen zum Fehler. Beim Transfer mit den kompatiblen Startern bleibt ein fehlender Modellkontext für uneingeschränkte CLASS- und ATTRIBUTE-Werte als Warnung sichtbar. `--validate` bleibt strikt. Für Updates wird die Lieferung geprüft. Die SQL-Prüfungen des Endbestands ersetzen keine vollständige fachliche Prüfung zurückbehaltener Baskets.
 - Remote-Zugriff nur über explizite Repositorys. ITF und GML sind ausgeschlossen.

@@ -11,7 +11,7 @@ Zwei Änderungen sollen unabhängig voneinander möglich sein. Ein bestehender i
 | CLI, Validierung, Import, Export oder Transfer-SDK | [Aufruf, Kompatibilität und Transaktionsgrenzen](architecture/operations.md) |
 | Validator-API für Dateien und DB-Ereignisse | [Streaming und datensatzweite Validierung](architecture/validation.md) |
 | Umbau der Architektur | [Refactoring-Plan mit Abnahmetests](development/refactoring-plan.md) |
-| Nächster Schritt zum Austausch von ili2db | [Stand nach V und Plan für die Featureparität](development/feature-parity-plan.md) |
+| Nächster Schritt zum Austausch von ili2db | [Stand nach AE und Plan für die Featureparität](development/feature-parity-plan.md) |
 
 ## Wo der Umbau beginnt
 

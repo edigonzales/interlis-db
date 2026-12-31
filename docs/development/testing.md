@@ -1202,3 +1202,7 @@ Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-T
   :interlis-db:dbTest --tests '*DuckDb*' \
   :interlis-db:dbInteropTest --tests '*DuckDb*' --tests '*OptionDistributionInteropTest' --tests '*ScriptExchangeTest'
 ```
+
+## Etappe AF
+
+[DiscriminatorExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DiscriminatorExchangeTest.java) prüft m10 und m15 bis m24 auf GeoPackage und PostGIS mit beiden Schemaerzeugern und vertauschten Schreibern. Bei m10, m20, m22 und m24 folgt ein Update mit Gegenprobe für fehlende Ziele, Basket- und Attributmetadaten. Der Typ ist in beiden Datenbanken obligatorisch. Nur PostGIS setzt die bedingte Pflichtprüfung der Referenz in SQL durch. Eine zweite physische Spalte zur zusätzlichen ATTRNAME-Zeile bricht den Export ab.

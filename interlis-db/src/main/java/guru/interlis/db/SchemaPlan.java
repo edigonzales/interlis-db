@@ -75,7 +75,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
 
     record TemporalCheck(String column, String sqlType, String minimum, String maximum) { }
 
-    record ReferenceCheck(DbMapping.Column column, String name, List<String> columns) { }
+    record ReferenceCheck(DbMapping.Column column, String name, List<String> columns, Optional<String> discriminator) { }
     record ColumnChecks(List<NumericCheck> numbers, List<TextCheck> texts, List<TemporalCheck> times,
                         List<ReferenceCheck> mandatoryReferences) { }
 
@@ -329,7 +329,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                     && role.role().targets().size() == 1 && !column.external()) {
                 var alternatives = DbMapping.roleColumns(table, role);
                 if (alternatives.getFirst().equals(column.name())) {
-                    checks.add(new ReferenceCheck(column, column.name(), alternatives));
+                    checks.add(new ReferenceCheck(column, column.name(), alternatives, Optional.empty()));
                 }
                 continue;
             }
@@ -338,7 +338,8 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
             }
             String name = column.slot() instanceof AttributeSlot
                     ? names.referenceCheckName(table.name(), column.name()) : column.name();
-            checks.add(new ReferenceCheck(column, name, List.of(column.name())));
+            checks.add(new ReferenceCheck(column, name, List.of(column.name()),
+                    table.hasDiscriminator() ? Optional.of(table.name()) : Optional.empty()));
         }
         return List.copyOf(checks);
     }

@@ -28,6 +28,7 @@ REQUIRED = {
     "ProbeExchangeTest": BACKENDS,
     "ScriptExchangeTest": BACKENDS | {"currentSchema", "explicitIdSpelling"},
     "TextMappingDistributionInteropTest": BACKENDS,
+    "DiscriminatorExchangeTest": BACKENDS,
     "MandatoryDistributionInteropTest": BACKENDS | {"extendPostgis", "extendGeoPackage"},
     "OperationsDistributionInteropTest": BACKENDS,
     "OptionDistributionInteropTest": BACKENDS,

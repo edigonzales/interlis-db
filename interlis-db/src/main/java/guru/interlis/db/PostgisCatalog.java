@@ -89,9 +89,12 @@ final class PostgisCatalog implements CatalogReader {
                 FROM pg_catalog.pg_constraint c
                 JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
                 JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
-                JOIN pg_catalog.pg_attribute a ON a.attrelid=t.oid AND c.conkey=ARRAY[a.attnum]
+                JOIN pg_catalog.pg_attribute a ON a.attrelid=t.oid AND a.attnum = ANY(c.conkey)
                 WHERE n.nspname=? AND t.relname = ANY (?) AND c.contype='c'
-                  AND pg_catalog.pg_get_expr(c.conbin,c.conrelid) = '(' || pg_catalog.quote_ident(a.attname) || ' IS NOT NULL)'
+                  AND pg_catalog.pg_get_expr(c.conbin,c.conrelid) IN (
+                      '(' || pg_catalog.quote_ident(a.attname) || ' IS NOT NULL)',
+                      '(((t_type)::text <> ' || pg_catalog.quote_literal(t.relname) || '::text) OR ('
+                          || pg_catalog.quote_ident(a.attname) || ' IS NOT NULL))')
                 """;
         var result = new HashMap<String, Set<String>>();
         try (var statement = db.connection().prepareStatement(sql)) {

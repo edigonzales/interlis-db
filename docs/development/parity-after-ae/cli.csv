@@ -1,0 +1,59 @@
+Etappe,Befund,Starter,Fall,Argumente,Original,Ersatz,XTFOriginal,XTFErsatz,DiagnoseErsatz
+AL,Kontrolle,ili2gpkg,read0,--export --exportTid --models Simple23 out.xtf,0,0,OK,OK,
+AI,Abweichung,ili2gpkg,read1,--export --exportTid --models Simple23 --metaConfig saved.ini out.xtf,0,1,OK,-,--beautifyEnumDispName is unsupported with --export
+AJ,Abweichung,ili2gpkg,read2,--export --exportTid --models Simple23 --createBasketCol out.xtf,0,1,OK,-,--createBasketCol is unsupported with --export
+AK,Abweichung,ili2gpkg,read3,--export --exportTid --models Simple23 --exportFetchSize 0 out.xtf,0,1,OK,-,Expected a positive integer for --exportFetchSize
+AJ,Abweichung,ili2gpkg,read4,--export --exportTid --models Simple23 --logtime out.xtf,0,1,OK,-,--logtime is unsupported with --export
+AJ,Abweichung,ili2gpkg,read5,--export --exportTid --models Simple23 --models Simple23 out.xtf,0,1,OK,-,Repeated option --models
+AK,Abweichung,ili2gpkg,read6,--export --exportTid --models Simple23 --dataset main --topics Simple23.TestA out.xtf,0,1,OK,-,"Choose one of --dataset, --baskets or --topics"
+AK,Abweichung,ili2gpkg,read7,--export --exportTid --models Simple23 --dataset main --baskets absent out.xtf,0,1,OK,-,"Choose one of --dataset, --baskets or --topics"
+AJ,Abweichung,ili2gpkg,read8,--export --exportTid --models Simple23 --disableValidation --disableAreaValidation out.xtf,0,1,OK,-,--disableAreaValidation is unsupported with --export
+AJ,Abweichung,ili2gpkg,read9,--export --exportTid --models Simple23 --importTid out.xtf,0,1,OK,-,--importTid is unsupported with --export
+AJ,Abweichung,ili2gpkg,read10,--export --exportTid --models Simple23 --modeldir . out.xtf,0,1,OK,-,Repeated option --modeldir
+AL,Referenzabbruch,ili2gpkg,read11,--export --exportTid --models Simple23 --models %XTF out.xtf,1,1,-,-,Repeated option --models
+AL,Referenzabbruch,ili2gpkg,readBare,--export --exportTid out.xtf,1,1,-,-,no models given
+AI,Abweichung,ili2gpkg,validate,--validate --models Simple23 --metaConfig saved.ini,0,1,-,-,--beautifyEnumDispName is unsupported with --validate
+AI,Abweichung,ili2gpkg,validateFalse,--validate --models Simple23 --disableValidation=false,0,1,-,-,--disableValidation is unsupported with --validate
+AJ,Abweichung,ili2gpkg,schema0,--schemaimport --createTidCol --createBasketCol --models Simple23 --disableValidation Simple23.ili,0,1,-,-,--disableValidation is unsupported with --schemaimport
+AJ,Abweichung,ili2gpkg,schema1,--schemaimport --createTidCol --createBasketCol --models Simple23 --importTid --importBid Simple23.ili,0,1,-,-,--importTid is unsupported with --schemaimport
+AJ,Abweichung,ili2gpkg,schema2,--schemaimport --createTidCol --createBasketCol --models Simple23 --models Simple23 Simple23.ili,0,1,-,-,Repeated option --models
+AJ,Abweichung,ili2gpkg,schema3,--schemaimport --createTidCol --createBasketCol --models Simple23 --dataset main Simple23.ili,0,1,-,-,--dataset is unsupported with --schemaimport
+AJ,Abweichung,ili2gpkg,schema4,--schemaimport --createTidCol --createBasketCol --models Simple23 --logtime Simple23.ili,0,1,-,-,--logtime is unsupported with --schemaimport
+AK,Abweichung,ili2gpkg,schema5,--schemaimport --createTidCol --createBasketCol --models Simple23 --defaultSrsAuth epsg Simple23.ili,0,1,-,-,Only EPSG is supported for --defaultSrsAuth
+AL,Kontrolle,ili2gpkg,schema6,--schemaimport --createTidCol --createBasketCol --models Simple23 --createImportTabs Simple23.ili,0,0,-,-,
+AJ,Abweichung,ili2gpkg,write0,--import --importTid --importBid --dataset main --createTidCol --createBasketCol Simple23a.xtf,0,1,-,-,--createTidCol is unsupported with --import
+AJ,Abweichung,ili2gpkg,write1,--import --importTid --importBid --dataset main --disableValidation --disableAreaValidation Simple23a.xtf,0,1,-,-,--disableAreaValidation is unsupported with --import
+AK,Abweichung,ili2gpkg,write2,--import --importTid --importBid --dataset main --importBatchSize 0 Simple23a.xtf,0,1,-,-,Expected a positive integer for --importBatchSize
+AJ,Abweichung,ili2gpkg,write3,--import --importTid --importBid --dataset main --exportTid Simple23a.xtf,0,1,-,-,--exportTid is unsupported with --import
+AL,Kontrolle,ili2gpkg,write4,--import --importTid --importBid --dataset main --metaConfig saved.ini Simple23a.xtf,0,0,-,-,
+AK,Abweichung,ili2gpkg,write5,--import --importTid --importBid --dataset main simple.zip,0,1,-,-,Missing --attachmentsPath
+AJ,Abweichung,ili2gpkg,write6,--import --importTid --importBid --dataset main --dataset main Simple23a.xtf,0,1,-,-,Repeated option --dataset
+AL,Kontrolle,ili2pg,read0,--export --exportTid --models Simple23 out.xtf,0,0,OK,OK,
+AI,Abweichung,ili2pg,read1,--export --exportTid --models Simple23 --metaConfig saved.ini out.xtf,0,1,OK,-,--beautifyEnumDispName is unsupported with --export
+AJ,Abweichung,ili2pg,read2,--export --exportTid --models Simple23 --createBasketCol out.xtf,0,1,OK,-,--createBasketCol is unsupported with --export
+AK,Abweichung,ili2pg,read3,--export --exportTid --models Simple23 --exportFetchSize 0 out.xtf,0,1,OK,-,Expected a positive integer for --exportFetchSize
+AJ,Abweichung,ili2pg,read4,--export --exportTid --models Simple23 --logtime out.xtf,0,1,OK,-,--logtime is unsupported with --export
+AJ,Abweichung,ili2pg,read5,--export --exportTid --models Simple23 --models Simple23 out.xtf,0,1,OK,-,Repeated option --models
+AK,Abweichung,ili2pg,read6,--export --exportTid --models Simple23 --dataset main --topics Simple23.TestA out.xtf,0,1,OK,-,"Choose one of --dataset, --baskets or --topics"
+AK,Abweichung,ili2pg,read7,--export --exportTid --models Simple23 --dataset main --baskets absent out.xtf,0,1,OK,-,"Choose one of --dataset, --baskets or --topics"
+AJ,Abweichung,ili2pg,read8,--export --exportTid --models Simple23 --disableValidation --disableAreaValidation out.xtf,0,1,OK,-,--disableAreaValidation is unsupported with --export
+AJ,Abweichung,ili2pg,read9,--export --exportTid --models Simple23 --importTid out.xtf,0,1,OK,-,--importTid is unsupported with --export
+AJ,Abweichung,ili2pg,read10,--export --exportTid --models Simple23 --modeldir . out.xtf,0,1,OK,-,Repeated option --modeldir
+AL,Referenzabbruch,ili2pg,read11,--export --exportTid --models Simple23 --models %XTF out.xtf,1,1,-,-,Repeated option --models
+AL,Referenzabbruch,ili2pg,readBare,--export --exportTid out.xtf,1,1,-,-,no models given
+AI,Abweichung,ili2pg,validate,--validate --models Simple23 --metaConfig saved.ini,0,1,-,-,--beautifyEnumDispName is unsupported with --validate
+AI,Abweichung,ili2pg,validateFalse,--validate --models Simple23 --disableValidation=false,0,1,-,-,--disableValidation is unsupported with --validate
+AJ,Abweichung,ili2pg,schema0,--schemaimport --createTidCol --createBasketCol --models Simple23 --disableValidation Simple23.ili,0,1,-,-,--disableValidation is unsupported with --schemaimport
+AJ,Abweichung,ili2pg,schema1,--schemaimport --createTidCol --createBasketCol --models Simple23 --importTid --importBid Simple23.ili,0,1,-,-,--importTid is unsupported with --schemaimport
+AJ,Abweichung,ili2pg,schema2,--schemaimport --createTidCol --createBasketCol --models Simple23 --models Simple23 Simple23.ili,0,1,-,-,Repeated option --models
+AJ,Abweichung,ili2pg,schema3,--schemaimport --createTidCol --createBasketCol --models Simple23 --dataset main Simple23.ili,0,1,-,-,--dataset is unsupported with --schemaimport
+AJ,Abweichung,ili2pg,schema4,--schemaimport --createTidCol --createBasketCol --models Simple23 --logtime Simple23.ili,0,1,-,-,--logtime is unsupported with --schemaimport
+AK,Abweichung,ili2pg,schema5,--schemaimport --createTidCol --createBasketCol --models Simple23 --defaultSrsAuth epsg Simple23.ili,0,1,-,-,Only EPSG is supported for --defaultSrsAuth
+AL,Kontrolle,ili2pg,schema6,--schemaimport --createTidCol --createBasketCol --models Simple23 --createImportTabs Simple23.ili,0,0,-,-,
+AJ,Abweichung,ili2pg,write0,--import --importTid --importBid --dataset main --createTidCol --createBasketCol Simple23a.xtf,0,1,-,-,--createTidCol is unsupported with --import
+AJ,Abweichung,ili2pg,write1,--import --importTid --importBid --dataset main --disableValidation --disableAreaValidation Simple23a.xtf,0,1,-,-,--disableAreaValidation is unsupported with --import
+AK,Abweichung,ili2pg,write2,--import --importTid --importBid --dataset main --importBatchSize 0 Simple23a.xtf,0,1,-,-,Expected a positive integer for --importBatchSize
+AJ,Abweichung,ili2pg,write3,--import --importTid --importBid --dataset main --exportTid Simple23a.xtf,0,1,-,-,--exportTid is unsupported with --import
+AL,Kontrolle,ili2pg,write4,--import --importTid --importBid --dataset main --metaConfig saved.ini Simple23a.xtf,0,0,-,-,
+AK,Abweichung,ili2pg,write5,--import --importTid --importBid --dataset main simple.zip,0,1,-,-,Missing --attachmentsPath
+AJ,Abweichung,ili2pg,write6,--import --importTid --importBid --dataset main --dataset main Simple23a.xtf,0,1,-,-,Repeated option --dataset

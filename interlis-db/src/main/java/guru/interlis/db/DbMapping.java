@@ -646,8 +646,12 @@ final class DbMapping {
     }
 
     boolean mandatoryCheckReference(Table table, Column column) {
-        if (table.hasDiscriminator() || table.subtype()
-                || column.kind() != Kind.REFERENCE) return false;
+        if (table.subtype() || column.kind() != Kind.REFERENCE) return false;
+        // A forced discriminator on a single concrete type does not imply shared storage.
+        // Shared tables need per-declaration checks for each contributing type.
+        if (table.hasDiscriminator() && (table.object().baseType().isPresent()
+                || table.object().modifiers().contains(Modifier.ABSTRACT)
+                || hasSubtypes(plan, table.object().symbol()))) return false;
         return singleTargetEmbeddedRole(table, column) || (column.catalogueReference().isEmpty()
                 && column.effectiveType().orElse(null) instanceof ReferenceType reference
                 && simpleLocalReference(plan, reference));

@@ -535,6 +535,7 @@ final class SchemaSql {
         if (mandatoryChecks) {
             for (var check : checks.mandatoryReferences()) {
                 definitions.add("CONSTRAINT " + quote("ili_" + check.name()) + " CHECK ("
+                        + check.discriminator().map(type -> TYPE_COLUMN + " <> " + literal(type) + " OR ").orElse("")
                         + check.columns().stream().map(c -> quote(c) + " IS NOT NULL").collect(Collectors.joining(" OR ")) + ")");
             }
         }
