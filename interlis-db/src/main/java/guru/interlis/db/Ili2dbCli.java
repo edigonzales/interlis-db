@@ -200,7 +200,9 @@ final class Ili2dbCli {
                     cli.ordered.add(name.equals("--dbpwd") ? "[redacted]" : value);
                 }
                 if (cli.options.containsKey(name)) {
-                    if (!isSwitch(name)) throw new DbException("Repeated option " + name);
+                    if ((name.equals("--models") || name.equals("--dataset")) && value.equals(cli.options.get(name))) continue;
+                    // The last model search path replaces the entire previous list in 5.5.2.
+                    if (!isSwitch(name) && !name.equals("--modeldir")) throw new DbException("Repeated option " + name);
                     if (value.equals("false") && cli.enabled(name)
                             && (ENABLE_ONLY.contains(name) || Ili2dbSchemaOptions.MAPPING.containsKey(name))) continue;
                     // Last assignment wins, including its position relative to other switches.
@@ -312,6 +314,18 @@ final class Ili2dbCli {
         if ((delete || replace) && !explicit.contains("--dataset") && options.containsKey("--dataset")) {
             throw new DbException(operation + " requires an explicit --dataset");
         }
+        // Script templates reuse these arguments. Drop only proven no-ops, before building a command.
+        if (schema) {
+            for (String name : List.of("--disableValidation", "--importTid", "--importBid", "--dataset")) {
+                if (explicit.contains(name)) options.remove(name);
+            }
+        } else if (export) {
+            options.keySet().removeAll(Set.of("--createTidCol", "--createBasketCol", "--importTid", "--importBid"));
+        } else if (operation.equals("--import")) {
+            options.remove("--exportTid");
+            if (!creating) options.keySet().removeAll(Set.of("--createTidCol", "--createBasketCol"));
+        }
+        if ((export || writing) && enabled("--disableValidation")) options.remove("--disableAreaValidation");
         boolean checking = operation.equals("--validate");
         if (checking && options.containsKey("--disableValidation")) {
             if (enabled("--disableValidation")) {
@@ -341,7 +355,6 @@ final class Ili2dbCli {
                 case "--importBatchSize" -> operation.equals("--import");
                 case "--preScript" -> writing && !creating || delete;
                 case "--postScript" -> writing || schema || delete;
-                case "--logtime" -> options.containsKey("--log");
                 case "--modelSrsCode", "--disableNameOptimization", "--maxNameLength" -> creating;
                 case "--altSrsModel", "--t_id_Name", "--nameByTopic",
                         "--nameLang", "--createNlsTab", "--iliMetaAttrs" -> creating;

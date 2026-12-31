@@ -69,8 +69,8 @@ class DatabaseCommandTest {
                 new Invalid("update --model M in", "--update --models M in", "update and replace require --dataset",
                         "Update requires --dataset"),
                 new Invalid("schemaimport", "--schemaimport", "An .ili path and --model are required", "no models given"),
-                new Invalid("import --model M --create-tid-col in", "--import --models M --createTidCol in",
-                        "--create-tid-col is only valid with schemaimport", "--createTidCol is unsupported with --import"),
+                new Invalid("import --model M --create-tid-col in", "--import --models M --createFk in",
+                        "--create-tid-col is only valid with schemaimport", "--createFk is unsupported with --import"),
                 new Invalid("import --model M --model M in", "--import --models M;M in",
                         "Repeated model M", "Expected distinct non-empty list entries"),
                 new Invalid("import --model M --dataset", "--import --models M --dataset",
@@ -148,6 +148,13 @@ class DatabaseCommandTest {
         assertEquals(java.util.Set.of(Ili2dbLayout.SchemaOption.BASKET_COLUMN, Ili2dbLayout.SchemaOption.DATASET_COLUMN,
                 Ili2dbLayout.SchemaOption.FOREIGN_KEY, Ili2dbLayout.SchemaOption.FOREIGN_KEY_INDEX,
                 Ili2dbLayout.SchemaOption.META_INFO), schema.schema().schemaOptions());
+    }
+
+    @Test void repeatedOptionsCannotRedirectOrChangeSelection() {
+        for (var key : List.of("--dataset", "--models", "--dbfile", "--log", "--attachmentsPath")) {
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--import", key, "one", key, "two", "in.xtf"));
+        }
+        assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--delete", "--dataset", "a", "--dataset", "b"));
     }
 
     @Test void ambiguousSourcesAndUnsafeOperationsFailDuringResolution() throws Exception {

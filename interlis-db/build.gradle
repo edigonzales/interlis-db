@@ -136,6 +136,13 @@ testing.suites {
     }
 }
 
+tasks.named('processDbInteropTestResources') {
+    from(rootProject.file('docs/development/parity-after-ae')) {
+        include 'cli.csv', 'mapping.csv'
+        into 'after-ae'
+    }
+}
+
 ['dbTest', 'dbInteropTest'].each { suiteName ->
     javaModuleTesting.whitebox(testing.suites.getByName(suiteName)) {
         requires.add('org.junit.jupiter.api')
