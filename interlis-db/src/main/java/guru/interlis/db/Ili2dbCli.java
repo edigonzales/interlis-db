@@ -225,20 +225,22 @@ final class Ili2dbCli {
         return options.get(key);
     }
 
-    private BackendRegistry.Target target() throws IOException {
-        if (profile == Profile.ILI2DUCKDB) {
-            if (options.keySet().stream().anyMatch(key -> CONNECTION.contains(key) && !key.equals("--dbschema"))) {
-                throw new DbException("Expected --dbfile and --dbschema");
+    private BackendRegistry.Target fileTarget(String id) throws IOException {
+        var provider = BackendRegistry.STANDARD.require(id);
+        String schema = provider.defaultFileSchema();
+        for (String key : options.keySet()) {
+            if (CONNECTION.contains(key) && !(schema != null && key.equals("--dbschema"))) {
+                throw new DbException(schema == null ? "Expected --dbfile" : "Expected --dbfile and --dbschema");
             }
-            return BackendRegistry.STANDARD.bind("duckdb", new BackendRegistry.ConnectionOptions(
-                    path(required("--dbfile")), null, options.getOrDefault("--dbschema", "main"), null,
-                    JdbcParameters.read(profile, options)));
         }
+        return new BackendRegistry.Target(provider, new BackendRegistry.ConnectionOptions(path(required("--dbfile")),
+                null, options.getOrDefault("--dbschema", schema), null, JdbcParameters.read(profile, options)));
+    }
+
+    private BackendRegistry.Target target() throws IOException {
+        if (profile == Profile.ILI2DUCKDB) return fileTarget("duckdb");
+        if (profile == Profile.ILI2GPKG) return fileTarget("gpkg");
         var parameters = JdbcParameters.read(profile, options);
-        if (profile == Profile.ILI2GPKG) {
-            if (options.keySet().stream().anyMatch(CONNECTION::contains)) throw new DbException("Expected --dbfile");
-            return BackendRegistry.STANDARD.bind("gpkg", new BackendRegistry.ConnectionOptions(path(required("--dbfile")), null, null, null, parameters));
-        }
         if (options.containsKey("--dbfile")) throw new DbException("Unexpected --dbfile");
         var host = options.getOrDefault("--dbhost", "localhost");
         var port = options.getOrDefault("--dbport", "5432");
@@ -282,16 +284,92 @@ final class Ili2dbCli {
         return resolve(resources(token), token);
     }
 
+    /** Decide once per option, before constructing the command. Inherited profiles can span several operations. */
+    private void filterOptions(Set<String> explicit, JobResources resources) throws IOException {
+        boolean schema = operation.equals("--schemaimport");
+        boolean importing = operation.equals("--import");
+        boolean writing = importing || operation.equals("--update") || operation.equals("--replace");
+        boolean creating = schema || enabled("--doSchemaImport");
+        boolean export = operation.equals("--export");
+        boolean checking = operation.equals("--validate");
+        boolean delete = operation.equals("--delete");
+        boolean metaExport = operation.equals("--exportMetaConfig");
+        boolean disabled = (writing || export) && enabled("--disableValidation");
+        for (var items = options.entrySet().iterator(); items.hasNext(); ) {
+            var item = items.next();
+            String name = item.getKey();
+            boolean inherited = !explicit.contains(name);
+            if (inherited && (profile == Profile.ILI2DUCKDB || delete) && JobConfig.profileDefault(name, item.getValue())) {
+                items.remove();
+                continue;
+            }
+            boolean valid = metaExport ? (CONNECTION.contains(name)
+                    || Set.of("--dbfile", "--dbparams", "--validConfig", "--metaConfig", "--models", "--modeldir", "--log",
+                    "--logtime", "--xtflog", "--verbose", "--trace").contains(name)) : switch (name) {
+                case "--createscript", "--dropscript", "--idSeqMin", "--idSeqMax", "--ver4-translation" -> creating;
+                case "--disableBoundaryRecoding", "--skipReferenceErrors" -> writing || export || checking;
+                case "--validConfig", "--disableAreaValidation", "--forceTypeValidation", "--skipGeometryErrors" ->
+                        (writing || export || checking) && !disabled;
+                case "--attachmentsPath", "--importBatchSize", "--ver4-noSchemaImport", "--doSchemaImport" -> importing;
+                case "--deleteData" -> importing || (schema && profile != Profile.ILI2DUCKDB);
+                case "--importTid", "--importBid", "--disableRounding" -> writing;
+                case "--domains", "--exportCrsModels", "--exportTid", "--exportModels", "--exportFetchSize" -> export;
+                case "--preScript" -> writing && !creating || delete;
+                case "--postScript" -> writing || schema || delete;
+                case "--gpkgMultiGeomPerTable" -> creating && profile == Profile.ILI2GPKG;
+                case "--oneGeomPerTable" -> creating && profile == Profile.ILI2PG;
+                case "--disableValidation" -> writing || export;
+                case "--dataset" -> !schema;
+                case "--baskets", "--topics" -> !schema && !delete;
+                default -> !schemaOption(name) || creating;
+            };
+            if (valid) {
+                if (name.equals("--disableValidation") && disabled && inherited) {
+                    warnings.add("Meta-configuration disables validation. Use --disableValidation=false to enable it");
+                }
+                if (name.equals("--skipReferenceErrors") && enabled(name)) {
+                    warnings.add("--skipReferenceErrors cannot waive missing or ambiguous SQL targets");
+                }
+                continue;
+            }
+            if (checking && name.equals("--disableValidation")) {
+                if (enabled(name)) {
+                    if (!inherited) throw new DbException("--validate requires validation");
+                    warnings.add("--validate ignores disableValidation=true in configuration and runs validation");
+                }
+            } else if (inherited && disabled && name.equals("--validConfig")) {
+                warnings.add("Validator configuration is inactive because validation is disabled");
+                resources.protectValidatorFiles(item.getValue());
+            } else if (inherited && schema && Set.of("--validConfig", "--disableValidation", "--disableRounding",
+                    "--forceTypeValidation", "--disableAreaValidation", "--skipGeometryErrors", "--skipReferenceErrors",
+                    "--disableBoundaryRecoding", "--exportTid", "--importTid", "--importBid").contains(name)) {
+                warnings.add("Transfer setting " + name + " is inactive during schema creation");
+                if (name.equals("--validConfig")) resources.protectValidatorFiles(item.getValue());
+            } else {
+                // Script templates reuse these switches. Exported INIs additionally carry the creation profile.
+                boolean template = switch (operation) {
+                    case "--schemaimport" -> !inherited && Set.of("--disableValidation", "--importTid", "--importBid", "--dataset").contains(name);
+                    case "--export" -> Set.of("--createTidCol", "--createBasketCol", "--importTid", "--importBid").contains(name);
+                    case "--import" -> Set.of("--exportTid", "--createTidCol", "--createBasketCol").contains(name);
+                    default -> false;
+                };
+                boolean replay = inherited && (writing && !creating || export || checking)
+                        && (schemaOption(name) || Set.of("--exportTid", "--idSeqMin", "--idSeqMax").contains(name)
+                        || (checking || export) && Set.of("--importTid", "--importBid", "--disableRounding", "--importBatchSize").contains(name)
+                        || checking && name.equals("--exportFetchSize") || isSwitch(name) && !enabled(name));
+                if (!template && !replay && !(disabled && name.equals("--disableAreaValidation"))) {
+                    throw new DbException(name + " is unsupported with " + operation);
+                }
+            }
+            items.remove();
+        }
+    }
+
     private Request resolve(JobResources resources, CancellationToken token) throws IOException {
         boolean explicitDirs = options.containsKey("--modeldir");
         var explicit = Set.copyOf(options.keySet());
         boolean metaExport = operation.equals("--exportMetaConfig");
         var references = metaExport ? List.<String>of() : JobConfig.merge(options, resources, warnings);
-        if (profile == Profile.ILI2DUCKDB || operation.equals("--delete")) {
-            // These fixed values occur in exported 5.5.2 configurations, including plain XTF jobs.
-            if (!explicit.contains("--disableBoundaryRecoding")) options.remove("--disableBoundaryRecoding", "true");
-            if (!explicit.contains("--skipReferenceErrors")) options.remove("--skipReferenceErrors", "false");
-        }
         if (!explicitDirs && options.containsKey("--modeldir")) {
             if (list(options.get("--modeldir")).stream().anyMatch(d -> d.contains("://"))) {
                 throw new DbException("Remote model directories require explicit --modeldir");
@@ -314,85 +392,11 @@ final class Ili2dbCli {
         if ((delete || replace) && !explicit.contains("--dataset") && options.containsKey("--dataset")) {
             throw new DbException(operation + " requires an explicit --dataset");
         }
-        // Script templates reuse these arguments. Drop only proven no-ops, before building a command.
-        if (schema) {
-            for (String name : List.of("--disableValidation", "--importTid", "--importBid", "--dataset")) {
-                if (explicit.contains(name)) options.remove(name);
-            }
-        } else if (export) {
-            options.keySet().removeAll(Set.of("--createTidCol", "--createBasketCol", "--importTid", "--importBid"));
-        } else if (operation.equals("--import")) {
-            options.remove("--exportTid");
-            if (!creating) options.keySet().removeAll(Set.of("--createTidCol", "--createBasketCol"));
-        }
-        if ((export || writing) && enabled("--disableValidation")) options.remove("--disableAreaValidation");
-        boolean checking = operation.equals("--validate");
-        if (checking && options.containsKey("--disableValidation")) {
-            if (enabled("--disableValidation")) {
-                if (explicit.contains("--disableValidation")) throw new DbException("--validate requires validation");
-                warnings.add("--validate ignores disableValidation=true in configuration and runs validation");
-            }
-            options.remove("--disableValidation");
-        }
-        for (String name : List.copyOf(options.keySet())) {
-            boolean valid = metaExport ? (CONNECTION.contains(name)
-                    || Set.of("--dbfile", "--dbparams", "--validConfig", "--metaConfig", "--models", "--modeldir", "--log",
-                    "--logtime", "--xtflog", "--verbose", "--trace").contains(name)) : switch (name) {
-                case "--createscript", "--dropscript" -> creating;
-                case "--attachmentsPath" -> operation.equals("--import");
-                case "--idSeqMin", "--idSeqMax" -> creating;
-                case "--dbparams" -> true;
-                case "--disableBoundaryRecoding", "--skipReferenceErrors" ->
-                        writing || export || operation.equals("--validate");
-                case "--validConfig", "--disableAreaValidation", "--forceTypeValidation", "--skipGeometryErrors" ->
-                        (writing || export || operation.equals("--validate")) && !enabled("--disableValidation");
-                case "--ver4-translation" -> creating;
-                case "--ver4-noSchemaImport", "--doSchemaImport" -> operation.equals("--import");
-                case "--deleteData" -> operation.equals("--import") || (schema && profile != Profile.ILI2DUCKDB);
-                case "--importTid", "--importBid", "--disableRounding" -> writing;
-                case "--domains", "--exportCrsModels" -> export;
-                case "--exportTid", "--exportModels", "--exportFetchSize" -> export;
-                case "--importBatchSize" -> operation.equals("--import");
-                case "--preScript" -> writing && !creating || delete;
-                case "--postScript" -> writing || schema || delete;
-                case "--modelSrsCode", "--disableNameOptimization", "--maxNameLength" -> creating;
-                case "--altSrsModel", "--t_id_Name", "--nameByTopic",
-                        "--nameLang", "--createNlsTab", "--iliMetaAttrs" -> creating;
-                case "--gpkgMultiGeomPerTable" -> creating && profile == Profile.ILI2GPKG;
-                case "--oneGeomPerTable" -> creating && profile == Profile.ILI2PG;
-                case "--disableValidation" -> writing || export;
-                case "--dataset" -> !schema;
-                case "--baskets", "--topics" -> !schema && !delete;
-                default -> !schemaOption(name) || creating;
-            };
-            if (!valid && !explicit.contains(name) && name.equals("--validConfig") && (writing || export) && enabled("--disableValidation")) {
-                warnings.add("Validator configuration is inactive because validation is disabled");
-                resources.protectValidatorFiles(options.remove(name));
-            } else if (!valid && !explicit.contains(name) && (writing && !creating || export || checking)
-                    && (schemaOption(name) || Set.of("--exportTid", "--idSeqMin", "--idSeqMax").contains(name)
-                    || (checking || export) && Set.of("--importTid", "--importBid", "--disableRounding", "--importBatchSize").contains(name)
-                    || checking && name.equals("--exportFetchSize")
-                    || isSwitch(name) && !enabled(name))) {
-                // Exported configurations include the full creation profile, even on a data-only replay.
-                options.remove(name);
-            } else if (!valid && !explicit.contains(name) && schema && Set.of("--validConfig", "--disableValidation", "--disableRounding",
-                    "--forceTypeValidation", "--disableAreaValidation", "--skipGeometryErrors", "--skipReferenceErrors", "--disableBoundaryRecoding",
-                    "--exportTid", "--importTid", "--importBid").contains(name)) {
-                warnings.add("Transfer setting " + name + " is inactive during schema creation");
-                if (name.equals("--validConfig")) resources.protectValidatorFiles(options.get(name));
-                options.remove(name);
-            } else if (!valid) throw new DbException(name + " is unsupported with " + operation);
-        }
+        filterOptions(explicit, resources);
         if (!references.isEmpty() && !writing && !schema) throw new DbException("Reference data requires an import");
-        if ((writing || export) && enabled("--disableValidation") && !explicit.contains("--disableValidation")) {
-            warnings.add("Meta-configuration disables validation. Use --disableValidation=false to enable it");
-        }
         if (!metaExport && options.containsKey("--validConfig")) {
             options.put("--validConfig", resources.resolve(options.get("--validConfig"), DatasetIndex.Format.INI,
                     explicit.contains("--validConfig")).getFirst().toString());
-        }
-        if (enabled("--skipReferenceErrors")) {
-            warnings.add("--skipReferenceErrors cannot waive missing or ambiguous SQL targets");
         }
         var target = target();
         String validatorConfig = metaExport ? options.remove("--validConfig") : null;

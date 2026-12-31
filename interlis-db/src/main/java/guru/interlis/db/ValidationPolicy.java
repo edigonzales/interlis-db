@@ -19,15 +19,6 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
                         List<JobConfig.Entry> rules, Optional<EffectiveValidationConfiguration> config) {
     static final ValidationPolicy DEFAULT = new ValidationPolicy(false, false, false, List.of(), Optional.empty());
 
-    private static boolean legacyRule(JobConfig.Entry entry) {
-        if (entry.section().equals("PARAMETER")) {
-            return Set.of("multiplicity", "areaOverlapValidation", "defaultGeometryTypeValidation",
-                    "allowOnlyMultiplicityReduction").contains(entry.key());
-        }
-        return !entry.section().startsWith("interlis.validator") && !entry.section().equals("ch.ehi.ilivalidator")
-                && (entry.key().equals("type") || entry.key().equals("multiplicity"));
-    }
-
     static ValidationPolicy resolve(Map<String, String> options, List<String> warnings, CancellationToken token) throws IOException {
         boolean area = Boolean.parseBoolean(options.get("--disableAreaValidation"));
         boolean geometry = Boolean.parseBoolean(options.get("--skipGeometryErrors"));
@@ -35,13 +26,12 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
         var rules = new ArrayList<JobConfig.Entry>();
         if (options.containsKey("--validConfig")) {
             Path source = Path.of(options.get("--validConfig"));
-            var entries = JobConfig.read(source);
-            if (entries.stream().noneMatch(ValidationPolicy::legacyRule)) {
+            var entries = ValidatorConfig.legacyRules(source, token);
+            if (entries.isEmpty()) {
                 var config = ValidatorConfig.load(source, Ili2dbCli.list(options.get("--models")), token);
                 return new ValidationPolicy(area, geometry, force, List.of(), Optional.of(config));
             }
             for (var entry : entries) {
-                if (!legacyRule(entry)) throw new DbException("Unsupported ili2db validation rule " + entry.key());
                 if (entry.section().equals("PARAMETER")) {
                     if (entry.key().equals("multiplicity") && Set.of("on", "off", "warning").contains(entry.value())) {
                         rules.add(entry);
@@ -51,7 +41,7 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
                         warnings.add("CLI validation defaults override PARAMETER." + entry.key() + " in --validConfig");
                     } else throw new DbException("Unsupported validation parameter " + entry.key());
                 } else {
-                    if (!Set.of("type", "multiplicity").contains(entry.key()) || !Set.of("on", "off", "warning").contains(entry.value())) {
+                    if (!Set.of("on", "off", "warning").contains(entry.value())) {
                         throw new DbException("Unsupported validation setting " + entry.key());
                     }
                     rules.add(entry);

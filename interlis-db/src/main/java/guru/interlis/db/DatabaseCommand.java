@@ -75,9 +75,13 @@ sealed interface DatabaseCommand {
             exportModels = List.copyOf(exportModels);
         }
 
+        boolean hasCombinedFilters() {
+            return conflicting(!datasets.isEmpty(), baskets, topics);
+        }
+
         // 5.5.2 selects datasets before BIDs before topics, regardless of argument order.
         Query primarySelection() {
-            if (!conflicting(!datasets.isEmpty(), baskets, topics)) return this;
+            if (!hasCombinedFilters()) return this;
             return new Query(datasets, datasets.isEmpty() ? baskets : List.of(), List.of(), exportModels, ids, validate, domains, crsModel);
         }
 

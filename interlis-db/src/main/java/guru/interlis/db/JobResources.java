@@ -70,9 +70,7 @@ final class JobResources implements AutoCloseable {
     void protectValidatorFiles(String value) throws IOException {
         var file = resolve(value, DatasetIndex.Format.INI, false).getFirst();
         if (!Files.isRegularFile(file)) return;
-        // Inactive settings must not change job selection. Still protect every included input.
-        var policy = ValidationPolicy.resolve(Map.of("--validConfig", file.toString()), new ArrayList<>(), token);
-        policy.config().ifPresent(config -> inputs.addAll(config.files()));
+        inputs.addAll(ValidatorConfig.inputs(file, token));
     }
 
     Set<Path> inputs() { return Set.copyOf(inputs); }

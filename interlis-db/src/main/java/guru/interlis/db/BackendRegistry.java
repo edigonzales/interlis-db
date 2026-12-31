@@ -24,10 +24,14 @@ final class BackendRegistry {
         providers = Map.copyOf(registered);
     }
 
-    Target bind(String id, ConnectionOptions options) {
+    BackendProvider require(String id) {
         var provider = providers.get(id);
         if (provider == null) throw new DbException("Unknown database backend: " + id);
-        return new Target(provider, options);
+        return provider;
+    }
+
+    Target bind(String id, ConnectionOptions options) {
+        return new Target(require(id), options);
     }
 
     record ConnectionOptions(Path file, String url, String schema, String user, Map<String, String> parameters,

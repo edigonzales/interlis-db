@@ -55,10 +55,9 @@ final class MetaConfigExport {
                 result.put("expandStruct", layout.transformations().contains(EXPANDED_STRUCTURE));
             }
         }
-        for (var key : List.of("ILIGML20", "disableAreaValidation",
-                "disableRounding", "exportTid", "forceTypeValidation", "importBid", "importTid", "keepAreaRef",
-                "skipGeometryErrors", "skipReferenceErrors", "ver3-translation")) result.put(key, false);
-        result.put("disableBoundaryRecoding", true);
+        result.putAll(JobConfig.PROFILE_DEFAULTS);
+        for (var key : List.of("disableAreaValidation", "disableRounding", "exportTid", "forceTypeValidation",
+                "importBid", "importTid", "skipGeometryErrors")) result.put(key, false);
         result.put("disableValidation", true);
         var text = new StringBuilder("[CONFIGURATION]\n");
         if (validatorConfig != null) {

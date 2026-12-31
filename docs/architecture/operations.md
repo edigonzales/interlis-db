@@ -71,6 +71,10 @@ Seit Etappe F verwendet die kompatible Modellwahl `XtfHeaderProbe.inspectIli2db`
 | Basket | `BasketSession` mit Topic, Domänen, lokalen Zielschlüsseln, Reservierungen, Strukturpositionen und Zähler. Bei `EndBasket` lokale Verweise abschliessen. |
 | SQL-Zugriff | Die aufrufende Operation schliesst Cursor und Statements. Keine Ressource über die zugehörige Sitzung hinaus halten. |
 
+Bei kombinierten Exportfiltern prüft `ExportBaskets.checkScope` die ursprüngliche Auswahl, bevor der erste Datensatz ausgegeben wird. `Query.hasCombinedFilters()` entscheidet anhand der angeforderten Datasets, Baskets und Topics, ob diese Prüfung nötig ist.
+
+Das Aufrufprofil bestimmt, welche Modelle der XTF-2.3-Kopf nennt und wie XTF 2.4 die Domainbindungen ausgibt. Die ID-Strategie kann unabhängig davon wechseln.
+
 Die ID-Prüfung hat drei verschiedene Aufgaben. Der Codec prüft den jeweiligen FULL-Transfer, die DB ordnet Objekte den richtigen Identitätsfamilien und Zeilen zu, der Export braucht eine kollisionsfreie Menge der endgültigen BIDs und TIDs. Dabei UUID-Schreibweisen und synthetische IDs berücksichtigen. Die im Auftrag gemeinsam zu erhaltenden Kennungen vor dem Commit zusammen prüfen. Eine globale Eindeutigkeit über alle unabhängigen Datensätze würde gültige Fälle ausschliessen. Beim späteren Zusammenführen unabhängiger Datensätze erneut vor Veröffentlichung prüfen.
 
 | Operation | Abschlussbedingung |

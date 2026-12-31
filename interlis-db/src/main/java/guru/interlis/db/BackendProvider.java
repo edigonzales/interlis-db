@@ -5,6 +5,8 @@ import guru.interlis.db.BackendRegistry.ConnectionOptions;
 import guru.interlis.execution.CancellationToken;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -13,6 +15,12 @@ import java.util.Collection;
 /** Stateless backend operations. Statements, namespaces and index registrations belong to one Database. */
 interface BackendProvider {
     BackendProfile profile();
+
+    default String displayName() { return profile().id(); }
+    default boolean existingDatabase(Path path) { return Files.isRegularFile(path); }
+    /** A null default means that a file target has no selectable schema. */
+    default String defaultFileSchema() { return null; }
+
     Database open(ConnectionOptions options, Access access, String password) throws SQLException;
     @FunctionalInterface
     interface Work {

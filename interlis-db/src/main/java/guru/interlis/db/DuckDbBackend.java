@@ -26,6 +26,8 @@ final class DuckDbBackend implements BackendProvider {
     private static final Set<Path> WRITERS = ConcurrentHashMap.newKeySet();
 
     @Override public BackendProfile profile() { return PROFILE; }
+    @Override public String displayName() { return "DuckDB"; }
+    @Override public String defaultFileSchema() { return "main"; }
 
     @Override public Database open(ConnectionOptions options, Access access, String password) throws SQLException {
         Path file;

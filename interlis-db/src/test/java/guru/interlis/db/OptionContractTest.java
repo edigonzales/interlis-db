@@ -221,7 +221,8 @@ final class OptionContractTest {
         assertEquals(List.of("Places"), request.models());
         assertEquals("fr", request.execution().validation().config().orElseThrow().language());
         for (String text : List.of("[PARAMETER]\nvalidation=off", "[interlis.validator]\nvalidation=off",
-                "[interlis.validator.model.X]\ntype=off", "[PARAMETER]\nmultiplicity=off\n[interlis.validator]\nlanguage=fr")) {
+                "[interlis.validator.model.X]\ntype=off", "[Unknown]\ntype=off",
+                "[interlis.validator]\nlanguage=fr\n[Places.Data.Entry.Amount]\ntype=off", "[PARAMETER]\nmultiplicity=off\n[interlis.validator]\nlanguage=fr")) {
             Files.writeString(rules, text);
             assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--validate", "--models", "Places",
                     "--dbfile", "out.gpkg", "--metaConfig", job.toString()).resolve(CancellationToken.none()), text);
@@ -229,6 +230,54 @@ final class OptionContractTest {
         Files.writeString(job, "[ch.ehi.ili2db]\ndataset=main\n");
         assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--delete", "--dbfile", "out.gpkg",
                 "--metaConfig", job.toString()).resolve(CancellationToken.none()));
+    }
+
+    @Test void inactiveValidatorReservesTransitiveInputsWithoutApplyingSettings() throws Exception {
+        var base = Files.writeString(work.resolve("base file.ini"), "[PARAMETER]\nvalidation=on\n");
+        var child = Files.writeString(work.resolve("child.ini"), "[CONFIGURATION]\nbaseConfig=file:base%20file.ini\n");
+        var other = Files.writeString(work.resolve("other.ini"), "[interlis.validator]\nlanguage=fr\n");
+        var rules = Files.writeString(work.resolve("rules.ini"),
+                "\ufeff[ch.ehi.ilivalidator]\nconfig=child.ini;file:other.ini\n");
+        var job = Files.writeString(work.resolve("job.ini"), "[CONFIGURATION]\norg.interlis2.validator.config=file:rules.ini\n"
+                + "[ch.ehi.ili2db]\nmodels=Places\ndisableValidation=true\n");
+        var token = CancellationToken.none();
+        // Compare against the validator SDK itself, with the entire include tree outside the working directory.
+        var loaded = ValidatorConfig.load(rules, List.of("Places"), token);
+        assertEquals(Set.of(base.toRealPath(), child.toRealPath(), other.toRealPath(), rules.toRealPath()),
+                Set.copyOf(loaded.files()));
+        assertEquals(Set.copyOf(loaded.files()), ValidatorConfig.inputs(rules, token));
+        Files.writeString(base, "[PARAMETER]\nvalidation=off\n");
+        var log = new StringWriter();
+        assertEquals(1, Ili2dbCli.run(Profile.ILI2GPKG, new String[]{"--export", "--metaConfig", job.toString(),
+                "--dbfile", "data.gpkg", base.toString()}, new PrintWriter(log), token));
+        assertTrue(log.toString().contains("separate from"), log::toString);
+        assertEquals("[PARAMETER]\nvalidation=off\n", Files.readString(base));
+        Files.writeString(work.resolve("Places.ili"), "INTERLIS 2.3; MODEL Places (en) AT \"https://example.org\" VERSION \"1\" = END Places.");
+        var schema = Ili2dbCli.parse(Profile.ILI2GPKG, "--schemaimport", "--metaConfig", job.toString(),
+                "--modeldir", work.toString(), "--dbfile", "data.gpkg").resolve(token);
+        assertTrue(schema.execution().validation().config().isEmpty());
+        var export = Ili2dbCli.parse(Profile.ILI2GPKG, "--export", "--metaConfig", job.toString(),
+                "--dbfile", "data.gpkg", "out.xtf").resolve(token);
+        assertFalse(((DatabaseCommand.ExportData) export.command()).query().validate());
+        assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--validate", "--metaConfig",
+                job.toString(), "--dbfile", "data.gpkg").resolve(token));
+    }
+
+    @Test void profileDefaultsAreNotExplicitSwitches() throws Exception {
+        var file = work.resolve("profile.ini");
+        var token = CancellationToken.none();
+        for (String setting : List.of("ILIGML20", "keepAreaRef", "ver3-translation")) {
+            String[] args = {"--export", "--models", "Places", "--dbfile", "data.gpkg", "--metaConfig", file.toString(), "out.xtf"};
+            Files.writeString(file, "[ch.ehi.ili2db]\n" + setting + "=false\n");
+            assertDoesNotThrow(() -> Ili2dbCli.parse(Profile.ILI2GPKG, args).resolve(token));
+            Files.writeString(file, "[ch.ehi.ili2db]\n" + setting + "=true\n");
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, args).resolve(token));
+        }
+        Files.writeString(file, "[ch.ehi.ili2db]\ndisableBoundaryRecoding=true\nskipReferenceErrors=false\n");
+        assertDoesNotThrow(() -> Ili2dbCli.parse(Profile.ILI2GPKG, "--delete", "--dataset", "x",
+                "--dbfile", "data.gpkg", "--metaConfig", file.toString()).resolve(token));
+        assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--delete", "--dataset", "x",
+                "--dbfile", "data.gpkg", "--metaConfig", file.toString(), "--disableBoundaryRecoding").resolve(token));
     }
 
     @Test void nativeValidatorProfileHasOneEntryPoint() throws Exception {

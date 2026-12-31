@@ -37,6 +37,8 @@ class DatabaseCommandTest {
         var combined = Ili2dbCli.parse(Profile.ILI2GPKG,
                 "--export", "--dbfile", "x", "--topics", "M.Data", "--baskets", "b", "out").resolve(CancellationToken.none());
         var filters = assertInstanceOf(ExportData.class, combined.command()).query();
+        assertTrue(filters.hasCombinedFilters());
+        assertFalse(filters.primarySelection().hasCombinedFilters());
         assertEquals(List.of("M.Data"), filters.topics());
         assertEquals(List.of("b"), filters.primarySelection().baskets());
         assertTrue(filters.primarySelection().topics().isEmpty());
@@ -93,6 +95,22 @@ class DatabaseCommandTest {
                     new PrintWriter(diagnostic), CancellationToken.none()));
             assertEquals("Error: " + invalid.compatibleError(), diagnostic.toString().strip());
         }
+    }
+
+    @Test void fileProvidersOwnSchemaDefaultsAndDiagnostics() throws Exception {
+        var token = CancellationToken.none();
+        for (var profile : List.of(Profile.ILI2GPKG, Profile.ILI2DUCKDB)) {
+            var target = Ili2dbCli.parse(profile, "--validate", "--models", "Places", "--dbfile", "missing").resolve(token).target();
+            boolean duck = profile == Profile.ILI2DUCKDB;
+            assertEquals(duck ? "DuckDB" : "GeoPackage", target.provider().displayName());
+            assertEquals(duck ? "main" : null, target.options().schema());
+            assertFalse(target.provider().existingDatabase(work));
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(profile, "--validate", "--models", "Places", "--dbfile", "data",
+                    "--dbhost", "localhost").resolve(token));
+        }
+        String[] custom = {"--validate", "--models", "Places", "--dbfile", "data", "--dbschema", "custom"};
+        assertEquals("custom", Ili2dbCli.parse(Profile.ILI2DUCKDB, custom).resolve(token).target().options().schema());
+        assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, custom).resolve(token));
     }
 
     @Test void passwordsAreNotRetainedInRequest() throws Exception {

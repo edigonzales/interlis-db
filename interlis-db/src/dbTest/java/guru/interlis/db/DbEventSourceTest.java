@@ -3,7 +3,9 @@ package guru.interlis.db;
 import guru.interlis.db.BackendProfile.Access;
 import guru.interlis.db.PostgisTestServer.Backend;
 import guru.interlis.execution.CancellationToken;
+import guru.interlis.transfer.TransferEvent;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -24,6 +26,27 @@ final class DbEventSourceTest {
     @AfterAll
     static void stopPostgis() {
         POSTGIS.close();
+    }
+
+    @Test void headerFollowsProfileIndependentlyOfObjectIds(@TempDir Path work) throws Exception {
+        var fixture = new MultiModelFixtures(work, 23);
+        var db = POSTGIS.target(work.resolve("header.gpkg"), Backend.GEOPACKAGE);
+        fixture.schema(db);
+        assertCliSuccess(db, "import", fixture.warehouse, "one", fixture.singleWarehouse);
+        var token = CancellationToken.none();
+        var models = List.of(fixture.warehouse, fixture.workshop);
+        try (var read = db.open(Access.EXPORT)) {
+            var mapping = DbSchemaReader.read(read, models, token);
+            for (var profile : List.of(DatabaseCommand.Profile.NATIVE, DatabaseCommand.Profile.ILI2GPKG)) {
+                for (var ids : DatabaseCommand.IdPolicy.values()) {
+                    var events = new java.util.ArrayList<TransferEvent>();
+                    new DbEventSource(read, mapping, events::add, token, profile, ids)
+                            .emit(models, List.of("one"), List.of(), List.of(), List.of());
+                    var header = (TransferEvent.StartTransfer) events.getFirst();
+                    assertEquals(profile == DatabaseCommand.Profile.NATIVE ? 1 : 2, header.models().size(), profile + " " + ids);
+                }
+            }
+        }
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")

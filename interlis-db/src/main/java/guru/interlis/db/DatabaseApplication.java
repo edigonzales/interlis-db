@@ -53,8 +53,8 @@ final class DatabaseApplication {
 
     private void transaction(Access access, BackendProvider.Work action) throws IOException, SQLException {
         var file = request.target().options().file();
-        if (file != null && !Files.isRegularFile(file)) throw new DbException("Expected an existing "
-                + fileType() + " file");
+        if (file != null && !request.target().provider().existingDatabase(file)) throw new DbException("Expected an existing "
+                + request.target().provider().displayName() + " file");
         try (var db = request.target().open(access, password)) {
             complete(db, action);
         }
@@ -79,7 +79,7 @@ final class DatabaseApplication {
         var target = request.target();
         var file = target.options().file();
         if (initial != null) for (var input : initial.delivery().files()) checkPath(input.path());
-        if (file == null || Files.isRegularFile(file)) {
+        if (file == null || target.provider().existingDatabase(file)) {
             var access = initial != null ? importAccess(initial) : Access.EXTEND;
             try (var db = target.open(access, password)) {
                 complete(db, session -> {
@@ -126,14 +126,10 @@ final class DatabaseApplication {
         applyAddition(db, settings, sources, fresh);
     }
 
-    private String fileType() {
-        return request.profile() == Profile.ILI2DUCKDB ? "DuckDB" : "GeoPackage";
-    }
-
     private void checkPath(Path path) throws IOException {
         var file = request.target().options().file();
         if (file != null && (path.equals(file) || (Files.exists(path) && Files.exists(file) && Files.isSameFile(path, file)))) {
-            throw new DbException("The XTF and " + fileType() + " paths must identify different files");
+            throw new DbException("The XTF and " + request.target().provider().displayName() + " paths must identify different files");
         }
     }
 
@@ -280,7 +276,7 @@ final class DatabaseApplication {
         if ((!query.baskets().isEmpty() || !query.topics().isEmpty()) && !mapping.hasBasketColumn()) {
             throw new DbException("Basket or topic export requires a schema created with --create-basket-col");
         }
-        if (query != requested) ExportBaskets.checkScope(db, requested, cancellation);
+        if (requested.hasCombinedFilters()) ExportBaskets.checkScope(db, requested, cancellation);
         if (temporary == null) {
             emit(db, mapping, models, query, event -> { });
             return;
@@ -301,7 +297,7 @@ final class DatabaseApplication {
                 !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation,
                 request.profile() != Profile.NATIVE, request.command() instanceof ValidateData, diagnostics,
                 request.execution().validation())) {
-            validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, query.ids())
+            validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, request.profile(), query.ids())
                     .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels(),
                             query.domains(), query.crsModel()));
         }

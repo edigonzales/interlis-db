@@ -100,8 +100,17 @@ Die native CLI verwendet allein [`--config`](database.md#gemeinsame-validator-ko
 Dieselbe Validator-Datei lässt sich hier mit `--validConfig` oder im Auftragsprofil mit
 `[CONFIGURATION]` und `org.interlis2.validator.config=file:checks.ini` angeben.
 Auch `[ch.ehi.ilivalidator]` mit `config=file:checks.ini` ist möglich.
+Beide Einstiege unterstützen UTF-8 mit und ohne BOM. Bei `--validConfig` entscheidet
+der erste Schlüssel, ob eine separate ili2db-Regeldatei vorliegt. Alle übrigen
+Validator-Profile löst der Validator auf. Mischformen sind ungültig.
+Bei der Schemaanlage oder abgeschalteter Validierung bleiben die lokalen Dateien
+eines geerbten Validator-Profils einschliesslich Basisdateien und weiterer
+Verweise vor Überschreiben geschützt. Ihre Prüfeinstellungen werden nicht angewendet.
+
 Die Kommandozeile hat Vorrang. Ein `file:`-Verweis ist relativ zum Ort der
-INI. Indirekte Verweise in Auftragsprofilen dürfen keinen Download starten.
+INI. Innerhalb einer Validator-INI gilt das auch für einfache Dateinamen.
+Im ili2db-Auftragsprofil beziehen sich einfache Pfade auf das Arbeitsverzeichnis.
+Indirekte Verweise in Auftragsprofilen dürfen keinen Download starten.
 
 Exportierte Profile enthalten auch Einstellungen, die nur bei der Schemaanlage
 wirken. Auf bestehenden Datenbanken gelten die gespeicherten Zuordnungen.

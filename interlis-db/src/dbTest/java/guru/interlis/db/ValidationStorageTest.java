@@ -224,7 +224,7 @@ class ValidationStorageTest {
                 message_fr="Montant positif requis"
                 message_de="Positiver Betrag erforderlich"
                 """);
-        var config = Files.writeString(work.resolve("checks.ini"), """
+        var config = Files.writeString(work.resolve("checks.ini"), "\ufeff" + """
                 !! The same local profile works with the validator and both DB entry points.
                 [CONFIGURATION]
                 baseConfig=file:base.ini

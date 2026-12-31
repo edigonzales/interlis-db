@@ -28,6 +28,7 @@ final class GeoPackageBackend implements BackendProvider {
     static final LayoutSettingsCodec.Format FORMAT = new LayoutSettingsCodec.Format("ili2gpkg", true, null, PROFILE.names());
 
     @Override public BackendProfile profile() { return PROFILE; }
+    @Override public String displayName() { return "GeoPackage"; }
 
     @Override public Database open(ConnectionOptions options, Access access, String password) throws SQLException {
         boolean importing = access != Access.EXPORT;
