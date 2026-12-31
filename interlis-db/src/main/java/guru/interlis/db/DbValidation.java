@@ -168,7 +168,7 @@ final class DbValidation implements AutoCloseable {
         if (findings != null) findings.check(diagnostics);
         else if (report.detectedViolations() != 0) {
             var codes = report.examples().stream().map(d -> d.code().toString()).distinct().toList();
-            throw new DbException("Validation failed (" + report.detectedViolations() + "): " + codes);
+            throw new DbException.Validation("Validation failed (" + report.detectedViolations() + "): " + codes);
         }
         var coverage = report.coverage();
         if (!coverage.incompleteContext().isEmpty() || coverage.missingRuntimeContext().stream().anyMatch(rule -> !externalModelPath(rule) && !(findings != null && findings.openTarget(rule)))
@@ -180,7 +180,7 @@ final class DbValidation implements AutoCloseable {
                     case VIOLATED -> findings == null || !findings.covers(rule);
                     default -> true;
                 })) {
-            throw new DbException("Incomplete validation scope: " + coverage.unavailableFamilies()
+            throw new DbException.Incomplete("Incomplete validation scope: " + coverage.unavailableFamilies()
                     + " unchecked rules " + coverage.notChecked().size());
         }
     }

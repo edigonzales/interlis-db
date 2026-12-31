@@ -44,7 +44,7 @@ final class PostgisBackend implements BackendProvider {
                         try {
                             statement.execute("CREATE EXTENSION IF NOT EXISTS " + Database.quote(extension));
                         } catch (SQLException failure) {
-                            throw new DbException("Cannot enable PostgreSQL extension " + extension
+                            throw new DbException.Operational("Cannot enable PostgreSQL extension " + extension
                                     + " (SQL state " + failure.getSQLState() + ")", failure);
                         }
                     }

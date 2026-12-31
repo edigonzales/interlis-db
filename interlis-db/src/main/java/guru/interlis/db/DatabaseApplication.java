@@ -22,6 +22,7 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 /** Owns transaction completion and publication for one resolved command. */
 final class DatabaseApplication {
+    private final JobResult result;
     private final Request request;
     private final Set<TransferRule> rules;
     private final java.io.PrintWriter diagnostics;
@@ -29,6 +30,12 @@ final class DatabaseApplication {
     private final CancellationToken cancellation;
 
     DatabaseApplication(Set<TransferRule> rules, Request request, String password, CancellationToken cancellation, java.io.PrintWriter diagnostics) {
+        this(rules, request, password, cancellation, diagnostics, new JobResult());
+    }
+
+    DatabaseApplication(Set<TransferRule> rules, Request request, String password, CancellationToken cancellation,
+                        java.io.PrintWriter diagnostics, JobResult result) {
+        this.result = result;
         this.diagnostics = diagnostics;
         this.request = request;
         this.rules = Set.copyOf(rules);
@@ -68,14 +75,36 @@ final class DatabaseApplication {
 
     private void complete(Database db, BackendProvider.Work action) throws IOException, SQLException {
         var execution = request.execution();
-        db.configure(execution);
-        execution.run(db, execution.before(), cancellation);
-        action.run(db);
-        execution.run(db, execution.after(), cancellation);
-        execution.outputs().attachments(cancellation);
-        cancellation.throwIfCancellationRequested();
+        guarded(db, session -> {
+            db.configure(execution);
+            execution.run(db, execution.before(), cancellation);
+            action.run(db);
+            execution.run(db, execution.after(), cancellation);
+            execution.outputs().attachments(cancellation);
+            cancellation.throwIfCancellationRequested();
+        });
+        boolean writing = !result.commit.equals("not-applicable");
+        result.phase = "commit";
         db.commit();
+        if (writing) result.commit = "committed";
         execution.outputs().committed();
+    }
+
+    private void guarded(Database db, BackendProvider.Work work) throws IOException, SQLException {
+        boolean writing = !result.commit.equals("not-applicable");
+        if (writing) result.commit = "unknown";
+        try {
+            work.run(db);
+        } catch (IOException | SQLException | RuntimeException failure) {
+            try {
+                db.rollback();
+                if (writing) result.commit = "rolled-back";
+            } catch (SQLException rollback) {
+                failure.addSuppressed(rollback);
+                throw failure;
+            }
+            throw failure;
+        }
     }
 
     private static Access importAccess(ImportData data) { return data.deleteData() ? Access.REPLACE : Access.IMPORT; }
@@ -192,16 +221,20 @@ final class DatabaseApplication {
         var plan = planSchema(create, initial);
         var execution = request.execution();
         boolean indexes = create.schema().createGeometryIndexes();
+        result.commit = "unknown";
         request.target().create(plan, indexes, password, cancellation, new BackendProvider.Work() {
             @Override public void run(Database db) throws SQLException, IOException {
-                db.configure(execution);
-                execution.outputs().schema(db, plan, indexes, cancellation);
-                if (initial != null) importData(db, initial.dataset(), initial.delivery(), importMode(initial));
-                execution.run(db, execution.after(), cancellation);
-                execution.outputs().attachments(cancellation);
+                guarded(db, session -> {
+                    session.configure(execution);
+                    execution.outputs().schema(session, plan, indexes, cancellation);
+                    if (initial != null) importData(session, initial.dataset(), initial.delivery(), importMode(initial));
+                    execution.run(session, execution.after(), cancellation);
+                    execution.outputs().attachments(cancellation);
+                    cancellation.throwIfCancellationRequested();
+                });
             }
 
-            @Override public void published() { execution.outputs().committed(); }
+            @Override public void published() { result.commit = "committed"; execution.outputs().committed(); }
         });
     }
 
@@ -261,7 +294,9 @@ final class DatabaseApplication {
         try {
             output.write(temporary);
             cancellation.throwIfCancellationRequested();
+            result.phase = "publication";
             Files.move(temporary, destination, ATOMIC_MOVE, REPLACE_EXISTING);
+            result.output = "published";
         } finally {
             Files.deleteIfExists(temporary);
         }

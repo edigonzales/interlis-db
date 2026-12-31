@@ -79,6 +79,17 @@ def downloadIli2dbReferences = tasks.register('downloadIli2dbReferences') {
     }
 }
 
+if (rootProject.file('.git').exists()) {
+    def revision = providers.exec { commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.map { it.trim() }
+    def info = tasks.register('writeRevision') {
+        def file = layout.buildDirectory.file('revision/interlis-db.revision')
+        inputs.property('gitCommit', revision)
+        outputs.file(file)
+        doLast { file.get().asFile.text = revision.get() }
+    }
+    tasks.named('processResources') { from info }
+}
+
 tasks.named('processTestResources') {
     from('src/dbInteropTest/resources/ili2db-5.5.2') {
         include 'Assoc1.ili', 'Assoc1a.xtf', 'Simple23.ili', 'Array24a.xtf'

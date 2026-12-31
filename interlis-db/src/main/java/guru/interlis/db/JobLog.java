@@ -23,9 +23,15 @@ final class JobLog implements AutoCloseable {
     private XMLStreamWriter xml;
     private int number;
 
+    JobLog(PrintWriter err, CommandLineParser.Parsed args) throws IOException {
+        this(err, args.enabled("log-time"), args.get("log"), args.get("xtflog"));
+    }
+
     JobLog(PrintWriter err, Map<String, String> options, Set<Path> inputs) throws IOException {
-        this.err = err;
-        timed = Boolean.parseBoolean(options.get("--logtime"));
+        this(err, Boolean.parseBoolean(options.get("--logtime")), options.get("--log"), options.get("--xtflog"));
+    }
+
+    static void protect(Map<String, String> options, Set<Path> inputs) throws IOException {
         var protectedFiles = new HashSet<>(inputs);
         for (String key : List.of("--log", "--xtflog")) {
             if (!options.containsKey(key)) continue;
@@ -39,11 +45,16 @@ final class JobLog implements AutoCloseable {
             }
             protectedFiles.add(output);
         }
+    }
+
+    private JobLog(PrintWriter err, boolean timed, String plainPath, String xmlPath) throws IOException {
+        this.err = err;
+        this.timed = timed;
         // Neither existing file may be truncated if opening the other one fails.
-        var plain = open(options.get("--log"));
+        var plain = open(plainPath);
         FileChannel structured = null;
         try {
-            structured = open(options.get("--xtflog"));
+            structured = open(xmlPath);
             text = writer(plain);
             transfer = writer(structured);
         } catch (IOException failure) {
@@ -129,6 +140,6 @@ final class JobLog implements AutoCloseable {
             if (text != null) text.close();
             if (transfer != null) transfer.close();
         }
-        if (text != null && text.checkError() || transfer != null && transfer.checkError()) throw new IOException("Failed to write log");
+        if (err.checkError() || text != null && text.checkError() || transfer != null && transfer.checkError()) throw new IOException("Failed to write log");
     }
 }

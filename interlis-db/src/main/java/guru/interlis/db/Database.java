@@ -107,6 +107,11 @@ final class Database implements AutoCloseable {
         throw provider.exhaustedKeys();
     }
 
+    void rollback() throws SQLException {
+        provider.finish(connection, false);
+        active = false;
+    }
+
     void commit() throws SQLException {
         provider.finish(connection, true);
         active = false;

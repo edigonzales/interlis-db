@@ -25,6 +25,51 @@ final class CommandResolver {
         @Override public String toString() { return request.toString(); }
     }
 
+    static Map<String, Object> explain(Parsed args, CancellationToken token) throws IOException {
+        token.throwIfCancellationRequested();
+        var input = args.inputs().reversed().stream().filter(arg -> !arg.startsWith("ilidata:"))
+                .findFirst().map(CommandResolver::absolute).orElse(null);
+        try (var resources = new JobResources(args.many("repository"), input, args.get("proxy"),
+                args.get("proxy-port"), true, token)) {
+            var resolver = new CommandResolver(args, null, input, resources, token);
+            return resolver.explanation();
+        }
+    }
+
+    private Map<String, Object> explanation() {
+        var result = new LinkedHashMap<String, Object>();
+        result.put("backend", connection.target().profile().id());
+        result.put("models", settings.list(MODELS));
+        result.put("datasets", settings.datasets);
+        result.put("inheritance", settings.mapping.inheritance().name());
+        result.put("transformations", settings.mapping.transformations().stream().map(Enum::name).sorted().toList());
+        result.put("nullability", settings.nullability.name());
+        result.put("open", List.of("database", "transfer-header", "remote-resources"));
+        var origins = new TreeMap<String, Object>();
+        for (var key : JobOption.values()) {
+            var inherited = profile.values().get(key);
+            if (inherited == null && !settings.values.containsKey(key)) continue;
+            var value = new LinkedHashMap<String, Object>();
+            boolean explicit = args.options().keySet().stream().anyMatch(k -> CommandLineParser.option(k).setting() == key);
+            value.put("origin", explicit ? "cli" : inherited == null ? "default" : "profile");
+            if (inherited != null) {
+                value.put("source", inherited.source().getFileName().toString());
+                if (key.toggle) value.put("profileValue", inherited.text());
+            }
+            if (key.toggle) value.put("value", settings.enabled(key));
+            origins.put(key.key, value);
+        }
+        result.put("settings", origins);
+        if (Set.of(IMPORT, UPDATE, REPLACE, EXPORT, VALIDATE).contains(args.action())) {
+            boolean disabled = args.action() != VALIDATE && settings.enabled(DISABLE_VALIDATION);
+            result.put("validation", disabled ? "off" : "on");
+            if (disabled) warnings.add("Validation disabled by " + (args.has("disable-validation") ? "CLI" : "job profile"));
+        }
+        result.put("warnings", warnings);
+        return result;
+    }
+
+    private final JobProfileReader.Profile profile;
     private final Parsed args;
     private final CancellationToken token;
     private final JobResources resources;
@@ -53,7 +98,7 @@ final class CommandResolver {
         this.args = args;
         this.token = token;
         this.resources = resources;
-        var profile = args.has("job-profile")
+        profile = args.has("job-profile")
                 ? JobProfileReader.read(args.get("job-profile"), resources, warnings)
                 : new JobProfileReader.Profile(Map.of(), List.of());
         settings = new CommandSettings(args, profile);
@@ -151,7 +196,7 @@ final class CommandResolver {
             try {
                 java.sql.DriverManager.getDriver("jdbc:filegdb:" + request.target().options().file());
             } catch (java.sql.SQLException unavailable) {
-                throw new DbException("FileGDB requires the optional filegdb4j JDBC driver");
+                throw new DbException.Operational("FileGDB requires the optional filegdb4j JDBC driver");
             }
         }
         return new Resolved(request, connection.password(), List.copyOf(warnings), resources);
@@ -239,7 +284,10 @@ final class CommandResolver {
             var dest = args.path(key);
             if (target.profile() == FileGdbBackend.PROFILE) FileGdbBackend.requireOutside(database, dest);
             for (var path : paths) {
-                if (path.equals(dest) || Files.exists(path) && Files.exists(dest) && Files.isSameFile(path, dest))
+                if (path.equals(dest) || Files.exists(path) && Files.exists(dest) && Files.isSameFile(path, dest)
+                        || !Files.exists(path) && !Files.exists(dest) && dest.getFileName() != null
+                        && dest.getFileName().equals(path.getFileName()) && Files.isDirectory(path.getParent())
+                        && Files.isDirectory(dest.getParent()) && Files.isSameFile(path.getParent(), dest.getParent()))
                     throw new DbException("Output conflicts with input or other output");
             }
             paths.add(dest);

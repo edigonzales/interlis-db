@@ -153,7 +153,7 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
 
         void check(java.io.PrintWriter diagnostics) {
             for (var code : warnings) diagnostics.println("Warning: " + code);
-            if (errors > 0) throw new DbException("Validation failed (" + errors + "): " + failures
+            if (errors > 0) throw new DbException.Validation("Validation failed (" + errors + "): " + failures
                     + (firstMessage == null ? "" : " " + firstMessage));
         }
     }

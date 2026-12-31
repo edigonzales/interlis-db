@@ -98,7 +98,9 @@ final class Ili2dbCli {
             var cli = parse(profile, args);
             try (var resources = cli.resources(token)) {
                 var request = cli.resolve(resources, token);
-                try (var log = new JobLog(err, cli.options, cli.protectedPaths(request, resources))) {
+                var protectedPaths = cli.protectedPaths(request, resources);
+                JobLog.protect(cli.options, protectedPaths);
+                try (var log = new JobLog(err, cli.options, protectedPaths)) {
                     for (String warning : cli.warnings) log.line("Warning: " + warning);
                     var diagnostic = new java.io.StringWriter();
                     if (cli.enabled("--verbose")) log.line("Info: " + tool + " " + cli.operation + " models " + request.models());

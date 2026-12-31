@@ -24,6 +24,18 @@ final class BackendRegistry {
         providers = Map.copyOf(registered);
     }
 
+    java.util.List<String> available() {
+        return providers.keySet().stream().filter(id -> {
+            if (!id.equals("filegdb")) return true;
+            try {
+                java.sql.DriverManager.getDriver("jdbc:filegdb:probe.gdb");
+                return true;
+            } catch (SQLException absent) {
+                return false;
+            }
+        }).sorted().toList();
+    }
+
     BackendProvider require(String id) {
         var provider = providers.get(id);
         if (provider == null) throw new DbException("Unknown database backend: " + id);
