@@ -232,7 +232,7 @@ diesen SQL-Prüfungen.
 
 `schemaimport --create-mandatory-checks` speichert die Einstellung für
 ili2db `--createMandatoryChecks`. Im Profil mit `SqlNull=enable` bleibt
-die Prüfung inaktiv. Im strikten `newClass`-Profil ohne Typdiscriminator
+die Prüfung inaktiv. Bei strikten Tabellen ohne Typdiscriminator oder Basistabelle
 erzeugt PostGIS einen SQL-Check `IS NOT NULL` für nullable direkte lokale
 Referenzattribute und eingebettete Rollen mit einer Zielspalte. Das gilt
 wie bei ili2pg 5.5.2 auch für optionale Referenzen. Der Import belegt

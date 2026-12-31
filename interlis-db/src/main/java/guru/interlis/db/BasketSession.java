@@ -80,6 +80,8 @@ final class BasketSession {
     private final Map<String, StoredObject> objects = new HashMap<>();
     private final Map<String, ReferenceReservation> reservations = new LinkedHashMap<>();
     private final List<Pending> pending = new ArrayList<>();
+    private record DeferredLink(TransferObject object, long id) { }
+    private final List<DeferredLink> deferredLinks = new ArrayList<>();
     private final List<PendingRole> pendingRoles = new ArrayList<>();
     private final List<PendingArray> pendingArrays = new ArrayList<>();
     private final List<Pending> externalReferences = new ArrayList<>();
@@ -182,7 +184,6 @@ final class BasketSession {
         if (mapping.isEmbeddedLink(table)) {
             throw new DbException("Expected an embedded association at " + table.object().name().declared());
         }
-        var chain = storage.rows();
         var root = storage.root();
         boolean hasTid = root.carriesObjectId() || storage.object().kind() == SymbolKind.CLASS;
         var sourceTid = identity.tid().filter(value -> value.origin() == IdOrigin.SOURCE).map(TransferId::value);
@@ -224,11 +225,24 @@ final class BasketSession {
             objects.put(tid.orElseThrow(), target);
         }
         if (tid.isPresent()) delivery.registerTarget(tid.orElseThrow(), id, object.type(), identity.currentBasket());
+        // A mandatory split role cannot be inserted with all branches NULL. Keep the
+        // allocated ID and bind the anonymous link once the concrete targets are known.
+        if (!hasTid && mapping.requiresConcreteLinkTarget(table)) {
+            deferredLinks.add(new DeferredLink(object, id));
+            return;
+        }
+        writeObject(storage, object, id, tid, previous != null);
+    }
+
+    private void writeObject(DbMapping.ObjectStorage storage, TransferObject object, long id,
+                             Optional<String> tid, boolean update) throws SQLException {
+        var identity = object.identity();
+        var table = storage.rows().getLast();
         String context = tid.orElseGet(() -> table.object().name().declared() + " T_Id " + id);
         int found = 0;
-        for (var part : chain) {
+        for (var part : storage.rows()) {
             token.throwIfCancellationRequested();
-            found += writeObjectRow(part, storage.discriminator(), object, id, context, tid, previous != null);
+            found += writeObjectRow(part, storage.discriminator(), object, id, context, tid, update);
         }
         var compositions = mapping.compositionsForObject(object.type());
         for (var composition : compositions) {
@@ -800,6 +814,9 @@ final class BasketSession {
     }
 
     void finish(long importRunId) throws SQLException {
+        for (var link : deferredLinks) {
+            writeObject(mapping.storage(link.object().type()), link.object(), link.id(), Optional.empty(), false);
+        }
         delivery.statements.flush();
         if (!reservations.isEmpty()) delivery.checkReference(reservations.values().iterator().next().references().getFirst(), null);
         delivery.patchReferences(pending, objects);

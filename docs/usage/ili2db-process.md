@@ -89,7 +89,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--createNumChecks[=B]` | [L][ops] | [L][ops] | aus | Erzeugt Bereichsprüfungen für numerische Spalten. |
 | `--createTextChecks[=B]` | [L][ops] | [L][ops] | aus | Erzeugt Prüfungen für Textspalten. |
 | `--createDateTimeChecks[=B]` | [L][ops] | [L][ops] | aus | Erzeugt die unterstützten Zeit- und Datumsprüfungen. |
-| `--createMandatoryChecks[=B]` | [L][ops] | [L][ops] | aus | Aktiviert Pflichtprüfungen im unterstützten newClass-Profil. |
+| `--createMandatoryChecks[=B]` | [L][ops] | [L][ops] | aus | Aktiviert [Pflichtprüfungen](compatibility.md#bestehende-schemata-ergänzen) für die geprüften lokalen Referenzen mit Smart1, Smart2 und newClass. |
 | `--createMetaInfo[=B]` | [L][ops] | [L][ops] | aus | Speichert zusätzliche Modellmetadaten. |
 | `--createNlsTab[=B]` | [Q][names] | [Q][names] | aus | Legt T_ILI2DB_NLS an und ergänzt die Bezeichnungen bei weiteren Modellen. |
 | `--iliMetaAttrs DATEI` | [Q][names] | [Q][names] | keine Datei | Liest lokale Abschnitte mit skalaren Metadaten. Inline-Werte haben Vorrang. Externe Änderungen von CRS, ili2db.mapping oder ili2db.oid sind ausgenommen. |

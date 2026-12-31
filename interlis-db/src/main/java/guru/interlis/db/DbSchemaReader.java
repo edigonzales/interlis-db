@@ -446,11 +446,11 @@ final class DbSchemaReader {
                 ignoreOtherModelCopies(db, scope, usedNames, attrNames, roleOwners);
             }
         }
-        boolean mandatoryChecks = !settings.sqlEnableNull() && settings.inheritance() == DbInheritance.Profile.NEW_CLASS
+        boolean mandatoryChecks = !settings.sqlEnableNull()
                 && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS);
         var writes = CatalogFacts.referenceWrites(db, tables, catalog, token);
         var mapping = new DbMapping(plan, version, tables, compositions, associations, crsPair, requestedRoots,
-                layout, settings.schemaOptions(), writes, enumerations);
+                layout, settings.schemaOptions(), writes, enumerations, mandatoryChecks && db.profile().extendedChecks());
         if (mandatoryChecks) {
             for (var table : tables) {
                 var physical = catalog.get(table.object().symbol()).columns();

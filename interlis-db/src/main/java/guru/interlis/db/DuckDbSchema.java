@@ -24,7 +24,6 @@ final class DuckDbSchema extends SchemaDialect {
     }
 
     @Override ForeignKeys foreignKeys() { return ForeignKeys.METADATA_ONLY; }
-    @Override boolean mandatoryChecks() { return false; }
     @Override String primary() { return " PRIMARY KEY"; }
     @Override String idType() { return "BIGINT"; }
     @Override String text(int length) { return "VARCHAR"; }

@@ -42,7 +42,6 @@ abstract class SchemaDialect {
 
     enum ForeignKeys { INLINE, ALTER_TABLE, METADATA_ONLY }
     abstract ForeignKeys foreignKeys();
-    abstract boolean mandatoryChecks();
     abstract String primary();
     abstract String idType();
     abstract String text(int length);
@@ -149,7 +148,6 @@ abstract class SchemaDialect {
         GeoPackage(DbEnumOptions options) { super("main", GeoPackageBackend.FORMAT, options); }
 
         @Override ForeignKeys foreignKeys() { return ForeignKeys.INLINE; }
-        @Override boolean mandatoryChecks() { return false; }
         @Override String primary() { return " NOT NULL PRIMARY KEY"; }
         @Override String idType() { return "INTEGER"; }
         @Override String text(int length) { return "TEXT(" + length + ")"; }
@@ -208,7 +206,6 @@ abstract class SchemaDialect {
         }
 
         @Override ForeignKeys foreignKeys() { return ForeignKeys.ALTER_TABLE; }
-        @Override boolean mandatoryChecks() { return true; }
         @Override String primary() { return " PRIMARY KEY"; }
         @Override String idType() { return "bigint"; }
         @Override String text(int length) { return "varchar(" + length + ")"; }

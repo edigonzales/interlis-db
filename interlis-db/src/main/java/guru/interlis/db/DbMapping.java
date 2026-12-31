@@ -428,11 +428,13 @@ final class DbMapping {
     private final List<EmbeddedAssociation> associations;
     private final Map<SymbolRef, SymbolRef> roleOwners;
     private final Map<SymbolRef, CollectionKind> singleCollections;
+    private final boolean mandatorySqlChecks;
+    private final Set<SymbolRef> deferredLinks;
 
     DbMapping(TransferPlan plan, LanguageVersion version, List<Table> tables, List<CompositionColumn> compositionColumns,
               List<EmbeddedAssociation> associations, Optional<DbCrsPair> crsPair, List<SymbolRef> selectedModels,
               DbInheritance inheritance, Set<Ili2dbLayout.SchemaOption> schemaOptions, Map<Column, ReferenceBinding.Forward> writes,
-              Map<String, DbEnumeration> enumerations) {
+              Map<String, DbEnumeration> enumerations, boolean mandatorySqlChecks) {
         this.plan = plan;
         this.schemaOptions = Set.copyOf(schemaOptions);
         this.inheritance = inheritance;
@@ -534,6 +536,11 @@ final class DbMapping {
         this.associations = List.copyOf(associations);
         roleOwners = associations.stream().filter(association -> !association.linkTable() && association.owners().size() == 1)
                 .collect(Collectors.toUnmodifiableMap(association -> association.role().symbol(), EmbeddedAssociation::owner));
+        this.mandatorySqlChecks = mandatorySqlChecks;
+        deferredLinks = mandatorySqlChecks ? tables.stream().filter(this::supportsStrictLinkTable)
+                .filter(table -> table.columns().stream().anyMatch(column -> column.slot() instanceof RoleSlot role
+                        && role.role().targets().size() == 1 && !column.external() && roleColumns(table, role).size() > 1))
+                .map(table -> table.object().symbol()).collect(Collectors.toUnmodifiableSet()) : Set.of();
     }
 
     private static <K, V> Map<K, List<V>> indexCompositions(List<V> compositions, Function<V, K> key) {
@@ -608,13 +615,20 @@ final class DbMapping {
     CollectionKind singleCollection(Column column) { return singleCollections.get(column.slot().symbol()); }
 
     boolean supportsStrictLinkTable(Table table) {
-        if (profile() == DbInheritance.Profile.SMART2 || table.object().kind() != SymbolKind.ASSOCIATION
+        if (table.object().kind() != SymbolKind.ASSOCIATION
                 || table.object().baseType().isPresent()) return false;
         if (isEmbeddedLink(table)) return true;
         var roles = roleSlots(table.object());
         return roles.size() == 2 && roles.stream().allMatch(role -> !role.role().ordered()
                 && !CardinalityUpper.finite(1).equals(role.role().cardinality().upper()));
     }
+
+    static List<String> roleColumns(Table table, RoleSlot role) {
+        return table.columns().stream().filter(c -> c.slot().symbol().equals(role.symbol())).map(Column::name).toList();
+    }
+
+    boolean mandatorySqlChecks() { return mandatorySqlChecks; }
+    boolean requiresConcreteLinkTarget(Table table) { return deferredLinks.contains(table.object().symbol()); }
 
     boolean singleTargetEmbeddedRole(Table table, Column column) {
         if (column.kind() != Kind.REFERENCE || !(column.slot() instanceof RoleSlot role)
@@ -632,7 +646,7 @@ final class DbMapping {
     }
 
     boolean mandatoryCheckReference(Table table, Column column) {
-        if (profile() != DbInheritance.Profile.NEW_CLASS || table.hasDiscriminator() || table.subtype()
+        if (table.hasDiscriminator() || table.subtype()
                 || column.kind() != Kind.REFERENCE) return false;
         return singleTargetEmbeddedRole(table, column) || (column.catalogueReference().isEmpty()
                 && column.effectiveType().orElse(null) instanceof ReferenceType reference
@@ -1113,7 +1127,7 @@ final class DbMapping {
         }
         var version = plan.model(plan.rootModels().getFirst()).orElseThrow().languageVersion();
         var mapping = new DbMapping(plan, version, tables, compositions, associations, crsPair, plan.rootModels(),
-                inheritance, schemaOptions, Map.of(), Map.of());
+                inheritance, schemaOptions, Map.of(), Map.of(), mandatoryChecks && backend.extendedChecks());
         mapping.checkEnumLookupIds(scalarEnums);
         return mapping;
     }

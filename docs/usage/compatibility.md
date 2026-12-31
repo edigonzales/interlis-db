@@ -26,7 +26,9 @@ Die Vorwärtsreferenzen der beiden Links führen in der Ausgabe zu zwei verschie
 
 Auf GeoPackage und PostGIS lässt sich `--schemaimport` mit derselben Quelle wiederholen. Für ein zusätzliches Modell genügen `--schemaimport` mit der neuen ILI-Datei oder `--import --doSchemaImport` mit auflösbaren Modellquellen. Der Starter prüft vorhandene Quellen und explizite Einstellungen. Weggelassene Optionen übernimmt er aus dem Bestand. Der [Mischtest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/SchemaExchangeDistributionInteropTest.java) wechselt zwischen den Distributionen und prüft Fachwerte, bestehende IDs sowie den Katalog nach einem späten Importfehler.
 
-Ergänzungen sind additiv. Bestehende Tabellen werden nicht umgebaut. Geänderte Modellquellen und widersprüchliche Einstellungen führen zum Abbruch. Für das Ergänzen gelten die [Grenzen der Erweiterung](database.md#bestehendes-schema-ergänzen) bei vorhandenen Zuordnungen, benutzerdefinierten technischen Schlüsseln und aktiven Pflichtprüfungen. Der kompatible Starter unterstützt auch die geprüfte unabhängige Ergänzung mit Smart1 und Pflichtspalten. Der native Aufruf bleibt unverändert.
+Ergänzungen sind additiv. Bestehende Tabellen werden nicht umgebaut. Geänderte Modellquellen und widersprüchliche Einstellungen führen zum Abbruch. Der kompatible Starter übernimmt bei unabhängigen Ergänzungen auch einen abweichenden Primärschlüssel wie `RowKey` und aktive Pflichtprüfungen aus SETTINGS. Die [Grenzen bei bestehenden Zuordnungen](database.md#bestehendes-schema-ergänzen) und die Einschränkungen des nativen `--add-models` bleiben bestehen.
+
+`--createMandatoryChecks` unterstützt die geprüften lokalen Referenzen bei Smart1, Smart2 und newClass. Bei einer auf mehrere konkrete Zieltabellen verteilten Smart2-Rolle prüft PostGIS die Gruppe mit `OR`. Eine einzelne Spalte darf leer bleiben. Der Import reserviert die ID anonymer Links und schreibt sie bei dieser Prüfung nach den Zielobjekten im selben Basket. GeoPackage speichert die Prüfmetadaten ohne zusätzlichen SQL-Check.
 
 ## Stabile Identitäten und Prüfung
 

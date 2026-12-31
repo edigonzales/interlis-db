@@ -252,7 +252,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
                 }
             }
         }
-        return new SqlNames(classes, relations, columns, references, strategies, new SqlNames.Options(Ili2dbLayout.ID_COLUMN, byTopic, naming));
+        return new SqlNames(classes, relations, columns, references, strategies, new SqlNames.Options(db.rowIdColumn(), byTopic, naming));
     }
 
     static Map<String, List<AttributeName>> readReferenceNames(Database db, CancellationToken token) throws SQLException {

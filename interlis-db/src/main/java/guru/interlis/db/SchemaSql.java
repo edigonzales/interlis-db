@@ -120,7 +120,7 @@ final class SchemaSql {
             for (var key : plan.uniqueKeys().getOrDefault(table.name(), List.of())) {
                 dialect.addUniqueKey(table, key, columns, uniqueIndexes);
             }
-            addColumnChecks(columns, plan.columnChecks().get(table.name()), dialect.mandatoryChecks());
+            addColumnChecks(columns, plan.columnChecks().get(table.name()), plan.mapping().mandatorySqlChecks());
             commands.add(dialect.create(table.name(), String.join(", ", columns), inlineKeys.getOrDefault(table.name(), List.of())));
             for (var geometry : table.secondaryGeometries()) {
                 var column = geometry.column();
@@ -145,7 +145,7 @@ final class SchemaSql {
                             plan.requiredColumns().getOrDefault(collection.table(), Set.of()), plan.schemaOptions());
                 }
                 collectionColumns.addAll(auditColumns);
-                addColumnChecks(collectionColumns, plan.columnChecks().get(collection.table()), dialect.mandatoryChecks());
+                addColumnChecks(collectionColumns, plan.columnChecks().get(collection.table()), plan.mapping().mandatorySqlChecks());
                 commands.add(dialect.create(collection.table(), String.join(", ", collectionColumns),
                         inlineKeys.getOrDefault(collection.table(), List.of())));
             }
@@ -535,7 +535,7 @@ final class SchemaSql {
         if (mandatoryChecks) {
             for (var check : checks.mandatoryReferences()) {
                 definitions.add("CONSTRAINT " + quote("ili_" + check.name()) + " CHECK ("
-                        + quote(check.column().name()) + " IS NOT NULL)");
+                        + check.columns().stream().map(c -> quote(c) + " IS NOT NULL").collect(Collectors.joining(" OR ")) + ")");
             }
         }
     }

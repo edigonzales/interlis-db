@@ -204,10 +204,11 @@ final class DatabaseApplication {
 
     private void applyAddition(Database db, LayoutSettingsCodec.Settings settings, SchemaSources sources,
                                List<String> newRoots) throws SQLException {
-        if (!Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
+        boolean compatible = request.profile() == Profile.ILI2GPKG || request.profile() == Profile.ILI2PG;
+        if (!compatible && !Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
             throw new DbException("--add-models requires the standard T_Id primary key");
         }
-        if (!settings.sqlEnableNull() && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS)) {
+        if (!compatible && !settings.sqlEnableNull() && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS)) {
             throw DbMapping.unsupported("extending strict schemas with active mandatory checks");
         }
         var delta = SchemaDelta.plan(db, newRoots, sources, settings, cancellation);

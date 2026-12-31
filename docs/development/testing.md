@@ -1143,3 +1143,7 @@ Die [DuckDB-Aufträge](parity-v/README.md) setzen JDK 25 und das lokal installie
 ## Etappe W
 
 `TextMappingDistributionInteropTest` prüft Simple23 und Enum23b im Standardprofil und mit `--noSmartMapping`. Beide Werkzeuge legen auf GeoPackage und PostGIS an, das jeweils andere importiert und beide exportieren. SQL und XTF prüfen die Codes pro TID, die Lookup-Tabellen und die [Grenzen der Referenz](../usage/compatibility.md#textspalten-und-aufzählungen). Ein später XML-Fehler lässt Fach- und Registertabellen leer. Die Wiederholung verwendet dieselben Kennungen. ExpandStruct24 mit Textspalten dient als Gegenbeispiel für eine tatsächlich expandierte Struktur. Der Originalimport scheitert bei der Attributauflösung. Der Ersatz erhält bei abgelehntem Export die bestehende Datei.
+
+## Etappe X
+
+[`MandatoryDistributionInteropTest`](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/MandatoryDistributionInteropTest.java) prüft die beiden Starterschreibweisen für die Schemaergänzung mit Simple23 und Enum23b. Der Test kontrolliert den bisherigen Schlüssel, die neue Primärschlüsselspalte und den Katalog nach einem späten Fehlschlag. Bei Assoc1 wechseln beide Distributionen zwischen Lesen und Schreiben unter Smart1, Smart2 und newClass. Separate Negativproben betreffen ungültige Ziele, fehlende Prüfmetadaten und leere Gruppen von PostGIS-Zielspalten.

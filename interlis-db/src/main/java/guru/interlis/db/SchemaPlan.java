@@ -75,7 +75,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
 
     record TemporalCheck(String column, String sqlType, String minimum, String maximum) { }
 
-    record ReferenceCheck(DbMapping.Column column, String name) { }
+    record ReferenceCheck(DbMapping.Column column, String name, List<String> columns) { }
     record ColumnChecks(List<NumericCheck> numbers, List<TextCheck> texts, List<TemporalCheck> times,
                         List<ReferenceCheck> mandatoryReferences) { }
 
@@ -114,9 +114,6 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                            DbInheritance.Profile inheritance, Set<AttributeTransformation> transformations, boolean strokeArcs,
                            DbEnumOptions enumOptions, Set<SchemaOption> schemaOptions, boolean sqlNotNull, CancellationToken token) {
         boolean mandatoryChecks = sqlNotNull && schemaOptions.contains(SchemaOption.MANDATORY_CHECKS);
-        if (mandatoryChecks && inheritance != DbInheritance.Profile.NEW_CLASS) {
-            throw DbMapping.unsupported("active mandatory checks outside newClass inheritance");
-        }
         var compiled = sources.compiled();
         names.localize(sources.labels());
         var mapping = DbMapping.planNew(compiled.plan(), backend, splitGeometries, crs, multiSrs,
@@ -236,7 +233,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
             for (var column : table.columns()) {
                 if (strictLinkTable && column.slot() instanceof RoleSlot role) {
                     // Only one alternative of an OR endpoint can be populated.
-                    if (role.role().targets().size() == 1) columns.add(column.name());
+                    if (DbMapping.roleColumns(table, role).size() == 1) columns.add(column.name());
                     continue;
                 }
                 if (column.slot() instanceof RoleSlot role && mapping.singleTargetEmbeddedRole(table, column)) {
@@ -316,12 +313,20 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
         var checks = new ArrayList<ReferenceCheck>();
         for (var column : table.columns()) {
             if (column.kind() != DbMapping.Kind.REFERENCE || required.contains(column.name())) continue;
+            if (mapping.supportsStrictLinkTable(table) && column.slot() instanceof RoleSlot role
+                    && role.role().targets().size() == 1 && !column.external()) {
+                var alternatives = DbMapping.roleColumns(table, role);
+                if (alternatives.getFirst().equals(column.name())) {
+                    checks.add(new ReferenceCheck(column, column.name(), alternatives));
+                }
+                continue;
+            }
             if (!mapping.mandatoryCheckReference(table, column)) {
                 throw DbMapping.unsupported("active mandatory check at " + column.slot().name().declared());
             }
             String name = column.slot() instanceof AttributeSlot
                     ? names.referenceCheckName(table.name(), column.name()) : column.name();
-            checks.add(new ReferenceCheck(column, name));
+            checks.add(new ReferenceCheck(column, name, List.of(column.name())));
         }
         return List.copyOf(checks);
     }
