@@ -80,6 +80,9 @@ def downloadIli2dbReferences = tasks.register('downloadIli2dbReferences') {
 }
 
 tasks.named('processTestResources') {
+    from('src/dbInteropTest/resources/ili2db-5.5.2') {
+        include 'Assoc1.ili', 'Assoc1a.xtf', 'Simple23.ili', 'Array24a.xtf'
+    }
     from(rootProject.file('docs/development')) {
         include 'cli-migration.csv', 'filegdb-options.md'
     }

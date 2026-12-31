@@ -21,13 +21,15 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 /** Owns transaction completion and publication for one resolved command. */
 final class DatabaseApplication {
     private final Request request;
+    private final Profile starter;
     private final java.io.PrintWriter diagnostics;
     private final String password;
     private final CancellationToken cancellation;
 
-    DatabaseApplication(Request request, String password, CancellationToken cancellation, java.io.PrintWriter diagnostics) {
+    DatabaseApplication(Profile starter, Request request, String password, CancellationToken cancellation, java.io.PrintWriter diagnostics) {
         this.diagnostics = diagnostics;
         this.request = request;
+        this.starter = starter;
         this.password = password;
         this.cancellation = cancellation;
     }
@@ -207,7 +209,7 @@ final class DatabaseApplication {
 
     private void applyAddition(Database db, LayoutSettingsCodec.Settings settings, SchemaSources sources,
                                List<String> newRoots) throws SQLException {
-        boolean compatible = request.profile() != Profile.NATIVE;
+        boolean compatible = starter != Profile.NATIVE;
         if (!compatible && !Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
             throw new DbException("--add-models requires the standard T_Id primary key");
         }
@@ -227,14 +229,14 @@ final class DatabaseApplication {
         if (mode == WriteMode.RESET) {
             db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
         }
-        var roots = request.profile() != Profile.NATIVE && request.modelOrigin() == Origin.HEADER
+        var roots = starter != Profile.NATIVE && request.modelOrigin() == Origin.HEADER
                 ? StoredLayout.headerRoots(db, request.models(), cancellation) : request.models();
         var mapping = DbSchemaReader.read(db, roots, cancellation);
         requireDataset(mapping, dataset != null);
-        if (request.profile() != Profile.NATIVE && delivery.importTid() && !mapping.storesTransferTids()) {
+        if (starter != Profile.NATIVE && delivery.importTid() && !mapping.storesTransferTids()) {
             throw new DbException("TID import requires a T_Ili_Tid column");
         }
-        DbTransfer.importData(db, mapping, dataset, delivery, mode, request.profile() != Profile.NATIVE,
+        DbTransfer.importData(db, mapping, dataset, delivery, mode, starter != Profile.NATIVE,
                 request.modelOrigin() == Origin.COMMAND_LINE, diagnostics,
                 request.execution().validation(), cancellation);
     }
@@ -287,7 +289,7 @@ final class DatabaseApplication {
         try (var output = new BufferedOutputStream(Files.newOutputStream(temporary));
              TransferWriter writer = switch (mapping.version()) {
                  case ILI23 -> Xtf23Writer.forIli2db(mapping.plan(), output);
-                 case ILI24 -> request.profile() == Profile.NATIVE ? new Xtf24Writer(mapping.plan(), output)
+                 case ILI24 -> starter == Profile.NATIVE ? new Xtf24Writer(mapping.plan(), output)
                          : Xtf24Writer.forIli2db(mapping.plan(), output);
              }) {
             emit(db, mapping, models, query, DbTransfer.output(writer, cancellation));
@@ -298,9 +300,9 @@ final class DatabaseApplication {
             throws SQLException {
         try (var validation = new DbValidation(db, mapping, query.validate(), query.validate(),
                 !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation,
-                request.profile() != Profile.NATIVE, request.command() instanceof ValidateData, diagnostics,
+                starter != Profile.NATIVE, request.command() instanceof ValidateData, diagnostics,
                 request.execution().validation())) {
-            validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, request.profile(), query.ids())
+            validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, starter, query.ids())
                     .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels(),
                             query.domains(), query.crsModel()));
         }

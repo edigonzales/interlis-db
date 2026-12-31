@@ -14,7 +14,7 @@ sealed interface DatabaseCommand {
     enum Profile { NATIVE, ILI2GPKG, ILI2PG, ILI2DUCKDB, ILI2FILEGDB }
     enum Origin { COMMAND_LINE, ILI, HEADER, STORED }
 
-    record Request(Profile profile, List<String> arguments, BackendRegistry.Target target,
+    record Request(List<String> arguments, BackendRegistry.Target target,
                    List<String> models, Origin modelOrigin, DatabaseCommand command, ExecutionOptions execution) {
         public Request {
             arguments = List.copyOf(arguments);
@@ -22,7 +22,7 @@ sealed interface DatabaseCommand {
             if (models.isEmpty() && modelOrigin != Origin.STORED) throw new DbException("no models given");
         }
 
-        @Override public String toString() { return profile + " " + command.getClass().getSimpleName(); }
+        @Override public String toString() { return target.profile().id() + " " + command.getClass().getSimpleName(); }
     }
 
     record Schema(Path file, List<Path> modelFiles, boolean createGeometryIndexes, boolean splitGeometries,
@@ -51,7 +51,9 @@ sealed interface DatabaseCommand {
 
     record EnsureSchema(CreateSchema create) implements DatabaseCommand { }
 
-    record ExtendSchema(Schema schema, boolean explicitEpsg, boolean explicitLayout) implements DatabaseCommand { }
+    record ExtendSchema(CreateSchema create, boolean explicitEpsg, boolean explicitLayout) implements DatabaseCommand {
+        Schema schema() { return create.schema(); }
+    }
 
     record Delivery(List<InputFile> files, ImportSession.InputSelection selection, boolean rawScalarText,
                     boolean importTid, boolean importBid, boolean validate, boolean round) {

@@ -1289,3 +1289,43 @@ Bei der Anlage bezeichnen `MODEL` und `STRICT` dieselbe physische Pflichtabbildu
 Die Zusatzprüfung von `STRICT` auf alternative Geometriespalten erfolgt vor dem Schreiben.
 Sie wird nicht als eigene Einstellung gespeichert. Der Negativfall steht in
 `MultiSrsStorageTest.strictFixedSrsDoesNotAcceptSelectableBasketCrs`.
+
+### AP · Interne CLI
+
+`CommandResolverTest` prüft die neue Grammatik dienstfrei. Die Hilfe stammt aus den
+Optionsdefinitionen. Jeder Zielschalter der Migrationstabelle muss darin vorkommen.
+`CommandLineParser.parse` arbeitet auch ohne installierten JDBC-Treiber und ohne
+erreichbare Quellen. `CommandResolver.resolve` bindet den Auftrag in einem
+`try`-Block mit automatischer Freigabe. Das Ende des Blocks entfernt temporäre
+Kopien und ZIP-Inhalte. Bei einer Ausnahme während der Auflösung erfolgt die
+Freigabe im Resolver. Das Passwort bleibt ausserhalb von `DatabaseCommand.Request`.
+
+Die Fälle verwenden Assoc1, Simple23, Array24, lokale Validator-Dateien und einen
+DatasetIdx16-Katalog. Sie prüfen unter anderem die XTF-Reihenfolge, die Priorität
+von explizitem `false`, gemischte Sprachversionen und Pfadkollisionen.
+Der optionale Test `FileGdbStorageTest.internalCliChecksTheOptionalDriverWithoutCreatingTheDirectory`
+prüft die Treiberauswahl mit `-Pfilegdb4jDir=../filegdb4j`.
+
+Die öffentlichen Programme behalten bis AT ihre bisherigen Argumente. Die
+Ausführungs- und Prozessprüfungen der neuen Syntax folgen in AQ und AR.
+Für AP reichen zum gezielten Wiederholen der internen Verträge die folgenden Tests.
+
+```sh
+./gradlew :interlis-db:test --tests '*CommandResolverTest' --tests '*JobProfileReaderTest' \
+  --tests '*OptionContractTest' --tests '*DatabaseCommandTest'
+```
+
+### Reviews der Etappen AN bis AP
+
+Die Reviews liefen über OpenCode 2.x mit `deepseek/deepseek-flash` über die
+DeepSeek-API. In AN führten die Befunde zu eigenen Erwartungen für die nativen
+Sonderfälle, alle vier Importprofile und den Rückwechsel mit Simple23. In AO
+blieben die beiden vermuteten Fehler bei `config=NULL` und der expliziten
+Wiederaktivierung von `coalesceJson` nach einem Profilreset in der Gegenprobe
+aus. Beide Fälle sind jetzt durch Tests abgedeckt.
+
+In AP ist `doSchemaImport` auf den Import begrenzt. Repositorys und Datensätze
+bleiben als geordnete Listen verfügbar. Die Pfadprüfung berücksichtigt auch das
+Anhangsverzeichnis. Die Gegenprobe kombiniert jeden der acht Aufträge mit jedem
+der vier Anbieter und prüft jeweils eine gültige und eine fremde Zieloption.
+Die Nachprüfung meldete keine weiteren Blocker.

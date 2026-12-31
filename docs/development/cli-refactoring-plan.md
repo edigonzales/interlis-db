@@ -7,6 +7,22 @@ Die Etappennamen setzen die [bisherige Paritätsarbeit](feature-parity-plan.md) 
 Der Wechsel betrifft die öffentliche Prozessschnittstelle. Bestehende Datenbanken,
 SDK-Verträge und die INI-Dateiformate brauchen keine neue Version.
 
+## Stand nach AP
+
+AN bis AP sind intern umgesetzt. [Tests und Gegenproben](testing.md#cli-umbau-ab-an)
+beschreiben den geprüften Stand. Die bisherigen Starter und die native CLI bleiben
+öffentlich unverändert. Die neue Grammatik ist ausschliesslich aus dem Modul heraus
+erreichbar. \`CommandLineParser\` und \`CommandResolver\` erzeugen bereits alle Auftragsarten
+ohne Datenbankzugriff. Die Ausführung der neuen Aufträge ist Gegenstand von AQ.
+
+Die Kennung des bisherigen Starters bleibt bis zur Vereinheitlichung der Ausführung
+ein eigener Parameter der bisherigen Aufrufwege. Der neue Auftrag trägt keine
+Starterkennung und keine rohen Argumente. Repositorys aus einem Auftragsprofil
+dürfen weiterhin keinen Netzzugriff freischalten. Online erfordern entfernte Quellen
+eine direkte Angabe per \`--repository\`. Offline sind geprüfte SDK-Cacheinträge zulässig.
+Für PostgreSQL akzeptiert der Entwurf einfache JDBC-Ziele ohne eingebettete Parameter.
+Zulässige Treibereinstellungen gehören in \`--db-params\`.
+
 ## Reihenfolge und Lieferumfang
 
 | Etappe | Priorität | Abgeschlossen, wenn … |

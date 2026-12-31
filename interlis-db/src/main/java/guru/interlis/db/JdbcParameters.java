@@ -9,27 +9,26 @@ import java.util.Properties;
 import java.util.Set;
 
 /** Non-routing JDBC settings. Credentials leave the properties map before a request is constructed. */
-final class JdbcParameters {
-    private JdbcParameters() { }
+record JdbcParameters(String user, String password, Map<String, String> properties) {
+    @Override public String toString() { return "JdbcParameters[redacted]"; }
 
-    static Map<String, String> read(DatabaseCommand.Profile profile, Map<String, String> cli) throws IOException {
-        if (!cli.containsKey("--dbparams")) return Map.of();
+    static JdbcParameters read(BackendProvider provider, Path file) throws IOException {
+        if (file == null) return new JdbcParameters(null, null, Map.of());
         var properties = new Properties();
-        try (var reader = Files.newBufferedReader(Path.of(cli.get("--dbparams")))) {
+        try (var reader = Files.newBufferedReader(file)) {
             properties.load(reader);
         }
-        boolean postgres = profile == DatabaseCommand.Profile.ILI2PG;
-        if (postgres) {
-            if (properties.containsKey("user")) cli.putIfAbsent("--dbusr", (String) properties.remove("user"));
-            if (properties.containsKey("password")) cli.putIfAbsent("--dbpwd", (String) properties.remove("password"));
-        }
+        var profile = provider.profile();
+        boolean postgres = profile == PostgisBackend.PROFILE;
+        String user = postgres ? (String) properties.remove("user") : null;
+        String password = postgres ? (String) properties.remove("password") : null;
         var result = new LinkedHashMap<String, String>();
         for (var key : properties.stringPropertyNames()) {
             var value = properties.getProperty(key);
             boolean valid = switch (key) {
-                case "busy_timeout" -> (profile == DatabaseCommand.Profile.ILI2GPKG
-                        || profile == DatabaseCommand.Profile.ILI2FILEGDB) && unsigned(value);
-                case "threads" -> profile == DatabaseCommand.Profile.ILI2DUCKDB && unsigned(value) && Integer.parseInt(value) > 0;
+                case "busy_timeout" -> (profile == GeoPackageBackend.PROFILE
+                        || profile == FileGdbBackend.PROFILE) && unsigned(value);
+                case "threads" -> profile == DuckDbBackend.PROFILE && unsigned(value) && Integer.parseInt(value) > 0;
                 case "connectTimeout", "socketTimeout", "loginTimeout", "defaultRowFetchSize", "prepareThreshold" ->
                         postgres && unsigned(value);
                 case "ApplicationName" -> postgres && !value.isBlank();
@@ -42,7 +41,7 @@ final class JdbcParameters {
             if (!valid) throw new DbException("Unsupported or invalid JDBC property in --dbparams");
             result.put(key, value);
         }
-        return Map.copyOf(result);
+        return new JdbcParameters(user, password, Map.copyOf(result));
     }
 
     private static boolean unsigned(String value) {

@@ -1,9 +1,7 @@
 package guru.interlis.db;
 
 import guru.interlis.datasets.DatasetIndex;
-import static guru.interlis.db.JobConfig.list;
 import guru.interlis.db.DatabaseCommand.*;
-import guru.interlis.db.Ili2dbLayout.SchemaOption;
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.execution.OperationCancelledException;
 
@@ -11,12 +9,12 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
+
+import static guru.interlis.db.JobConfig.list;
 
 /** XTF subset of the ili2db 5.5.2 process interface. Reject unsupported options before opening a target. */
 final class Ili2dbCli {
@@ -108,7 +106,7 @@ final class Ili2dbCli {
                     for (String flag : List.of("--ver4-noSchemaImport", "--ver4-translation")) {
                         if (cli.enabled(flag)) log.line("Warning: " + flag + " is a deprecated option");
                     }
-                    int code = Main.execute(request, new PrintWriter(diagnostic, true), cli.options.get("--dbpwd"), token);
+                    int code = Main.execute(profile, request, new PrintWriter(diagnostic, true), cli.options.get("--dbpwd"), token);
                     String action = cli.operation.equals("--schemaimport") ? "" : cli.operation.substring(2) + " ";
                     for (var line : diagnostic.toString().lines().toList()) {
                         log.line(line.startsWith("Warning: ") ? line : "Error: " + line);
@@ -228,6 +226,13 @@ final class Ili2dbCli {
         return options.get(key);
     }
 
+    private Map<String, String> parameters(BackendProvider provider) throws IOException {
+        var jdbc = JdbcParameters.read(provider, options.containsKey("--dbparams") ? path(options.get("--dbparams")) : null);
+        if (jdbc.user() != null) options.putIfAbsent("--dbusr", jdbc.user());
+        if (jdbc.password() != null) options.putIfAbsent("--dbpwd", jdbc.password());
+        return jdbc.properties();
+    }
+
     private BackendRegistry.Target fileTarget(String id) throws IOException {
         var provider = BackendRegistry.STANDARD.require(id);
         String schema = provider.defaultFileSchema();
@@ -237,7 +242,7 @@ final class Ili2dbCli {
             }
         }
         return new BackendRegistry.Target(provider, new BackendRegistry.ConnectionOptions(path(required("--dbfile")),
-                null, options.getOrDefault("--dbschema", schema), null, JdbcParameters.read(profile, options)));
+                null, options.getOrDefault("--dbschema", schema), null, parameters(provider)));
     }
 
     private BackendRegistry.Target target() throws IOException {
@@ -247,7 +252,7 @@ final class Ili2dbCli {
                     throw new DbException(key + " is unsupported for FileGDB. Expected --dbfile DIRECTORY.gdb");
                 }
             }
-            var properties = new LinkedHashMap<>(JdbcParameters.read(profile, options));
+            var properties = new LinkedHashMap<>(parameters(BackendRegistry.STANDARD.require("filegdb")));
             if (options.containsKey("--disableGeometryFields"))
                 properties.put("measurements", Boolean.toString(!enabled("--disableGeometryFields")));
             return BackendRegistry.STANDARD.bind("filegdb",
@@ -255,7 +260,7 @@ final class Ili2dbCli {
         }
         if (profile == Profile.ILI2DUCKDB) return fileTarget("duckdb");
         if (profile == Profile.ILI2GPKG) return fileTarget("gpkg");
-        var parameters = JdbcParameters.read(profile, options);
+        var parameters = parameters(BackendRegistry.STANDARD.require("postgis"));
         if (options.containsKey("--dbfile")) throw new DbException("Unexpected --dbfile");
         var host = options.getOrDefault("--dbhost", "localhost");
         var port = options.getOrDefault("--dbport", "5432");
@@ -463,36 +468,16 @@ final class Ili2dbCli {
             command = new EnsureSchema(create);
         } else if (writing) {
             if (positional == null && references.isEmpty()) throw new DbException("Expected XTF input");
-            var files = new ArrayList<DbTransfer.InputFile>();
-            var arguments = new ArrayList<>(references);
-            arguments.addAll(list(positional));
-            for (var arg : arguments) {
-                for (var input : resources.resolve(arg, DatasetIndex.Format.XTF, !references.contains(arg))) {
-                    if (input.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
-                        if (!operation.equals("--import") || arguments.size() != 1 || !baskets.isEmpty() || !topics.isEmpty() || !files.isEmpty()) {
-                            throw new DbException("Attachments require one unfiltered ZIP input");
-                        }
-                        files.add(resources.outputs.unpack(input, options.containsKey("--attachmentsPath") ? path(options.get("--attachmentsPath")) : null, token));
-                    } else files.add(new DbTransfer.InputFile(input, arg, null, references.contains(arg)));
-                }
-            }
-            if (files.size() > 1 && files.stream().anyMatch(f -> f.archive() != null)) {
-                throw new DbException("Expected exactly one ZIP file");
-            }
-            if (models.isEmpty() || models.equals(List.of("%XTF"))) selection = ModelSelection.header(files, token);
-            else if (creating) selection = new ModelSelection(models, selection.origin(), ModelSelection.header(files, token).languages());
+            var files = resources.delivery(references, list(positional),
+                    operation.equals("--import") && baskets.isEmpty() && topics.isEmpty(),
+                    options.containsKey("--attachmentsPath") ? path(options.get("--attachmentsPath")) : null);
+            selection = CommandResolver.deliveryModels(selection, files, creating, token);
             var delivery = new Delivery(files, new ImportSession.InputSelection(Set.copyOf(baskets), Set.copyOf(topics)),
                     false, enabled("--importTid"), enabled("--importBid"), validate, !enabled("--disableRounding"));
-            if (replace) {
-                if (dataset == null) throw new DbException("Replace requires --dataset");
-                command = new ReplaceDataset(dataset, delivery);
-            } else if (update) {
-                if (dataset == null) throw new DbException("Update requires --dataset");
-                command = new UpdateBaskets(dataset, delivery);
-            } else {
-                var data = new ImportData(dataset, delivery, enabled("--deleteData"));
-                command = creating ? new ImportWithSchema(create(selection, null, resources, token), data) : data;
-            }
+            var action = replace ? CommandLineParser.Action.REPLACE
+                    : update ? CommandLineParser.Action.UPDATE : CommandLineParser.Action.IMPORT;
+            command = CommandResolver.mutation(action, dataset, delivery, enabled("--deleteData"),
+                    creating ? create(selection, null, resources, token) : null);
         } else {
             if (export != (positional != null)) throw new DbException("Only export requires a destination");
             if (models.isEmpty()) {
@@ -510,76 +495,20 @@ final class Ili2dbCli {
                     options.get("--domains"), options.get("--exportCrsModels"));
             command = export ? new ExportData(query, path(positional)) : new ValidateData(query);
         }
-        return new Request(profile, ordered, target, selection.names(), selection.origin(), command, execution);
+        return new Request(ordered, target, selection.names(), selection.origin(), command, execution);
     }
 
     private CreateSchema create(ModelSelection selection, Path file, JobResources resources, CancellationToken token) throws IOException {
-        var pair = Optional.ofNullable(options.get("--altSrsModel")).map(value ->
-                DbCrsPair.Models.parse(value, value.split("=", -1)[0]));
-        if (pair.isPresent()) {
-            var names = pair.orElseThrow().names();
-            if (!enabled("--multiSrs") || !names.containsAll(selection.names())
-                    || selection.origin() == Origin.COMMAND_LINE && !selection.names().equals(List.of(names.getFirst()))) {
-                throw new DbException("--altSrsModel requires --multiSrs and selection of the original model alone");
-            }
-            selection = new ModelSelection(names, selection.origin(), selection.languages());
-        }
-        var sources = selection.sources(file, resources, enabled("--doSchemaImport"), token);
-        var flags = EnumSet.noneOf(SchemaOption.class);
-        Ili2dbSchemaOptions.FLAGS.forEach((name, flag) -> { if (enabled("--" + name.key)) flags.add(flag); });
-        String authority = options.getOrDefault("--defaultSrsAuth", "EPSG");
-        if (!Set.of("EPSG", "epsg").contains(authority)) {
-            throw new DbException("Only EPSG is supported for --defaultSrsAuth");
-        }
-        int epsg = options.containsKey("--defaultSrsCode")
-                ? Ili2dbLayout.parseEpsgCode(options.get("--defaultSrsCode"), "--defaultSrsCode") : 0;
-        Long min = options.containsKey("--idSeqMin") ? Long.valueOf(options.get("--idSeqMin")) : null;
-        Long max = options.containsKey("--idSeqMax") ? Long.valueOf(options.get("--idSeqMax")) : null;
-        if (profile == Profile.ILI2GPKG && (min != null || max != null)) {
-            warnings.add("GeoPackage uses a table counter. Sequence bounds have no effect");
-        }
-        var schema = new Schema(sources.isEmpty() ? null : sources.getFirst(),
-                sources.isEmpty() ? List.of() : sources.subList(1, sources.size()), enabled("--createGeomIdx"),
-                profile == Profile.ILI2FILEGDB || profile == Profile.ILI2GPKG ? !enabled("--gpkgMultiGeomPerTable") : enabled("--oneGeomPerTable"),
-                epsg, enabled("--multiSrs"), flags, profile == Profile.ILI2GPKG
-                        ? SchemaPlan.SequenceBounds.DEFAULT : new SchemaPlan.SequenceBounds(min, max));
-        if (profile == Profile.ILI2DUCKDB && !enabled("--strokeArcs")) {
-            throw new DbException("DuckDB schema creation requires --strokeArcs");
-        }
-        var settings = settings();
-        var mapping = Ili2dbSchemaOptions.mapping(settings);
-        var lookup = DbEnumOptions.Lookup.NONE;
-        for (var key : settings.keySet()) {
-            if (!Boolean.parseBoolean(settings.get(key))) continue;
-            switch (key) {
-                case CREATE_SINGLE_ENUM_TAB -> lookup = DbEnumOptions.Lookup.SINGLE;
-                case CREATE_ENUM_TABS -> lookup = DbEnumOptions.Lookup.PER_DEFINITION;
-                case CREATE_ENUM_TABS_WITH_ID -> lookup = DbEnumOptions.Lookup.WITH_ID;
-                default -> { }
-            }
-        }
-        var enums = new DbEnumOptions(enabled("--createEnumColAsItfCode"), enabled("--createEnumTxtCol"),
-                enabled("--beautifyEnumDispName"), lookup);
-        boolean qualified = false;
-        boolean byTopic = false;
-        for (var key : options.keySet()) {
-            if (enabled(key) && (key.equals("--disableNameOptimization") || key.equals("--nameByTopic"))) {
-                qualified = key.equals("--disableNameOptimization");
-                byTopic = !qualified;
-            }
-        }
-        int length;
-        try { length = Integer.parseInt(options.getOrDefault("--maxNameLength", "60")); }
-        catch (NumberFormatException e) { throw new DbException("Invalid --maxNameLength"); }
-        var naming = new SqlNames.Naming(length, qualified, list(options.get("--nameLang")), enabled("--createNlsTab"));
-        return new CreateSchema(schema, pair, mapping.inheritance(), mapping.transformations(),
-                enabled("--strokeArcs"), enums, enabled("--sqlEnableNull") ? Nullability.NULLABLE : Nullability.MODEL,
-                new SqlNames.Options(options.getOrDefault("--t_id_Name", Ili2dbLayout.ID_COLUMN), byTopic, naming),
-                options.containsKey("--iliMetaAttrs") ? JobConfig.read(path(required("--iliMetaAttrs"))) : List.of(),
-                DbMapping.CrsDefaults.parse(epsg, options.get("--modelSrsCode"), authority),
-                settings.keySet().stream().filter(key -> key.schema)
-                        // False smart switches never clear defaults or earlier transformations in ili2db.
-                        .filter(key -> !Ili2dbSchemaOptions.MAPPING.containsKey(key) || Boolean.parseBoolean(settings.get(key)))
-                        .collect(java.util.stream.Collectors.toSet()));
+        var values = settings();
+        var backend = switch (profile) {
+            case ILI2GPKG -> GeoPackageBackend.PROFILE;
+            case ILI2PG -> PostgisBackend.PROFILE;
+            case ILI2DUCKDB -> DuckDbBackend.PROFILE;
+            case ILI2FILEGDB -> FileGdbBackend.PROFILE;
+            default -> throw new IllegalStateException();
+        };
+        return new SchemaRequest(values, backend, warnings).resolve(selection, file, List.of(), resources, token,
+                Ili2dbSchemaOptions.mapping(values), Set.of(),
+                enabled("--sqlEnableNull") ? Nullability.NULLABLE : Nullability.MODEL);
     }
 }

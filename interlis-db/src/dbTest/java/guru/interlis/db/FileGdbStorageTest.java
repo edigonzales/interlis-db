@@ -41,6 +41,17 @@ final class FileGdbStorageTest {
     }
 
     @org.junit.jupiter.api.Test
+    void internalCliChecksTheOptionalDriverWithoutCreatingTheDirectory() throws Exception {
+        var file = work.resolve("database.gdb");
+        var parsed = CommandLineParser.parse("validate", "--backend", "filegdb", "--db-file",
+                file.toString(), "--model", "M");
+        try (var result = CommandResolver.resolve(parsed, null, CancellationToken.none())) {
+            assertEquals(file, result.request().target().options().file());
+            assertFalse(Files.exists(file));
+        }
+    }
+
+    @org.junit.jupiter.api.Test
     void protectsDirectoryContents() throws Exception {
         var dir = Files.createDirectory(work.resolve("database.gdb"));
         var sentinel = Files.writeString(dir.resolve("a00000001.gdbtable"), "preserve");

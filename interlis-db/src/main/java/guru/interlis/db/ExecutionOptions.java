@@ -24,9 +24,13 @@ record ExecutionOptions(List<String> before, List<String> after, int fetchSize, 
     }
 
     private static int sizeHint(Map<String, String> options, String name, int fallback) {
-        if (!options.containsKey(name)) return fallback;
+        return sizeHint(options.get(name), name, fallback);
+    }
+
+    static int sizeHint(String text, String name, int fallback) {
+        if (text == null) return fallback;
         try {
-            int value = Integer.parseInt(options.get(name));
+            int value = Integer.parseInt(text);
             if (value >= 0) return value == 0 ? fallback : value;
         } catch (NumberFormatException ignored) {
             // Report the option without echoing a possibly sensitive argument.
@@ -36,7 +40,7 @@ record ExecutionOptions(List<String> before, List<String> after, int fetchSize, 
 
     // One explicitly terminated DML command per block. Do not pass transaction control or
     // ambiguous statement boundaries (embedded semicolons, comments, dollar quoting) to JDBC.
-    private static List<String> script(String file) throws IOException {
+    static List<String> script(String file) throws IOException {
         if (file == null) return List.of();
         var statements = new ArrayList<String>();
         var pending = new StringBuilder();

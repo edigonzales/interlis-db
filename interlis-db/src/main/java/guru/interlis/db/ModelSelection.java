@@ -51,13 +51,20 @@ record ModelSelection(List<String> names, Origin origin, List<String> languages)
     }
 
     List<Path> sources(Path explicit, JobResources resources, boolean allowStored, CancellationToken token) throws IOException {
+        return sources(explicit, List.of(), resources, allowStored, token);
+    }
+
+    List<Path> sources(Path explicit, List<Path> extra, JobResources resources,
+                       boolean allowStored, CancellationToken token) throws IOException {
         var paths = new LinkedHashSet<Path>();
         var pending = new LinkedHashSet<>(names);
         if (explicit != null) paths.add(explicit);
+        paths.addAll(extra);
+        var supplied = List.copyOf(paths).iterator();
         var found = new LinkedHashSet<String>();
-        while (!pending.isEmpty() || explicit != null) {
+        while (!pending.isEmpty() || supplied.hasNext()) {
             token.throwIfCancellationRequested();
-            Path path = explicit;
+            Path path = supplied.hasNext() ? supplied.next() : null;
             if (path == null) {
                 var name = pending.getFirst();
                 if (!name.matches("[a-zA-Z][a-zA-Z0-9_]*")) throw new DbException("Invalid model name");
@@ -72,7 +79,6 @@ record ModelSelection(List<String> names, Origin origin, List<String> languages)
                 }
                 if (!paths.add(path)) throw new DbException("Model not declared by " + path.getFileName());
             }
-            explicit = null;
             var syntax = SyntaxServices.create().parse(SchemaSources.readSource(path),
                     ParseOptions.defaults(ParseMode.EDITOR), token);
             for (var model : syntax.root().models()) {

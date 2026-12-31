@@ -82,12 +82,12 @@ public final class Main {
             err.flush();
             return 2;
         }
-        return execute(request, err, password, cancellation);
+        return execute(Profile.NATIVE, request, err, password, cancellation);
     }
 
-    static int execute(Request request, PrintWriter err, String password, CancellationToken cancellation) {
+    static int execute(Profile starter, Request request, PrintWriter err, String password, CancellationToken cancellation) {
         try {
-            new DatabaseApplication(request, password, cancellation, err).execute();
+            new DatabaseApplication(starter, request, password, cancellation, err).execute();
             return 0;
         } catch (OperationCancelledException failure) {
             err.println(failure.getMessage());
@@ -374,20 +374,18 @@ public final class Main {
                 case SCHEMAIMPORT -> {
                     var schemaOptionsForPlan = new Schema(file, modelFiles, schemaFlags.contains("--create-geom-index"),
                             oneGeometryPerTable || (database != null && !multipleGeoPackageGeometries), defaultEpsg, multiSrs, schemaOptions, SchemaPlan.SequenceBounds.DEFAULT);
-                    yield addModels ? new ExtendSchema(schemaOptionsForPlan, epsg != null,
-                            oneGeometryPerTable || multipleGeoPackageGeometries)
-                            : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull ? Nullability.STRICT : Nullability.NULLABLE, SqlNames.Options.DEFAULT, List.of(),
+                    var create = new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull ? Nullability.STRICT : Nullability.NULLABLE, SqlNames.Options.DEFAULT, List.of(),
                                     DbMapping.CrsDefaults.parse(defaultEpsg, null), Set.of());
+                    yield addModels ? new ExtendSchema(create, epsg != null, oneGeometryPerTable || multipleGeoPackageGeometries) : create;
                 }
                 case IMPORT, REPLACE, UPDATE -> {
                     var delivery = new Delivery(files, new ImportSession.InputSelection(Set.copyOf(baskets), Set.copyOf(topics)),
                             rawScalarText, true, true, validate, false);
-                    if (command == Command.UPDATE) yield new UpdateBaskets(dataset, delivery);
-                    if (command == Command.REPLACE) yield new ReplaceDataset(dataset, delivery);
-                    yield new ImportData(dataset, delivery);
+                    yield CommandResolver.mutation(CommandLineParser.Action.valueOf(command.name()),
+                            dataset, delivery, false, null);
                 }
             };
-            return new Request(Profile.NATIVE, List.of(args), target, models, Origin.COMMAND_LINE, operation, execution);
+            return new Request(List.of(args), target, models, Origin.COMMAND_LINE, operation, execution);
         }
     }
 

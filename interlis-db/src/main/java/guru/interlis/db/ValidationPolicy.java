@@ -23,12 +23,17 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
         boolean area = Boolean.parseBoolean(options.get("--disableAreaValidation"));
         boolean geometry = Boolean.parseBoolean(options.get("--skipGeometryErrors"));
         boolean force = Boolean.parseBoolean(options.get("--forceTypeValidation"));
+        return resolve(area, geometry, force, options.containsKey("--validConfig") ? Path.of(options.get("--validConfig")) : null,
+                JobConfig.list(options.get("--models")), warnings, token);
+    }
+
+    static ValidationPolicy resolve(boolean area, boolean geometry, boolean force, Path source,
+                                    List<String> models, List<String> warnings, CancellationToken token) throws IOException {
         var rules = new ArrayList<JobConfig.Entry>();
-        if (options.containsKey("--validConfig")) {
-            Path source = Path.of(options.get("--validConfig"));
+        if (source != null) {
             var entries = ValidatorConfig.legacyRules(source, token);
             if (entries.isEmpty()) {
-                var config = ValidatorConfig.load(source, JobConfig.list(options.get("--models")), token);
+                var config = ValidatorConfig.load(source, models, token);
                 return new ValidationPolicy(area, geometry, force, List.of(), Optional.of(config));
             }
             for (var entry : entries) {
