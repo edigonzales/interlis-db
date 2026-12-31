@@ -97,4 +97,20 @@ final class DirectEnumerationStorageTest {
             assertEquals("Family.Higher", scalar(sql, grade));
         }
     }
+
+    @ParameterizedTest
+    @EnumSource(Backend.class)
+    void textPreservesEnumerationTreeNodesWithItfOption(Backend backend) throws Exception {
+        var db = POSTGIS.target(work.resolve("tree-text.gpkg"), backend);
+        var model = fixture(work, "enum-collections/" + MODEL + ".ili");
+        Files.writeString(model, Files.readString(model).replace("CLASS Asset =", "GradeNode = ALL OF Grade; CLASS Asset =")
+                .replace("LIST OF Grade;", "LIST OF GradeNode;"));
+        assertSchemaWithIdentityColumns(db, MODEL, model, "--sql-cols-as-text", "--create-enum-col-as-itf-code");
+        var data = fixture(work, "enum-collections/values.xtf");
+        assertCliSuccess(db, "import", MODEL, "tree", data);
+        assertCliSuccess(db, "export", MODEL, "tree", work.resolve("tree.xtf"));
+        try (var sql = db.connect()) {
+            assertEquals("Family.High", scalar(sql, "SELECT grades FROM " + db.table("asset_grades") + " WHERE t_seq=0"));
+        }
+    }
 }

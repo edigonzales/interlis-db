@@ -30,15 +30,9 @@ final class DbScalarText {
 
     private DbScalarText() { }
 
-    static void checkProfile(Set<Ili2dbLayout.SchemaOption> options, DbEnumOptions enums,
-                             Set<Ili2dbLayout.AttributeTransformation> transformations) {
-        if (!options.contains(Ili2dbLayout.SchemaOption.SCALAR_TEXT)) return;
-        if (!enums.equals(DbEnumOptions.DEFAULT) && !(enums.lookup() == DbEnumOptions.Lookup.PER_DEFINITION
-                && !enums.numeric() && !enums.textColumns())) {
-            throw DbMapping.unsupported("SqlColsAsText with enumeration schema options");
-        }
-        if (transformations.contains(Ili2dbLayout.AttributeTransformation.EXPANDED_STRUCTURE)) {
-            throw DbMapping.unsupported("SqlColsAsText with expanded structures");
+    static void checkExpansion(Set<Ili2dbLayout.SchemaOption> options, String path) {
+        if (options.contains(Ili2dbLayout.SchemaOption.SCALAR_TEXT)) {
+            throw DbMapping.unsupported("SqlColsAsText with expanded structures at " + path);
         }
     }
 

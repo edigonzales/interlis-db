@@ -1,6 +1,6 @@
 # Gegenproben nach Etappe N
 
-[Plan und Prioritäten](../feature-parity-plan.md) · [Aufrufe und Exitcodes](probes.csv)
+[Plan O bis V](../feature-parity-plan-o-v.md) · [Aufrufe und Exitcodes](probes.csv)
 
 **29. Dezember 2026, interlis-db `9168f4c`, Referenz ili2db 5.5.2.** Für jede Datenbank wurden 23 gezielt ausgewählte Aufrufe des Originals mit dem Ersatz verglichen. Das Original meldete 23 Erfolge, der Ersatz 12. Dieselben elf Fälle scheiterten auf beiden Datenbanken. Diese Auswahl untersucht vermutete Lücken. Daraus lässt sich keine Erfolgsquote für beliebige Aufträge ableiten.
 

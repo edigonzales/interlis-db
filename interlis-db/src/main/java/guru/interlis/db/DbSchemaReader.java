@@ -161,7 +161,8 @@ final class DbSchemaReader {
             for (var ref : omitted) classNames.remove(plan.object(ref).orElseThrow().name().declared().toString());
         }
         DbMapping.checkBasketLayout(plan, selected, settings.schemaOptions());
-        DbMapping.checkLayout(plan, selected, settings.inheritance(), settings.enumOptions(), settings.sqlEnableNull());
+        var scalarEnums = settings.enumOptions().scalarColumns(settings.schemaOptions());
+        DbMapping.checkLayout(plan, selected, settings.inheritance(), scalarEnums, settings.sqlEnableNull());
         var usedAttributeTransformations = new HashSet<String>();
         var wrappedGeometries = DbWrappedGeometry.discover(plan, selected,
                 field -> transformations.attributes().get(field.name().declared().toString()));
@@ -267,6 +268,7 @@ final class DbSchemaReader {
                     }
                     if (transformation == Ili2dbLayout.AttributeTransformation.EXPANDED_STRUCTURE
                             || transformation == Ili2dbLayout.AttributeTransformation.EXPANDED_ARRAY) {
+                        DbScalarText.checkExpansion(settings.schemaOptions(), path);
                         var binding = DbExpandedStructure.bind(plan, attr, names, layout,
                                 field -> transformations.attributes().get(field.name().declared().toString())
                                         == Ili2dbLayout.AttributeTransformation.EXPANDED_STRUCTURE, (field, kind, target) -> {
@@ -337,7 +339,7 @@ final class DbSchemaReader {
                         continue;
                     }
                     var directCollection = DbMapping.describeDirectCollection(plan, relation, attr, settings.inheritance(),
-                            settings.sqlEnableNull(), settings.schemaOptions(), settings.enumOptions(), defaults);
+                            settings.sqlEnableNull(), settings.schemaOptions(), scalarEnums, defaults);
                     if (directCollection.isPresent() && !directCollection.orElseThrow().inline()) {
                         String secondaryKey = Ili2dbLayout.secondaryClass(path, object.name().declared().toString());
                         String table = classNames.remove(secondaryKey);
@@ -390,7 +392,7 @@ final class DbSchemaReader {
                         String table = settings.splitGeometries() && described.kind().geometry() ? classNames.remove(secondaryKey) : null;
                         var mapping = attrNames.take(attribute, table == null ? parent.name() : table, null);
                         var column = described.withName(mapping.name()).withStrokeArcs(plan, settings.strokeArcs());
-                        column = bindEnumeration(plan, column, settings.enumOptions(), enumerations);
+                        column = bindEnumeration(plan, column, scalarEnums, enumerations);
                         if (settings.enumOptions().textColumns() && (column.kind() == Kind.ENUMERATION || column.kind() == Kind.BOOLEAN)) {
                             column = column.withEnumText(DbEnumText.describe(plan, column, settings.enumOptions().beautify()));
                         }
@@ -463,7 +465,7 @@ final class DbSchemaReader {
             }
         }
         if (!attrNames.isEmpty()) throw new DbException("Extra ATTRNAME mappings for " + modelName);
-        mapping.checkEnumLookupIds(settings.enumOptions());
+        mapping.checkEnumLookupIds(scalarEnums);
         db.profile().validate(db.access(), mapping, false);
         return mapping;
     }
@@ -554,7 +556,7 @@ final class DbSchemaReader {
         for (var element : elements) {
             String target = referenceTargetName(tableNames, layout, element);
             var value = names.take(path, table, target);
-            var named = bindEnumeration(plan, element.withName(value.name()), settings.enumOptions(), enumerations);
+            var named = bindEnumeration(plan, element.withName(value.name()), settings.enumOptions().scalarColumns(settings.schemaOptions()), enumerations);
             if (settings.enumOptions().textColumns() && (named.kind() == Kind.ENUMERATION || named.kind() == Kind.BOOLEAN)) {
                 named = named.withEnumText(DbEnumText.describe(plan, named, settings.enumOptions().beautify()));
             }

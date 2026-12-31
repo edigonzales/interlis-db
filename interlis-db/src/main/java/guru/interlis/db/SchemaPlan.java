@@ -113,7 +113,6 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                            DbMapping.CrsDefaults crs, boolean multiSrs, Optional<DbCrsPair.Models> srsModels, SqlNames names,
                            DbInheritance.Profile inheritance, Set<AttributeTransformation> transformations, boolean strokeArcs,
                            DbEnumOptions enumOptions, Set<SchemaOption> schemaOptions, boolean sqlNotNull, CancellationToken token) {
-        DbScalarText.checkProfile(schemaOptions, enumOptions, transformations);
         boolean mandatoryChecks = sqlNotNull && schemaOptions.contains(SchemaOption.MANDATORY_CHECKS);
         if (mandatoryChecks && inheritance != DbInheritance.Profile.NEW_CLASS) {
             throw DbMapping.unsupported("active mandatory checks outside newClass inheritance");
@@ -138,7 +137,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                 .toList();
         var enumLookups = DbEnumLookup.plan(mapping, names, enumOptions, compiled.syntax(), token);
         var enumTables = enumOptions.lookup() == DbEnumOptions.Lookup.WITH_ID && !enumOptions.itfCodes()
-                && schemaOptions.contains(SchemaOption.FOREIGN_KEY)
+                && !schemaOptions.contains(SchemaOption.SCALAR_TEXT) && schemaOptions.contains(SchemaOption.FOREIGN_KEY)
                 ? enumLookups.stream().collect(Collectors.toMap(lookup -> lookup.mappedName().orElseThrow(), DbEnumLookup::table))
                 : Map.<String, String>of();
         var properties = new ArrayList<ColumnProperty>();

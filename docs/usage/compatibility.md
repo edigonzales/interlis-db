@@ -2,7 +2,7 @@
 
 **Für die unten beschriebenen XTF-Jobs kann die entpackte Distribution ausgetauscht werden.** Die drei ZIPs enthalten interlis-db und nennen die Implementierung bei `--version`. Die Namen der Archive und der ausführbaren JARs entsprechen der Referenz. Der Versionsbestandteil 5.5.2 bezeichnet das Aufrufprofil. Der [Optionsnachweis](ili2db-process.md) und die [Auftragsprüfung mit Rückwechsel](../development/parity-u/README.md) zeigen die Grenzen.
 
-**Vor dem Austausch** die Java-Version im ausführenden Job prüfen. Die Referenz startet auch unter Java 17 und 21. Die Ersatzstarter benötigen Java 25. Das gesamte entpackte Verzeichnis einschliesslich `libs` austauschen und die bisherige Installation für den Rückwechsel behalten.
+**Vor dem Austausch** die Java-Version im ausführenden Job prüfen. Java 25 ist die bewusst gewählte Laufzeit für alle drei Starter. Ältere JVMs liegen ausserhalb des Paritätsvergleichs. Das gesamte entpackte Verzeichnis einschliesslich `libs` austauschen und die bisherige Installation für den Rückwechsel behalten.
 
 ## Bauen und starten
 
@@ -61,6 +61,12 @@ Die kompatiblen Starter lesen XTF 2.3 gegen das gebundene Modell und melden eine
 * `--exportModels` grenzt die Ausgabe im unterstützten Projektionsprofil ein.
 * `--exportFetchSize N` übergibt eine positive JDBC-Hinweisgrösse. Der Treiber bestimmt das tatsächliche Leseverhalten. `--importBatchSize N` bündelt bei GeoPackage und PostGIS aufeinanderfolgende INSERTs in flache Klassen ohne abhängige Schreibvorgänge. Vor einem Statementwechsel und am Basketende werden offene Batches ausgeführt. Bei 1 bleibt es beim Einzelaufruf.
 * `--verbose` ergänzt den Aufruf und die ausgewählten Modellnamen. `--logtime` setzt UTC-Zeitstempel im Logfile. Die Logs enthalten keine vollständigen Verbindungsargumente.
+
+## Textspalten und Aufzählungen
+
+Mit `--sqlColsAsText` speichern GeoPackage und PostGIS skalare Aufzählungen als XTF-Code. Das gilt auch mit den Smart-Vorgaben, `--createEnumTabsWithId` oder `--createEnumColAsItfCode`. Lookup-Tabellen behalten ihre eigene Kodierung. Eine tatsächlich mit EXPAND abgebildete Struktur in diesem Profil wird abgewiesen. Der blosse Standardwert von `--expandStruct` verhindert die Anlage nicht.
+
+**Einschränkung beim Originalimport mit `--createEnumTxtCol`.** Bei Enum23b in Verbindung mit Textspalten lässt ili2gpkg 5.5.2 den Fachwert von `attr1b` trotz Erfolgsmeldung weg. ili2pg meldet einen fehlenden Parameter. interlis-db schreibt alle Fachwerte. Beide Werkzeuge können diesen Bestand lesen. Ein verlorener Wert lässt sich aus einem unvollständigen Originalbestand nicht zuverlässig rekonstruieren.
 
 ## Repositorys und Profile für GeoPackage und PostGIS
 

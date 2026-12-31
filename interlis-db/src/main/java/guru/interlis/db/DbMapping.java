@@ -913,7 +913,8 @@ final class DbMapping {
         var roots = storageRoots(plan, crsPair);
         var objects = storageObjects(plan, roots, token);
         checkBasketLayout(plan, objects, schemaOptions);
-        checkLayout(plan, objects, profile, enumOptions, !sqlNotNull);
+        var scalarEnums = enumOptions.scalarColumns(schemaOptions);
+        checkLayout(plan, objects, profile, scalarEnums, !sqlNotNull);
         var wrappedGeometries = DbWrappedGeometry.plan(plan, objects, transformations);
         var geometryComponents = wrappedGeometries.values().stream().map(binding -> binding.component().symbol())
                 .collect(Collectors.toSet());
@@ -976,6 +977,7 @@ final class DbMapping {
                         continue;
                     }
                     if (transformations.contains(AttributeTransformation.EXPANDED_STRUCTURE) && DbExpandedStructure.planned(plan, attribute)) {
+                        DbScalarText.checkExpansion(schemaOptions, attribute.name().declared().toString());
                         var binding = DbExpandedStructure.bind(plan, attribute, names, inheritance,
                                 field -> DbExpandedStructure.planned(plan, field), (path, kind, target) -> {
                             enumOptions.checkExpandedField(kind, path);
@@ -1009,7 +1011,7 @@ final class DbMapping {
                         continue;
                     }
                     var directCollection = describeDirectCollection(plan, relation, attribute, profile, !sqlNotNull,
-                            schemaOptions, enumOptions, crs);
+                            schemaOptions, scalarEnums, crs);
                     if (directCollection.isPresent() && !directCollection.orElseThrow().inline()) {
                         var collection = directCollection.orElseThrow();
                         String helper = allocator.secondaryTable(allocator.local(plan.model(object.model()).orElseThrow().name().declared()),
@@ -1030,8 +1032,8 @@ final class DbMapping {
                         } else {
                             String column = allocator.column(helper, attributeName);
                             element = element.withName(column);
-                            enumOptions.checkAlignment(plan, element);
-                            if (enumOptions.itfCodes() && element.kind() == Kind.ENUMERATION) element = element.withItfCodes();
+                            scalarEnums.checkAlignment(plan, element);
+                            if (scalarEnums.itfCodes() && element.kind() == Kind.ENUMERATION) element = element.withItfCodes();
                             if (enumOptions.textColumns() && (element.kind() == Kind.ENUMERATION || element.kind() == Kind.BOOLEAN)) {
                                 var label = DbEnumText.describe(plan, element, enumOptions.beautify());
                                 checkColumnName(attribute, label.column(), true, false, backend);
@@ -1087,8 +1089,8 @@ final class DbMapping {
                         String column = allocator.column(owner, storageName);
                         checkColumnName(attribute, column, object.kind() == SymbolKind.STRUCTURE, !split && discriminator, backend);
                         var named = binding.withName(column).withStrokeArcs(plan, strokeArcs);
-                        enumOptions.checkAlignment(plan, named);
-                        if (enumOptions.itfCodes() && named.kind() == Kind.ENUMERATION) named = named.withItfCodes();
+                        scalarEnums.checkAlignment(plan, named);
+                        if (scalarEnums.itfCodes() && named.kind() == Kind.ENUMERATION) named = named.withItfCodes();
                         if (enumOptions.textColumns() && (named.kind() == Kind.ENUMERATION || named.kind() == Kind.BOOLEAN)) {
                             var textLabel = DbEnumText.describe(plan, named, enumOptions.beautify());
                             checkColumnName(attribute, textLabel.column(), object.kind() == SymbolKind.STRUCTURE, discriminator, backend);
@@ -1112,7 +1114,7 @@ final class DbMapping {
         var version = plan.model(plan.rootModels().getFirst()).orElseThrow().languageVersion();
         var mapping = new DbMapping(plan, version, tables, compositions, associations, crsPair, plan.rootModels(),
                 inheritance, schemaOptions, Map.of(), Map.of());
-        mapping.checkEnumLookupIds(enumOptions);
+        mapping.checkEnumLookupIds(scalarEnums);
         return mapping;
     }
 

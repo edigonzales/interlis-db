@@ -57,4 +57,17 @@ final class RefinedCollectionStorageTest {
         assertCliSuccess(db, "export", DERIVED, "refined", output);
         assertDelivery(output, List.of("third"), List.of("One", "Three"));
     }
+
+    @ParameterizedTest
+    @EnumSource(Backend.class)
+    void refinedTextCollectionsRetainTheirCodesWithDisplayNames(Backend backend) throws Exception {
+        var fixture = RefinedCollectionFixture.create(work);
+        var db = POSTGIS.target(work.resolve("refined-text.gpkg"), backend);
+        assertSchemaWithIdentityColumns(db, DERIVED, fixture.derivedSource(), "--model-file", fixture.baseSource().toString(),
+                "--sql-cols-as-text", "--beautify-enum-disp-name");
+        assertCliSuccess(db, "import", DERIVED, "refined", fixture.delivery());
+        try (var sql = db.connect()) {
+            assertEquals("Two", scalar(sql, "SELECT statuscodes FROM " + db.table("entry_statuscodes") + " WHERE t_seq=0"));
+        }
+    }
 }

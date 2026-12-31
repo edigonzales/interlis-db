@@ -11,6 +11,13 @@ import guru.interlis.transfer.TransferPlan;
 record DbEnumOptions(boolean itfCodes, boolean textColumns, boolean beautify, Lookup lookup) {
     static final DbEnumOptions DEFAULT = new DbEnumOptions(false, false, false, Lookup.NONE);
 
+    // Text storage overrides numeric codes on scalar columns. SETTINGS, lookup tables
+    // and SQL arrays still use the requested options.
+    DbEnumOptions scalarColumns(java.util.Set<Ili2dbLayout.SchemaOption> options) {
+        return options.contains(Ili2dbLayout.SchemaOption.SCALAR_TEXT)
+                ? DEFAULT : this;
+    }
+
     boolean numeric() { return itfCodes || lookup == Lookup.WITH_ID; }
 
     void checkAlignment(TransferPlan plan, DbMapping.Column column) {

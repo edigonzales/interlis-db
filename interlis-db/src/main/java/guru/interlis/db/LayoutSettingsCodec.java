@@ -185,7 +185,6 @@ final class LayoutSettingsCodec {
             if (optionalSetting(settings, rule.tag(), rule.value())) schemaOptions.add(option);
         }
         var enabled = Set.copyOf(schemaOptions);
-        DbScalarText.checkProfile(enabled, enumOptions, defaults);
         if (Ili2dbLayout.MULTIPLE_GEOMETRIES.equals(geometryLayout)) {
             return new Settings(false, defaultEpsg, modelEpsg, referenceEpsgHeader, multiSrs, srsModels, indexes,
                     sqlEnableNull, inheritance, strokeArcs, defaults, enumOptions, enabled, rowIdColumn, byTopic, naming);

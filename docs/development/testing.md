@@ -1139,3 +1139,7 @@ Die [DuckDB-Aufträge](parity-v/README.md) setzen JDK 25 und das lokal installie
   :interlis-db:check :interlis-db:dbTest --tests '*DuckDbStorageTest' \
   :interlis-db:dbInteropTest --tests '*DuckDb*DistributionInteropTest'
 ```
+
+## Etappe W
+
+`TextMappingDistributionInteropTest` prüft Simple23 und Enum23b im Standardprofil und mit `--noSmartMapping`. Beide Werkzeuge legen auf GeoPackage und PostGIS an, das jeweils andere importiert und beide exportieren. SQL und XTF prüfen die Codes pro TID, die Lookup-Tabellen und die [Grenzen der Referenz](../usage/compatibility.md#textspalten-und-aufzählungen). Ein später XML-Fehler lässt Fach- und Registertabellen leer. Die Wiederholung verwendet dieselben Kennungen. ExpandStruct24 mit Textspalten dient als Gegenbeispiel für eine tatsächlich expandierte Struktur. Der Originalimport scheitert bei der Attributauflösung. Der Ersatz erhält bei abgelehntem Export die bestehende Datei.

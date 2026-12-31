@@ -1,115 +1,126 @@
-# Vom Stand nach N zum Drop-in-Replacement für ili2db
+# Featureparität mit ili2db 5.5.2 nach Etappe V
 
-**Ausgangsmessung vom 29. Dezember 2026 · interlis-db `9168f4c` · Referenz 5.5.2**
+**Stand vom 31. Dezember 2026 · interlis-db `1b9c01c`** · [Abgeschlossener Plan O bis V](feature-parity-plan-o-v.md) · [Neue Gegenproben](parity-after-v/README.md)
 
-**O bis V sind umgesetzt.** Die [Mischtests](testing.md#etappe-o) und die [CRS-Gegenproben](testing.md#etappe-r) prüfen den Werkzeugwechsel. Die [Transferreihe S](parity-s/README.md) zeigt bei 297 von 306 Varianten mit erfolgreichem Referenzimport gleichwertige Ergebnisse. Neun Varianten sind bewusst ausgeschlossen. Der [Optionsnachweis](../usage/ili2db-process.md) umfasst nach den [Betriebsaufträgen in T](testing.md#etappe-t) 111 von 120 Namen, davon 104 von 112 für GeoPackage und 109 von 118 für PostGIS. Das ist noch keine allgemeine Austauschfreigabe. [U](parity-u/README.md) prüft vollständige Einsatzprofile. Java 25 bleibt Voraussetzung.
+**Zuerst die Standardabbildung in W und X korrigieren.** Der Ersatz kann bereits die [geprüften Auftragsfolgen](parity-u/README.md) auf GeoPackage und PostGIS übernehmen. Für einen allgemeinen Austausch gibt es noch reproduzierbare Blocker. Schon `--sqlColsAsText` beim einfachen Modell Simple23 verhindert mit den Smart-Vorgaben die Anlage, den Import und das Lesen eines Originalbestands. Das betrifft zwei Anbieter und drei Operationen. W und X behandeln zusammen 23 der 57 neu gemessenen Abweichungen. Anschliessend schliesst Y die letzte Lücke bei den Optionsnamen.
 
-Der Massstab ist ein vollständiger Auftrag. Wir tauschen das entpackte Verzeichnis am selben Pfad aus. Argumente, Konfiguration, Arbeitsverzeichnis, Laufzeit und Datenbank bleiben gleich. Das Original muss danach ohne Migration wieder übernehmen können. GeoPackage und PostGIS haben für INTERLIS 2.3 und 2.4 gleichen Vorrang. [DuckDB](parity-v/README.md) behält die bisherigen 48 Kombinationen und ergänzt Prüfungen für bestehende Schemata, SQL-Namen, Betrieb und weitere XY-Geometrien.
+## Was der heutige Stand belegt
 
-## Ausgangslage nach N
-
-| Nachweis | GeoPackage | PostGIS | Aussage |
+| Messung | GeoPackage | PostGIS | Bedeutung |
 |---|---:|---:|---|
-| [Schemaanlage](parity-i/schema.csv) | 151/151 | 151/151 | Erfolgreiche Neuanlagen des Originals, die auch dem Ersatz gelingen |
-| [Physischer Katalog](parity-i/README.md) | 32/151 | 60/151 | Alle verglichenen Merkmale gleich |
-| [Import mit Validierung](parity-j/transfer.csv) | 147/153 | 147/153 | Erfolgreiche Importe des Originals, die auch dem Ersatz gelingen |
-| [Lesen des Originalimports](parity-j/README.md) | 151/153 | 151/153 | Ersatz kann exportieren, unabhängig vom Inhaltsvergleich |
-| [Vergleich in beiden Richtungen](parity-j/transfer.csv) | 146/153 | 147/153 | Alle vier Vergleiche von Exporten und unabhängigen Importen ergeben `gleich` |
-| [CLI-Optionen](../usage/ili2db-process.md) | 88/112 | 95/118 | Mindestens ein Prozessvergleich je Optionsname |
-| [Neue gezielte Gegenproben](parity-after-n/README.md) | 12/23 | 12/23 | Ersatz meldet wie das Original Erfolg. Bewusst auf Lücken ausgerichtete Auswahl |
+| [Optionsnamen im vereinbarten Umfang](../usage/ili2db-process.md) | 104/104 | 109/110 | Mindestens ein Prozessvergleich je Name. Es fehlt `--setupPgExt`. |
+| [Schemaanlage](parity-i/schema.csv) | 151/151 | 151/151 | Erfolgreiche Originalanlagen, die auch dem Ersatz gelingen |
+| [Identische Katalogmerkmale](parity-i/README.md) | 32/151 | 60/151 | Alle verglichenen physischen Merkmale stimmen überein |
+| [Export des Originalimports](parity-s/transfer.csv) | 153/153 | 153/153 | Erfolgreicher Prozess mit dem Ersatz, unabhängig vom Inhalt |
+| [Gleichwertiger Transfer](parity-s/README.md) | 148/153 | 149/153 | Beide Leser und beide Schreiber mit aktiver Validierung |
+| [Neue Gegenproben](parity-after-v/probes.csv) | 29 von 34 | 28 von 33 | **Abweichungen** bei mindestens einem Aufruf mit erfolgreicher Referenzfolge |
 
-Die Reihen haben verschiedene Nenner. I prüfte 81 ILI-Dateien in zwei Profilen und zwölf zusätzliche Aufrufe je Datenbank. 46 der insgesamt 348 Referenzanlagen scheiterten und zählen nicht als Erfolg. J prüfte 89 XTF-Dateien in zwei Profilen. Die acht Zusatzfälle mit abgeschalteter Validierung sind oben ausgenommen. Die beiden Profile sind Standard und `--noSmartMapping --sqlEnableNull --defaultSrsAuth EPSG --defaultSrsCode 2056`. Ein Test mehrerer Varianten derselben Lieferung ist kein Nachweis für weitere Modelle.
+[U](parity-u/README.md) wiederholte 348 Schemafälle und 1 456 Transferkombinationen. Diese Messung auf dem Stand von U bleibt die letzte vollständige Reihe. Für [V](parity-v/README.md) folgten gezielte Prüfungen. Die neue Messung auf V umfasst 36 bewusst schwierige Varianten pro Anbieter. Bei fünf der insgesamt 72 Varianten scheitert bereits die Referenz. **57 der 67 übrigen Varianten zeigen mindestens einen Abbruch beim Ersatz.** Dazu zählen wiederholte Ursachen in unterschiedlichen Kombinationen. Die Zahlen lassen sich weder zur S-Reihe addieren noch als Erfolgsquote für fremde Jobs lesen.
 
-* **Physische Gleichheit.** Von 210 abweichenden Anlagen unterscheiden sich 186 ausschliesslich bei Metadatenschlüsseln und Indizes. Bei weiteren 21 registriert GeoPackage zusätzliche Geometrieerweiterungen, bei zwei weicht der SQL-Text ab. Bei einer PostGIS-Anlage (`ReferenceExt24`) sind zwei Spalten in Hilfstabellen anders geordnet. Die [Entscheidungen aus I](parity-i/README.md) bleiben sichtbar. Indexpräfixe und positionale SQL-Zugriffe können relevant sein. Die wechselnde Schlüsselreihenfolge des Originals künstlich nachzubauen hat geringe Priorität.
-* **Werkzeugwechsel.** [K](parity-k/README.md) prüft Änderungen an Beständen. [M](parity-m/README.md) dokumentiert 16 Auftragsfolgen einschliesslich Fehler, Rollback und Wiederholung sowie Transfers mit 100 000 einfachen Objekten. Alle 184 Prozesse endeten wie erwartet. Für komplexe Geometrien und Referenzgraphen fehlt der Volumennachweis.
-* **Aktualität.** I und J sind die letzten vollständigen Vergleichsreihen ihrer Etappen. M wiederholte zehn der 89 XTF-Lieferungen. [N](parity-n/README.md) meldet 1 716 bestandene Tests und fünf ausgelassene optionale Tests. Für diesen Plan wurden die Tabellen neu ausgewertet und die [23 Aufrufe](parity-after-n/probes.csv) je Datenbank separat gemessen. Eine vollständige Wiederholung auf dem Stand N steht aus.
-* **Betrieb.** Die [Startprobe](parity-m/runtime.csv) zeigt eine harte Grenze. Das Original startet auch unter Java 17 und 21, der Ersatz benötigt Java 25. Für einen Auftrag mit älterer JVM ist der Austausch heute ausgeschlossen.
+* **Physisches Schema.** Bei 186 der 210 abweichenden Anlagen unterscheiden sich ausschliesslich Schlüssel und Indizes der Metadaten. 21 betreffen zusätzlich oder ausschliesslich GeoPackage-Erweiterungen, zwei den DDL-Text und eine die physische Spaltenreihenfolge bei `ReferenceExt24`. Die [Unterschiede](parity-i/differences.csv) bleiben sichtbar. Reproduzierbare Unterschiede mit Auswirkung auf bestehendes SQL haben Vorrang.
+* **Transfer.** Die neun Ausnahmen aus S bleiben erhalten. Acht Varianten verlieren beim Original den zweiten Punkt von `Attr8`, bei einer fehlen dem Originalexport geerbte Geometrien. `ExpandStruct24a` im angeglichenen Profil scheitert schon beim Referenzimport und liegt ausserhalb der 306. Das Nachbilden eines Datenverlusts ist kein Abnahmeziel.
+* **Weitere Modelle.** [U](parity-u/corpus.csv) ordnete 97 zusätzliche Pfade zu. 25 betreffen Mapping, elf Compiler und zwei Modellquellen. Drei weitere sind Teilprofile. Es handelt sich um Dateien, teils mehrere pro Auftrag. Z bis AB übernehmen diese Fälle.
+* **DuckDB.** Die Freigabe umfasst die [48 bisherigen Kombinationen](parity-n/README.md) und die [Zusatzfälle aus V](parity-v/README.md). [52 von 112 Namen](../usage/ili2duckdb-5.5.2.md) haben Prozessbelege. Nach Abzug derselben acht Ausschlüsse bleiben 104 Namen im Vergleich, davon 39 nur im Parser und 13 zusätzlich gesperrt.
 
-## Priorisierter Plan O bis V
+## Umfang und gemeinsames Abnahmekriterium
 
-P0 beseitigt reproduzierte Blocker für Bestände und bereits angebotene Funktionen. P1 schliesst weitere Lücken im XTF-Profil. P2 erweitert anschliessend DuckDB. Jede Etappe liefert die Funktion, die Mischtests beider Werkzeuge und den aktualisierten Optionsnachweis zusammen.
+**Java 25 ist die bewusst gewählte Laufzeit.** Die Java-Version zählt weder als Paritätslücke noch als künftige Arbeit. Vergleichsgegenstand sind die ausgelieferten Starter 5.5.2 mit INTERLIS 2.3/2.4 und XTF. INTERLIS 1, ILIGML, die Abbildungsregeln von ili2db 3.x, GUI und externe Plugins bleiben ausgeschlossen. Das betrifft `--translation`, `--skipPolygonBuilding`, `--keepAreaRef`, `--ILIGML20`, `--export3`, `--ver3-translation`, `--gui` und `--plugins`. Modellierte Übersetzungen mit `TRANSLATION OF` bleiben im Umfang. Für die zwei primären Anbieter sind damit 111 von 112 unterschiedlichen Optionsnamen belegt, bei 120 Namen insgesamt.
 
-### O · P0 · Schema erneut anwenden und ergänzen
+Ein Auftrag ist austauschbar, wenn der Wechsel der entpackten Distribution am selben Pfad genügt. Argumente, Dateien, Konfiguration, Arbeitsverzeichnis und Datenbank bleiben gleich. Ein zusätzlicher Schalter, eine korrigierte Eingabe oder eine abgeschaltete Validierung zählt nur als Diagnosehilfe. Jede Etappe enthält ihre Tests und die Aktualisierung der Nachweise.
 
-**Erster Test.** Das Original legt `Places` an und importiert `Bern`. Auf je einem frischen solchen Bestand denselben Schemaimport wiederholen, `Simple23.ili` ergänzen oder `--import --doSchemaImport --models Simple23` mit `Simple23a.xtf` ausführen. Heute scheitern alle sechs Ersatzaufrufe. Nach einer Ergänzung durch das Original kann der Ersatz bereits importieren.
+1. Den unveränderten Aufruf zuerst mit dem Original prüfen. Bei jedem betroffenen Anbieter das Schema mit dem Original anlegen, mit dem Ersatz schreiben und mit beiden lesen. Danach die Rollen tauschen. Auch einen befüllten Originalbestand übernehmen und wieder an das Original übergeben.
+2. SQL-Katalog, SETTINGS, TRAFO, Zuordnungstabellen, Nutzdaten und XTF einschliesslich Header vergleichen. Gespeicherte IDs, TIDs, BIDs, Referenzen und Reihenfolgen bleiben erhalten. Bei unabhängigen Neuanlagen dürfen neu erzeugte technische IDs mit eindeutiger Zuordnung abweichen.
+3. Einen späten Fehler provozieren, Daten, Metadaten und bisherige Ausgabedatei kontrollieren und korrigiert wiederholen. Die [Schutzregeln aus K](parity-k/README.md) bleiben bestehen. Exitcodes und von Skripten genutzte Meldungen von interlis-db prüfen. Compiler- und Validatorausgaben bleiben unverändert.
+4. Jede Abweichung pro Aufruf mit Ursache, betroffenem Folgejob und Gegenprobe festhalten. Offene Befunde verhindern die Freigabe dieses Auftrags. Ein Referenzfehler bleibt separat ausgewiesen.
 
-* In [Ili2dbCli](../../interlis-db/src/main/java/guru/interlis/db/Ili2dbCli.java) und [DatabaseApplication](../../interlis-db/src/main/java/guru/interlis/db/DatabaseApplication.java) Neuanlage, kompatible Wiederholung, additive Ergänzung und Konflikt unterscheiden. Für kompatible Starter die vorhandene Logik aus `StoredLayout`, `SchemaDelta` und dem nativen `--add-models` verwenden. Der Nutzer braucht keinen neuen Schalter.
-* Vorhandene Namen, SETTINGS, Modellquellen und Bindungen prüfen. Die Einschränkungen der nativen Erweiterung für Smart-Mapping und Pflichtspalten mit dem Referenzkatalog abgleichen. Keine automatische Änderung bestehender Fachspalten. Ergänzung und kombinierter Import gehören in dieselbe Transaktion.
+## Reihenfolge
 
-**Abnahme.** `repeat`, `more` und `combined` bestehen auf beiden Datenbanken, auch mit vertauschten Werkzeugen. Das Original liest anschliessend beide Modelle, die alte ID bleibt erhalten und `classa1.attr1` enthält beim Import `gugus`. Konflikt, geänderte Modellquelle, fremde Tabelle und später XTF-Fehler hinterlassen weder Teilschema noch geänderte Fach- oder Registerdaten. Der korrigierte Auftrag gelingt.
+P0 behebt belegte Abbrüche bei der Schemaanlage und der Weiterverwendung von Originalbeständen. P1 deckt weitere Abbildungen und Betriebsabläufe ab und prüft den gesamten Stand. P2 erweitert DuckDB. Die Zahlen beziehen sich auf die 57 abweichenden Varianten der neuen Reihe, jeweils über beide Anbieter zusammen. Die [CSV](parity-after-v/probes.csv) ordnet jede Variante genau einer Etappe zu. Abhängigkeiten wie die Modellwahl für CHBase werden bereits in Z behandelt.
 
-### P · P0 · Lücken bei bekannten Optionen und Originalbeständen schliessen
+| Priorität | Etappe | Gegenstand | Messbarer Ausgangspunkt |
+|---|---|---|---|
+| P0 | W | Textspalten und Aufzählungen | 13 Abweichungen |
+| P0 | X | Pflichtprüfungen und Schemaerweiterung | 10 Abweichungen |
+| P0 | Y | PostgreSQL-Erweiterungen | Separater Test, einziger fehlender Optionsname |
+| P0 | Z | Modellwahl, XTF-Header und Abhängigkeiten | 12 Abweichungen |
+| P0 | AA | Externe Referenzen, Assoziationen und Übersetzungen | 6 Abweichungen |
+| P0 | AB | CHBase, Mehrsprachigkeit und Kataloge | 16 Abweichungen |
+| P1 | AC | Physisches Schema, Geometrien und CRS | Katalogbefunde aus I und offene Abbildungen |
+| P1 | AD | Bestehende Skripte und vollständige Austauschprüfung | Teilprofile und Wiederholung mit denselben ZIPs |
+| P2 | AE | DuckDB | 39 Parsernachweise und 13 zusätzliche Sperren |
 
-Vier Fälle aus den [Gegenproben](parity-after-n/README.md) als feste Regressionstests aufnehmen. Die ersten drei betreffen die Abbildung, der vierte den Rückweg.
+### W · Textspalten mit den tatsächlichen Smart-Vorgaben
 
-| Fall | Zu klärende Regel | Abnahme |
-|---|---|---|
-| `AssocNtoN_Extended` | Identität und Vererbung des Links `Gebaeude_BesitzerIn` | Links, Ziel-IDs und Typdiskriminator über SQL und beide Leser prüfen |
-| `UniqueIndex24` mit `--createUnique --multiSrs` | Die Prüfung in `SchemaPlan.requiredColumns` scheitert am optionalen `ClassA.attr2` mit zwei CRS | Nullbarkeit und eindeutige Schlüssel je CRS mit dem Original vergleichen, gültige und ungültige Belegung testen |
-| `Enum23b` mit `--sqlColsAsText --createEnumTabs` | Vorrang der Textabbildung und tatsächliche Enum-Tabellen | Spaltentypen, Codes und Metadaten sowie beide Importe prüfen |
-| `EnumOkA;EnumOkB` | `INHERITANCE` für `Basis.Struct2` aus Originalbestand und Modellliste im XTF-Header | Beide Leser exportieren beide Bestände mit der angeforderten Modellliste, denselben BIDs, TIDs und Strukturen |
+`DbScalarText.checkProfile` weist `EXPANDED_STRUCTURE` schon als aktive Voreinstellung ab. `Ili2dbCli` aktiviert sie standardmässig. Zuerst `text` und `textnosmart` aus der [CSV](parity-after-v/probes.csv) als Regressionstests übernehmen. Die Entscheidung an der tatsächlichen Abbildung des Attributs treffen. Dieselbe Regel bei Neuanlage, in `DbSchemaReader` und beim Ergänzen verwenden.
 
-**Abnahme.** Die Gegenproben `mix`, `generics`, `AssocNtoN_Extended` und `exportRef` bestehen auf beiden Backends. `exportDB` muss zusätzlich den Headervergleich bestehen. Die zehn mit passender Modellwahl und Optionen ausführbaren Referenzanlagen aus den bisherigen Fehlerfällen bleiben als eigene Reihe erhalten. Beschädigte Metadaten müssen weiterhin scheitern.
+Für Enum23b die physische Textspalte von der zusätzlichen Lookup-Tabelle, den IDs, ITF-Codes und Anzeigespalten unterscheiden. `--createEnumTabs`, `--createEnumTabsWithId`, `--createSingleEnumTab`, `--createEnumColAsItfCode` und `--createEnumTxtCol` je mit Standardmapping und `--noSmartMapping` vergleichen.
 
-### Q · P1 · Physische Namen und übersetzte Modelle
+**Abnahme.** Simple23 enthält `gugus` und Enum23b liefert für TID 2 den Code `Test2.Test2a` aus den richtigen Spalten. Zuordnung, Lookup-Zeilen und Rückexport stimmen. Die Referenzfehler bei `expand` auf beiden Anbietern und bei `label` auf PostGIS gesondert prüfen. Ein leerer Zusatztext darf keinen Fachwert vernichten.
 
-`--disableNameOptimization`, `--maxNameLength`, `--nameLang`, `--createNlsTab` und `--iliMetaAttrs` über dieselbe Namensplanung für Anlage und Ergänzung abbilden. Mit `Simple23`, `UniqueIndex24` und `EnumOk` beginnen. Für lange Namen, gleiche Präfixe, Sprachreihenfolge, reservierte Wörter und widersprüchliche externe Metadaten jeweils die Referenzwirkung erheben. Beim Lesen gelten die gespeicherten Zuordnungen.
+### X · Smart1, Smart2 und Ergänzungen bestehender Schemata
 
-**Abnahme.** `plain`, `limited`, `transnames` und `nls` bestehen auf beiden Datenbanken. Alle elf heute abgewiesenen Aufrufe je Datenbank aus der Zusatzreihe sind damit abgedeckt. SQL-Namen, Fremdschlüssel, Indizes, CLASSNAME, ATTRNAME und Übersetzungstabellen vergleichen. Ein bestehender SQL-Join und ein Originalexport funktionieren nach dem Wechsel unverändert.
+In `SchemaPlan` und `StoredLayout` die wirksamen `--createMandatoryChecks` mit Simple23 und Assoc1 für Smart1, Smart2 und newClass abgleichen. Bei `Assoc1.Test.StructA2.refa2` den zusätzlichen ATTRNAME-Eintrag für die Prüfbedingung von der Zielspalte unterscheiden. Ein beschädigtes Mapping muss weiterhin scheitern.
 
-### R · P1 · CRS und Domänen durchgängig unterstützen
+`DatabaseApplication.applyAddition` und `SchemaDelta` sollen den gespeicherten Schlüssel und die aktiven Prüfungen auch bei einer unabhängigen Ergänzung übernehmen. `rowkey` und `mandatory` erweitern ein befülltes Simple23 um Enum23b. Zusätzlich `--import --doSchemaImport` und eine Wiederholung prüfen.
 
-`--modelSrsCode`, `--domains`, `--altSrsModel` und `--exportCrsModels` zusammen mit `--multiSrs` prüfen. Die vorhandene Paarzuordnung in `DbCrsPair` als Ausgangspunkt nehmen. An `CrsCoord23`, `MultiCrs24` und `GenericValueRanges24` die Rangfolge von Optionen, Modellangaben, generischen Domänen und gespeicherten Einstellungen bestimmen.
+**Abnahme.** Der alte Schlüssel, `o1` und `gugus` bleiben erhalten. Bei `RowKey` führen auch die neuen Tabellen den richtigen Primärschlüssel. Beide Werkzeuge können anschliessend beide Modelle lesen und ändern. Unzulässige Referenzen, abweichende Schlüssel und fehlgeschlagene kombinierte Importe hinterlassen keinen Teilbestand. Bestehende Fachtabellen werden nicht stillschweigend umgebaut.
 
-**Abnahme.** Beide Erzeuger und Leser stimmen bei Geometriespalten, SRID, Dimension, Koordinaten, Basket-Domänen und Modellnamen im Export überein. Falsche oder mehrdeutige Zuordnungen scheitern vor dem Schreiben. Keine stillschweigende Umdeklaration eines CRS.
+<a id="eingeplant-für-postgresql"></a>
 
-### S · P1 · Die 13 offenen Varianten aus J entscheiden
+### Y · Automatische Einrichtung von PostgreSQL-Erweiterungen
 
-* Viermal `MultiSurfaceArea24` blockieren berührende Ringe den Import und das Lesen des Originals. Geometrie vor und nach der Grenzkorrektur vergleichen. `--disableBoundaryRecoding`, `--skipGeometryErrors` und `--forceTypeValidation` mit gültigen und tatsächlich fehlerhaften Gegenbeispielen testen. Die Validierung bleibt standardmässig aktiv.
-* Achtmal `BagOfPrimTypes24` und `ListOfPrimTypes24` verliert das Original beim Rückweg den zweiten Punkt von `Attr8`. Prüfen, ob beide Werkzeuge beide Punkte mit derselben Ablage erhalten können. Sonst den expliziten Abbruch mit Rollback beibehalten. XML-Fragmente in `Attr5` nach dem Parsen vergleichen.
-* Einmal `MultipleGeomAttrsExtendedClass_a` fehlen dem Original im angeglichenen GeoPackage-Export die geerbte Linie und Fläche. Eingabewerte erhalten und die Auswirkung des Rückwechsels dokumentieren. Separat bleibt `ExpandStruct24a` im angeglichenen Profil wegen der fehlenden Spalte `farben0_t_type` bereits beim Original eingeschränkt.
+`--setupPgExt[=B]` nur für ili2pg durch den Verbindungsauftrag bis `PostgisBackend.open` führen. Vor der PostGIS-Prüfung bei expliziter Aktivierung zuerst `postgis`, dann `"uuid-ossp"` mit `CREATE EXTENSION IF NOT EXISTS` in der Zieldatenbank aktivieren. Keine Rechteerhöhung und keine Installation von Systempaketen. Ohne Schalter und mit `=false` bleibt die Einrichtung aus.
 
-**Abnahme.** Alle 306 Varianten mit erfolgreichem Referenzimport erneut vergleichen. Jeden Restfall als gleichwertig, bewusst ausgeschlossen oder offen ausweisen. Zusätzlich `--skipReferenceErrors` mit fehlenden, verspäteten und mehrdeutigen Zielen prüfen. Keine verwaisten Referenzen und kein stiller Datenverlust. Ein ausgeschlossener Job bleibt aus der Austauschzusage herausgenommen.
+**Abnahme.** [Die beobachtete Transaktionsgrenze](parity-after-v/README.md#postgresql-erweiterungen) nachweisen. Nach einem fehlerhaften Nachskript bleiben die Erweiterungen beim Original installiert. Die Fachtabelle fehlt. Zusätzlich leere und vorbereitete Datenbanken, fehlende Rechte, Abbruch bei der zweiten Erweiterung, wiederholte Aufrufe, Import, Export und `--validate` im Testcontainer vergleichen. Bei Erfolg den Optionsnachweis auf 110/110 für PostGIS und 112/112 gemeinsame und anbieterspezifische Namen aktualisieren.
 
-### T · P1 · Bestehende Betriebsabläufe abdecken
+### Z · Modellwahl aus der Lieferung und gespeicherten Quellen ableiten
 
-* `--createscript` und `--dropscript` aus demselben Schemaplan ableiten. Erzeugtes SQL auf einer leeren zweiten Datenbank ausführen, Originalimport und Export prüfen. Rückbau muss fremde Objekte erhalten.
-* Bei `--attachmentsPath` Dateipfade, Kollisionen, Abbruch und Wiederholung prüfen. Bei Repositorys, MetaConfig und Validierung die [Teilprofile aus L](parity-l/README.md) anhand realer Jobs erweitern. Priorität haben `ch.interlis.referenceData`, Suchreihenfolge, `--validConfig` und die Wiederverwendung von `--exportMetaConfig`. Die Referenz schreibt hier auch `disableValidation=true`. Den wirksamen Prüfmodus beim Folgeimport ausdrücklich testen.
-* GeoPackage akzeptiert im Original `--idSeqMin` und `--idSeqMax` ohne wirksame Begrenzung. Nach Gegenprobe dieselben gültigen Parameter und Fehlerfälle übernehmen und die Wirkung dokumentieren. PostGIS muss weiterhin echte Sequenzgrenzen durchsetzen.
+`ModelSelection.header` behält derzeit die Modellnamen. `JobResources.model` sucht im Index zuerst 2.4, dann 2.3. Die Sprachversion der Lieferung über die vorhandene Headerprüfung des Transfer-SDK bis zur Auflösung der Wurzelmodelle und ihrer Importe erhalten. Gemischte Indexe mit Simple und Basis testen. Modellversion und INTERLIS-Sprachversion getrennt behandeln.
 
-**Abnahme.** Je ein vollständiger Konfigurations-, Skript- und Anhangsauftrag mit Fehler und Wiederholung pro Anbieter. Exitcode, stdout, stderr, Logdateien, SQL und erzeugte Dateien prüfen. Bei interlis-db die von Skripten ausgewerteten Signale angleichen. Compiler- und Validatorausgaben bleiben unverändert.
+Bei MultiLine1, MultiSurface1 und MultilingualText1 die im Header genannten Modelle, die für die Kompilation benötigten Quellen und die zu speichernden Fachklassen unterscheiden. `%ILI_FROM_DB` und die explizite Modellwahl müssen beide funktionieren. Unbekannte Objekte, nicht auflösbare Abhängigkeiten und widersprüchliche Quellen bleiben Fehler.
 
-### U · P1 · Austausch für benannte Einsatzprofile freigeben
+**Abnahme.** `mixed23` speichert `a23`. Für `mixed24` die alten Attribute im 2.4-Header gezielt im kompatiblen Leser des Transfer-SDK gegen das Original prüfen. Die unveränderte Datei mit `a24` ist der Massstab. Eine Sonderbehandlung darf das strikte native Profil nicht ändern. Bei `line` und `surface` mit und ohne explizite Modellwahl alle Teile, Punkte, SRIDs und die Nullvariante prüfen. Der funktionierende Export aus Originalbeständen bleibt erhalten.
 
-**Ab O mitführen.** Java 25 als heutige Voraussetzung ausweisen. Für Zielumgebungen mit Java 17 oder 21 früh die niedrigste gemeinsame Laufzeit von DB, Compiler, Transfer, Validator und Treibern prüfen. Wenn eine ältere JVM erforderlich ist, das gesamte ausgelieferte Paket damit testen. Der Build bleibt auf JDK 25. Bis zum Nachweis gilt die Einschränkung weiter.
+### AA · Externe Ziele bei Teillieferungen und Übersetzungen
 
-Den [bestehenden CI-Lauf](../../.github/workflows/database-tests.yml) um einen getrennten, wiederholbaren Vergleich vor einer Freigabe ergänzen. Die vollständigen Matrizen aus I und J, die Zusatzreihe, [JobExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/JobExchangeTest.java) und die [DB-Suiten](testing.md) mit denselben Archiven ausführen. Den normalen JVM-Check dienstfrei halten. Erwartungswerte nur nach erklärtem Vergleich ändern.
+Zuerst `Oid2a.xtf` und `Oid2b.xtf` separat mit eingeschalteter Validierung importieren. `ReferenceLookup` und `DbValidation` müssen dasselbe Ziel im gültigen Transaktionsstand sehen. Die Referenzdaten über den vorgesehenen Validatorvertrag bereitstellen. Dabei nur die erforderlichen Objekte lesen. Keine pauschale Unterdrückung von `REFERENCE_TARGET_MISSING`. Bei CatalogueSurvey 2.3 und 2.4 auch den einzelnen Survey-Export prüfen.
 
-Unter `test/data` des Referenz-Tags liegen 128 ILI- und 139 XTF-Dateien. 47 bzw. 50 Pfade fehlen in I bzw. J. Darunter sind auch Abhängigkeiten, Mehrfachkopien und andere Sprachversionen. Die Dateien den ursprünglichen Testaufträgen zuordnen. Ausführbare 2.3/2.4-Fälle wie Katalogreferenzen, mehrteilige Lieferungen und CRS-Varianten in die jeweilige Vergleichsreihe aufnehmen. Ein fehlender Pfad allein belegt keine Funktionslücke.
+Dann in `DbMapping` die topicübergreifende 1:1-Beziehung von Assoc2 und in `DbTranslations` die kanonische Zuordnung von Rollen und Strukturreferenzen in Translation23 behandeln. Die vier Assoc2-Dateien und die acht Kombinationen aus Ursprungs- und Übersetzungssprache aus U verwenden.
 
-**Abnahme.** Für jeden freigegebenen Job je Backend mindestens einen Wechsel Original → Ersatz → Original und die Gegenrichtung nachweisen. Einen komplexen Volumenfall mit mehreren Baskets, Geometrien, Vorwärtsreferenzen und spätem Fehler ergänzen. Bestehende Jobskripte mit Version, Argumenten, Eingaben und erwarteten Ausgaben aufnehmen. Korpuslücken und Referenzfehler getrennt ausweisen. Keine ungeklärte Abweichung innerhalb des freigegebenen Profils.
+**Abnahme.** Der SQL-Join `classdb.a → classda.t_id` trifft die gespeicherte UUID. In Assoc2 zeigt `b2` auf `a2`. Beide Leser erhalten Identität, Sprache und Basketzuordnung auch nach einem Update. Falsche BID, falscher Typ, uneindeutiges, gelöschtes oder fehlendes Ziel führen zum Rollback. Der korrigierte Folgejob gelingt ohne `--disableValidation`.
 
-### V · P2 · DuckDB erweitern
+### AB · CHBase mit unveränderten Originalmodellen
 
-[N](parity-n/README.md) belegt 48 Kombinationen für ausgewählte XY-Jobs. Vor V hatten von [112 Optionen](../usage/ili2duckdb-5.5.2.md) 32 einen Prozessbeleg, 52 nur einen Parsernachweis und 28 waren ausgeschlossen. [V](parity-v/README.md) erreicht 52 Prozessnachweise, 39 Parsernachweise und 21 Ausnahmen. Zuerst die in O bis U tatsächlich benötigten Varianten mit DuckDB wiederholen, dann Layout-Ergänzung, Arrays und weitere Geometrien prüfen.
+Auf Z aufbauen. Bei MultilingualText1 die Nullbarkeit der Sprachspalten, bei MultilingualText_V2 die geerbte Komposition und bei MultilingualTextCustom die explizite Abbildung in `DbTextExpansion` mit den Referenztabellen vergleichen. Für `meta` die betroffene Datei und Kodierung isolieren. Ein unlesbares, tatsächlich benötigtes Modell muss eindeutig gemeldet werden.
 
-**Abnahme.** Die bisherigen 48 Kombinationen bleiben grün. Neue Zusagen brauchen Katalog-, SQL-, XTF- und Rückwechselprüfung einschliesslich Dateisperre und Rollback. XYZ bleibt ausgeschlossen, solange der Rückweg die Z-Koordinate verliert. `--strokeArcs` und die fehlende physische FK-Erzwingung bleiben im Profil sichtbar.
+Bei CatalogueObjects1, ExtRef1, CatalogRef23 und MetaInfo23 zuerst genau die vom Original benutzten Quellen und Versionsstände im Compiler reproduzieren. Quellenfehler im DB-Modul korrigieren. Bleibt ein semantischer Compilerbefund, diesen mit minimalem Beispiel im zuständigen Projekt klären. Keine textuelle Umschreibung der Modelle und keine ausgeblendeten Diagnosen. Bis zur Klärung bleibt der konkrete Auftrag offen.
 
-## Was bewusst ausserhalb des nächsten Ausbaus bleibt
+**Abnahme.** Alle belegten Sprachen und der Wert ohne Sprachangabe sind aus SQL und XTF rekonstruierbar. Die Originaldateien aus U einschliesslich der Schreibweisen von UUIDs, separaten Kataloglieferungen und Metadaten mit beiden Werkzeugen prüfen. Das eigene CatalogueSurvey-Modell bleibt eine ergänzende Kontrolle. `custom` ohne Modellauswahl scheitert auch im Original, `customexplicit` muss funktionieren.
 
-Von den 120 Namen der [Optionsmatrix](../usage/ili2db-process.md) sind nach Q noch 18 auf beiden Datenbanken ausgenommen. R bis T behandeln davon neun. Acht Ausnahmen bleiben bestehen. Die Installation von Erweiterungen ist separat eingeplant.
+### AC · Physische Abbildung und Geometrien
 
-| Bereich | Optionen | Begründung |
-|---|---|---|
-| INTERLIS 1 und ILIGML | `--translation`, `--skipPolygonBuilding`, `--keepAreaRef`, `--ILIGML20` | Eigene Transferformate und Abbildungsregeln ausserhalb des XTF-2.3/2.4-Profils |
-| Ältere Datenbanklayouts | `--export3`, `--ver3-translation` | Eigene Lese- und Zuordnungsregeln für Altbestände |
-| Laufzeit | `--gui`, `--plugins` | Interaktive Oberfläche und externe Laufzeiterweiterungen bleiben ausgeschlossen |
+* Bei `ReferenceExt24` auf PostGIS die Reihenfolge von `liste_itemone` und `liste_itemtwo` in beiden Hilfstabellen bei wiederholter Anlage und positionalem SQL prüfen. Ist die Reihenfolge stabil, diese bei Neuanlagen übernehmen. Bestehende Schemata weiter über gespeicherte Namen lesen. Für die beiden Metadatenschlüssel die relevante Indexnutzung prüfen. Wechselnde Reihenfolgen der Referenz, zusätzliche korrekte GeoPackage-Registrierungen und reine Formatierung rechtfertigen keinen Umbau.
+* Die [noch offene JSON-Abbildung](../usage/database.md#referenzprofil) für optionale LIST- und BAG-Attribute mit `COORD` oder `MULTICOORD` ergänzen. Die Obergrenze ist eins. Einfügen, Ersetzen, Leeren und Rückexport mit Dimension, Präzision und Reihenfolge prüfen. Mehrwertige Verlustfälle aus S bleiben gesperrt.
+* Die [CRS- und Projektionsprofile](../usage/compatibility.md#referenzsysteme) mit abgeleiteten Klassen, Strukturen, zwei belegten Varianten und gemischten Baskets erweitern. `--multiSrs`, `--altSrsModel`, `--domains`, `--exportCrsModels` und `--exportModels` gegen Originalbestände prüfen. Daneben fehlende Hierarchie-Enden, EXTENDED- und OID-Varianten, eigene Linienformen und inkrementelle XTF-Aufträge zunächst mit dem Original auf einen funktionierenden Hin- und Rückweg prüfen.
 
-Die [Schutzregeln für Änderungen am Bestand](parity-k/README.md) und die atomare Veröffentlichung von Exporten bleiben erhalten. Für jede Ausnahme den konkreten Aufruf, die Referenzwirkung, die Entscheidung, den betroffenen Folgejob und eine Gegenprobe festhalten. Gespeicherte IDs, BIDs, TIDs, Verweise und geordnete Inhalte bleiben fest. Nur bei unabhängigen Neuanlagen oder Importen dürfen neu vergebene technische IDs mit eindeutiger Zuordnung abweichen.
+**Abnahme.** Katalogvergleich I vollständig wiederholen. Jede geänderte Differenz begründen. Bei zusätzlichen Modellformen nur nachgewiesen ausführbare 5.5.2-Aufträge als Ziel werten und für diese den Wechseltest verlangen. Kein stiller Wechsel des CRS, keine entfallene Geometrie und kein Verlust von Reihenfolgen.
 
+### AD · Bestehende Skripte prüfen und die Freigabe absichern
 
-## Eingeplant für PostgreSQL
+1. Für die [Betriebsoptionen](../usage/compatibility.md) je einen unveränderten Job für Repository und MetaConfig, Validierung und Logs, SQL-Skripte sowie ZIP-Anhänge ausführen. Als Grundlage die Fälle aus L und T verwenden, vorhandene reale Auftragsdateien mit anonymisierten Verbindungen ergänzen. Fehlende Standardparameter wie `--dbschema`, wiederholte Schalter, `=false`, INI-Vorrang und Kombinationen von `--validConfig`, `--dbparams` und `--exportMetaConfig` testen. Funktionen des Originals und bisherige Schutzentscheidungen jeweils getrennt belegen.
+2. DB-eigene Exitcodes, stdout, stderr, Text- und XTF-Log sowie Dateien prüfen. Wo bestehende Skripte auf eine abweichende Meldung oder einen fehlenden Parameterwert angewiesen sind, die Schnittstelle angleichen. Keine Nachahmung von Zeitstempeln oder internen Stacktraces. Keine impliziten Löschvorgänge oder neuen Netzwerkzugriffe aus einer Konfigurationsdatei.
+3. Die neuen Fälle als ausführbare Mischtests in die [Freigabeprüfung U](../../tools/qualify_ili2db.py) aufnehmen. Mit einem einzigen Satz der auszuliefernden ZIPs `check`, `dbTest`, `dbInteropTest`, I und S, die Zusatzfälle und die beiden Volumenaufträge wiederholen. Den Lauf auch mit den für die Distribution vorgesehenen SDK-Artefakten ohne lokale Build-Ersetzungen prüfen.
 
-`--setupPgExt` soll wie in ili2pg 5.5.2 nur auf expliziten Wunsch nach dem Verbindungsaufbau zuerst `postgis` und dann `"uuid-ossp"` mit `CREATE EXTENSION IF NOT EXISTS` in der Zieldatenbank aktivieren. Voraussetzung sind die serverseitig verfügbaren Erweiterungen. Der Starter installiert keine Systempakete und erhöht keine Rechte. Ohne Schalter bleibt das heutige Verhalten bestehen.
+**Abnahme.** Die zehn positiven Kontrollen müssen erfolgreich bleiben. Für die 57 Abweichungen ist das Ziel jeweils derselbe erfolgreiche Auftrag mit geprüftem Inhalt. Jede verbleibende Ausnahme braucht einen ausdrücklichen Entscheid. Die fünf Referenzfehler separat erneut prüfen. Je Anbieter und Auftrag einen Status ausweisen. Möglich sind **austauschbar**, **bewusst abweichend**, **Referenzfehler** oder **offen**. Die PostgreSQL-Probe aus Y gehört ebenfalls in diesen Bericht. Kein ungeklärter Fehler in einem freigegebenen Auftrag. Die 297 erfolgreichen Transfervergleiche bleiben mindestens erhalten. Unerwartete Auslassungen, Archivwechsel und unerklärte Katalogänderungen müssen die Prüfung abbrechen. Die Freigabe gilt je Einsatzprofil.
 
-Vor Freigabe beide Werkzeuge in isolierten Testcontainern gegen eine leere Datenbank, bereits vorhandene Erweiterungen und einen Benutzer ohne Installationsrecht prüfen. Beim zweiten Versuch sowie bei Fehlern während der zweiten Installation und der anschliessenden Schemaanlage die Transaktionsgrenzen des Originals, Exitcode, `pg_extension`, Katalog und bestehende Nutzdaten vergleichen. Danach Schema, Import und Rückexport in beiden Werkzeugreihenfolgen prüfen und die Optionsmatrix aktualisieren. Bis dahin bleibt der Schalter ausgeschlossen.
+### AE · DuckDB nach den beiden primären Anbietern
+
+Die [Optionsliste](../usage/ili2duckdb-5.5.2.md) pro Name abarbeiten. Zuerst Smart1 und Smart2, Text, Enum, Pflichtprüfungen und Referenzen mit den erfolgreich abgeschlossenen Fällen aus W bis AB prüfen. Danach Validierungsprofile, Proxy und Protokolle. Für die 13 zusätzlich gesperrten Namen jeweils die Wirkung des Originals nachweisen und die funktionierenden Varianten übernehmen.
+
+| Bereich | Zusätzlich gesperrte Optionen |
+|---|---|
+| Namen und Metadaten | `--t_id_Name`, `--nameByTopic`, `--nameLang`, `--createNlsTab`, `--iliMetaAttrs` |
+| CRS | `--domains`, `--altSrsModel`, `--exportCrsModels` |
+| Betrieb | `--dbparams`, `--exportMetaConfig`, `--createscript`, `--dropscript`, `--attachmentsPath` |
+
+**Abnahme.** Alle 104 im Umfang liegenden Namen mit Prozessbeleg oder konkret begründeter Abweichung dokumentieren. Die 48 Kombinationen aus N und die Aufträge aus V bleiben grün. Zusätzlich Katalog, Rückwechsel, Dateisperre und Rollback prüfen. Für XYZ und SQL-Arrays bleiben die [nachgewiesenen Verluste bzw. Exportfehler](parity-v/README.md#grenzen) massgeblich. `--strokeArcs` bleibt Voraussetzung für die bisherige XY-Freigabe. `--createFk` garantiert dort weiterhin keine physische Fremdschlüsselprüfung.

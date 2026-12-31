@@ -78,7 +78,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--nameLang SPRACHE` | [Q][names] | [Q][names] | keine Wahl | Wählt SQL-Namen in der Reihenfolge der Sprachen, etwa `de;it`. Die INTERLIS-Pfade bleiben kanonisch. |
 | `--maxNameLength LÄNGE` | [Q][names] | [Q][names] | 60 | Verkürzt SQL-Namen. Unterstützt werden Längen von 16 bis 60, geprüft mit 20 und 60. |
 | `--sqlEnableNull[=B]` | [L][ops] | [L][ops] | aus | Unterdrückt die Erzeugung obligatorischer NOT-NULL-Spalten. |
-| `--sqlColsAsText[=B]` | [L][ops] | [L][ops] | aus | Speichert unterstützte Skalare als Text. Mit `--createEnumTabs` für Enum-Codes geprüft. Weitere Kombinationen sind eingeschränkt. |
+| `--sqlColsAsText[=B]` | [L][ops] | [L][ops] | aus | Speichert skalare Codes als Text, auch mit Smart-Vorgaben und Lookup-Tabellen. [Grenzen bei EXPAND und Enum-Labels](compatibility.md#textspalten-und-aufzählungen). |
 | `--sqlExtRefCols[=B]` | [L][ops] | [L][ops] | aus | Speichert unterstützte externe Referenzen als Text. |
 | `--createFk[=B]` | [Schema][physical] | [Schema][physical] | aus | Erzeugt Fremdschlüssel für die unterstützten Beziehungen. |
 | `--createFkIdx[=B]` | [Schema][physical] | [Schema][physical] | aus | Erzeugt Indizes auf Fremdschlüsselspalten. |

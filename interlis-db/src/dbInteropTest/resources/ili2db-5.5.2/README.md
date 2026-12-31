@@ -18,3 +18,4 @@ CrsCoord23, MultiCrs23 und die Lieferung zu MultiCrs24 stammen aus Crs. GenericV
 MultiSurfaceArea24 stammt aus dem gleichnamigen Verzeichnis.
 
 ExtRef23a, ExtRef23-metaForward und die zugehörigen Referenzlieferungen stammen aus MetaConfig bzw. MetaConfig/repos. ExtRef23-ilidata.xml ist der zugehörige Katalog ilidata.xml.
+ExpandStruct24 und ExpandStruct24a stammen aus ExpandStruct.

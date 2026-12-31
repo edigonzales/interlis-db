@@ -481,7 +481,7 @@ final class SchemaSql {
             var names = column.physicalNames();
             for (int i = 0; i < names.size(); i++) {
                 String name = names.get(i);
-                String type = column.scalarText(options) ? "TEXT" : dialect.columnType(column, i);
+                String type = i == 0 && column.scalarText(options) ? "TEXT" : dialect.columnType(column, i);
                 columns.add(quote(name) + " " + type + (required.contains(name) ? " NOT NULL" : ""));
             }
         }
