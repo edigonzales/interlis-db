@@ -2,3 +2,4 @@ testdata/conformance/metamodel/IlisMeta16.ili -text whitespace=cr-at-eol,-blank-
 
 # Keep the original, licensed ili2db fixtures byte-for-byte.
 interlis-db/src/dbInteropTest/resources/ili2db-5.5.2/*.ili -text whitespace=cr-at-eol,-blank-at-eol,-space-before-tab
+interlis-db/src/dbInteropTest/resources/ili2db-5.5.2/Array24a.xtf -text whitespace=cr-at-eol,-blank-at-eol

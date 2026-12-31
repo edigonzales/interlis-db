@@ -141,6 +141,43 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
         return kind == Kind.DATE || kind == Kind.TIME || kind == Kind.DATETIME;
     }
 
+    // In 5.5.2 SqlColsAsText bypasses array encoding for direct primitive attributes.
+    // References and structure wrappers still use the collection codec.
+    boolean directText(Set<Ili2dbLayout.SchemaOption> options) {
+        return options.contains(Ili2dbLayout.SchemaOption.SCALAR_TEXT) && target.isEmpty() && wrapper.isEmpty();
+    }
+
+    private void requireSingleTextFormat(String text, String context) {
+        if (!(kind == Kind.TEXT || kind == Kind.ENUMERATION || kind == Kind.BOOLEAN || kind == Kind.UUID
+                || kind == Kind.INTEGER || kind == Kind.DECIMAL || temporal())) {
+            throw invalid("Unverified --sqlColsAsText array representation", context);
+        }
+        if (text.isEmpty() || text.stripLeading().startsWith("[")) {
+            throw invalid("Ambiguous --sqlColsAsText array representation", context);
+        }
+        if (kind == Kind.DECIMAL && (text.length() > MAX_DECIMAL_LENGTH || text.contains("E") || text.contains("e"))) {
+            throw invalid("Unsupported --sqlColsAsText decimal representation", context);
+        }
+    }
+
+    String singleText(List<Object> values, BackendProfile profile, String context) {
+        if (values.size() != 1 || profile.arrays() != BackendProfile.ArrayStorage.JSON_TEXT) {
+            throw invalid("--sqlColsAsText cannot round-trip this array with ili2db", context);
+        }
+        Object value = values.getFirst();
+        // The scalar text profile stores the name even when the normal array codec uses numeric IDs.
+        String text = enumeration.isPresent() ? DbScalarText.write(readElement(value, context)) : value.toString();
+        requireSingleTextFormat(text, context);
+        return text;
+    }
+
+    TransferValue readSingleText(String text, String context) {
+        if (text == null) return null;
+        requireSingleTextFormat(text, context);
+        var element = DbScalarText.read(kind, text, context);
+        return assemble(List.of(writeElement(element, context)), context);
+    }
+
     TransferValue assemble(List<?> values, String context) {
         if (values.isEmpty()) return null;
         if (collection.isEmpty() && values.size() != 1) {

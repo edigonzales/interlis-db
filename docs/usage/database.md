@@ -297,6 +297,13 @@ als JSON-Text, PostGIS als typisierte SQL-Arrays. Die Option ist mit
 `--expand-struct` und `--coalesce-json` kombinierbar. `--add-models`
 übernimmt im bestehenden `newClass`-Schema die Array-Einstellung.
 In Smart2 liegen geerbte Arrays in den konkreten Eigentümertabellen.
+
+Bei zusätzlichem `--sql-cols-as-text` gilt für direkte skalare Arrays die
+[Kompatibilitätsgrenze von ili2db](compatibility.md#grenzen-und-offene-differenzen).
+GeoPackage erlaubt einen einzelnen Text, Enum-Namen, Boolean-, UUID-, Integer-,
+Dezimal-, Datums- oder Zeitwert in eindeutiger Textform. Leere Texte und Texte, die mit einer öffnenden eckigen Klammer beginnen, sind ausgeschlossen. PostGIS kann im
+Textprofil nur leere Skalarlisten austauschbar schreiben. Die Abbildung
+von Referenzen und die normale Array-Abbildung bleiben erhalten.
 Beim Kürzen oder Entfernen einer Liste ersetzt `update` ihren SQL-Wert
 und behält die Identität des Objekts bei.
 

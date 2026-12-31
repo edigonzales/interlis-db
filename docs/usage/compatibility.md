@@ -145,7 +145,7 @@ java -jar ili2duckdb-5.5.2.jar --export --dbfile places.duckdb --dbschema survey
 
 Die [Gegenproben nach AE](../development/parity-after-ae/README.md) zeigen zusätzliche Grenzen. Für Assoc1 mit `--createTypeDiscriminator --createMandatoryChecks` ist der Wechsel inzwischen bei Smart1 und Smart2 geprüft. Eine zusätzliche ATTRNAME-Zeile für eine Pflichtprüfung darf keine weitere physische Referenzspalte bezeichnen.
 
-**Kein sicherer Rückwechsel bei Array24 mit `--sqlColsAsText`.** Das Original verliert auf GeoPackage einen Wert. Auf beiden Anbietern kann der Originalstarter den vom Ersatz importierten Bestand in diesem Profil nicht korrekt exportieren.
+**Array24 mit `--sqlColsAsText`.** Bei direkten Listen skalarer Werte speichert ili2gpkg 5.5.2 nur den ersten Wert. interlis-db lehnt mehrwertige Eingaben deshalb ab. Es liest tatsächlich gespeicherte Einzelwerte ohne Ergänzungen. Alte JSON-Arrays in solchen Spalten sind mehrdeutig und führen zum Abbruch. Auf PostGIS verweigert interlis-db das Schreiben nichtleerer direkter Skalarlisten in diesem Profil. Leere Listen und Referenzlisten bleiben verwendbar. Für mehrwertige Listen das Schema ohne `--sqlColsAsText` erzeugen.
 
 **Exportierte INI vor der Wiederverwendung prüfen.** Mit `disableValidation=true` in der INI hat ili2gpkg 5.5.2 selbst bei `--validate` einen zu langen Text akzeptiert. interlis-db lehnt dieses vollständige Profil bei `--validate` und `--export` bereits beim Auflösen der Einstellungen ab. Die [Negativprobe](../development/parity-after-ae/README.md#bestehende-skripte) beschreibt die getesteten Aufrufe.
 

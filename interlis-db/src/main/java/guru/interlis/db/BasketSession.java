@@ -639,7 +639,9 @@ final class BasketSession {
             var array = column.array().orElseThrow();
             String path = column.slot().name().declared() + " of object " + context;
             var values = array.disassemble(value, path);
-            if (array.idTarget().isPresent() && !values.isEmpty()) {
+            if (!values.isEmpty() && array.directText(mapping.schemaOptions())) {
+                statement.setString(index, array.singleText(values, db.profile(), path));
+            } else if (array.idTarget().isPresent() && !values.isEmpty()) {
                 var target = mapping.table(array.target().orElseThrow());
                 var references = new ArrayList<Reference>(values.size());
                 for (var item : values) {

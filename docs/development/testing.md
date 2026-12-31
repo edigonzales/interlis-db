@@ -1210,3 +1210,7 @@ Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-T
 ## Etappe AG
 
 [ImportProfileExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ImportProfileExchangeTest.java) prüft die vier Profile m1, m12, m13 und m14 mit Simple23 und einer Schemaergänzung durch Enum23b. Ohne Basketspalte müssen sowohl die Anzahl der Fachspalten als auch die Beziehungen zwischen Import, Basket, Statistik und Datensatz stimmen. Ein spätes fehlerhaftes SQL-Kommando muss die zweite Lieferung vollständig zurückrollen. Bei benannten Primärschlüsseln werden die IDs vor und nach der Ergänzung verglichen. Die Starter wechseln zwischen Anlage, Schreiben, Ergänzen und Lesen.
+
+## Etappe AH
+
+[ArrayTextExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ArrayTextExchangeTest.java) verwendet die Originaldaten Array24a für m6 und m7 und abgeleitete Lieferungen mit leeren, einzelnen und mehrfachen Werten. Die Kontrolle mit Enum-IDs erhält beide Farben. Im Textprofil prüfen SQL und XTF den einzelnen Wert, UUID, Boolean, geordnete Referenzen sowie den Abbruch bei Import, Update und Replace. Der Negativtest für früheren JSON-Inhalt schützt das vorhandene Exportziel.

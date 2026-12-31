@@ -149,6 +149,9 @@ final class RowValues {
         if (column.array().isPresent()) {
             var array = column.array().orElseThrow();
             String context = column.slot().name().declared() + " of object " + ownerTid;
+            if (array.directText(mapping.schemaOptions()) && db.profile().arrays() == BackendProfile.ArrayStorage.JSON_TEXT) {
+                return array.readSingleText(rows.getString(index), context);
+            }
             var values = db.values().readArray(rows, index, array, context);
             if (array.idTarget().isPresent()) {
                 values = readArrayReferences(mapping.table(array.target().orElseThrow()),
