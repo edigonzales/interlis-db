@@ -453,9 +453,6 @@ final class Ili2dbCli {
         var sources = selection.sources(file, resources, enabled("--doSchemaImport"), token);
         var flags = EnumSet.noneOf(SchemaOption.class);
         Ili2dbSchemaOptions.FLAGS.forEach((name, flag) -> { if (enabled(name)) flags.add(flag); });
-        if (enabled("--createImportTabs") && !enabled("--createBasketCol")) {
-            throw new DbException("Import statistics require --createBasketCol");
-        }
         if (!options.getOrDefault("--defaultSrsAuth", "EPSG").equals("EPSG")) {
             throw new DbException("Only EPSG is supported for --defaultSrsAuth");
         }

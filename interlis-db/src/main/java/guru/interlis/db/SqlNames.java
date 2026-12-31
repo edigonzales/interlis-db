@@ -63,7 +63,9 @@ final class SqlNames {
 
         Options {
             if (!rowId.matches("[a-zA-Z_][a-zA-Z0-9_]{0,59}")
-                    || KEYWORDS.contains(rowId.toUpperCase(Locale.ROOT)) || RESERVED.contains(Ili2dbLayout.foldedName(rowId))) {
+                    // OBJECTID is reserved for automatic mapping, but 5.5.2 accepts it as an explicit key.
+                    || (!rowId.equalsIgnoreCase("objectid") && KEYWORDS.contains(rowId.toUpperCase(Locale.ROOT)))
+                    || RESERVED.contains(Ili2dbLayout.foldedName(rowId))) {
                 throw new DbException("Invalid --t_id_Name " + rowId);
             }
         }
@@ -209,6 +211,9 @@ final class SqlNames {
         for (int suffix = 1; !used.add(candidate); suffix++) {
             // Legacy column lookups use the full suffix. The backend checks its physical name limit.
             candidate = base + suffix;
+        }
+        if (candidate.equalsIgnoreCase(options.rowId())) {
+            throw new DbException("Column " + table + "." + candidate + " conflicts with --t_id_Name " + options.rowId());
         }
         return candidate;
     }

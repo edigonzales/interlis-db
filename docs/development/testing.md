@@ -1206,3 +1206,7 @@ Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-T
 ## Etappe AF
 
 [DiscriminatorExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/DiscriminatorExchangeTest.java) prüft m10 und m15 bis m24 auf GeoPackage und PostGIS mit beiden Schemaerzeugern und vertauschten Schreibern. Bei m10, m20, m22 und m24 folgt ein Update mit Gegenprobe für fehlende Ziele, Basket- und Attributmetadaten. Der Typ ist in beiden Datenbanken obligatorisch. Nur PostGIS setzt die bedingte Pflichtprüfung der Referenz in SQL durch. Eine zweite physische Spalte zur zusätzlichen ATTRNAME-Zeile bricht den Export ab.
+
+## Etappe AG
+
+[ImportProfileExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ImportProfileExchangeTest.java) prüft die vier Profile m1, m12, m13 und m14 mit Simple23 und einer Schemaergänzung durch Enum23b. Ohne Basketspalte müssen sowohl die Anzahl der Fachspalten als auch die Beziehungen zwischen Import, Basket, Statistik und Datensatz stimmen. Ein spätes fehlerhaftes SQL-Kommando muss die zweite Lieferung vollständig zurückrollen. Bei benannten Primärschlüsseln werden die IDs vor und nach der Ergänzung verglichen. Die Starter wechseln zwischen Anlage, Schreiben, Ergänzen und Lesen.

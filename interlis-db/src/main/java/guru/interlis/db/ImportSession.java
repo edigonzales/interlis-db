@@ -93,9 +93,6 @@ final class ImportSession implements AutoCloseable {
         importStatistics = mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.IMPORT_TABS);
         audit = statements.standardColumns || importStatistics
                 ? new AuditStamp(new Timestamp(System.currentTimeMillis()), db.values().auditUser(db.connection())) : null;
-        if (importStatistics && !mapping.hasBasketColumn()) {
-            throw new DbException("Import statistics require --create-basket-col");
-        }
         if (options.mode() != WriteMode.IMPORT) DbDatasetWrite.lock(db, mapping);
         existing = mapping.hasBasketColumn() && dataset != null ? DbDatasetWrite.findDataset(db, dataset) : Optional.empty();
         if ((options.mode() == WriteMode.IMPORT || options.mode() == WriteMode.RESET) && existing.isPresent()) {

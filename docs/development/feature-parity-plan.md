@@ -2,7 +2,7 @@
 
 **Stand 31. Dezember 2026 · interlis-db `a623487`** · [Plan W bis AE](feature-parity-plan-w-ae.md) · [Neue Messung und Reproduktion](parity-after-ae/README.md)
 
-**Umgesetzt** · [AF](testing.md#etappe-af)
+**Umgesetzt** · [AF](testing.md#etappe-af) · [AG](testing.md#etappe-ag)
 
 **Ausgangslage nach AE.** Ein Assoc1-Testbestand mit Typdiskriminator und Pflichtprüfungen lässt sich in den geprüften Varianten weder anlegen noch importieren oder exportieren. Der Fehler tritt auf GeoPackage und PostGIS auf. Die Behebung beseitigt einen konkreten Hinderungsgrund für den Wechsel in beiden Richtungen.
 
