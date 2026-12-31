@@ -1234,7 +1234,8 @@ final class DbMapping {
                 case ASSOCIATION -> (uuid || text) && flat;
                 default -> false;
             };
-            if (!flat && object.topic().flatMap(plan::topic).filter(DbDomains::deferred).isPresent()) {
+            if (!flat && (profile != DbInheritance.Profile.NEW_CLASS || object.kind() != SymbolKind.CLASS)
+                    && object.topic().flatMap(plan::topic).filter(DbDomains::deferred).isPresent()) {
                 throw unsupported("deferred generic domains in a class hierarchy at " + object.name().declared());
             }
             if (!supported || !supportedIdentity) {
@@ -1970,7 +1971,8 @@ final class DbMapping {
                     };
             return List.of(describeColumn(plan, object, attr, defaults, Optional.empty(), structureGeometry));
         }
-        return geometryAlternatives(plan, attr, generic, selection -> describeColumn(plan, object, attr, defaults, selection, false));
+        return geometryAlternatives(plan, attr, generic, selection -> describeColumn(plan, object, attr, defaults, selection, object.kind() == SymbolKind.STRUCTURE
+                && object.baseType().isEmpty() && !hasSubtypes(plan, object.symbol())));
     }
 
     private static List<Column> geometryAlternatives(TransferPlan plan, AttributeSlot attr,

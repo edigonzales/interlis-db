@@ -9,6 +9,7 @@ import guru.interlis.model.LanguageVersion;
 import guru.interlis.model.SymbolKind;
 import guru.interlis.model.SymbolRef;
 import guru.interlis.model.TextType;
+import guru.interlis.transfer.AttributeSlot;
 import guru.interlis.transfer.ObjectDescriptor;
 import guru.interlis.transfer.TopicDescriptor;
 import guru.interlis.transfer.TransferPlan;
@@ -81,11 +82,12 @@ final class DbCrsPair {
             for (int j = 0; j < a.size(); j++) {
                 var src = a.get(j);
                 var dest = b.get(j);
-                if (!src.name().declared().last().equals(dest.name().declared().last())) {
+                if (!src.name().declared().last().equals(dest.name().declared().last())
+                        || !baseName(plan, src).equals(baseName(plan, dest))) {
                     throw incompatible(src.name().declared().toString());
                 }
-                var originalFields = DbMapping.attributes(src);
-                var alternateFields = DbMapping.attributes(dest);
+                var originalFields = src.slots().stream().map(AttributeSlot.class::cast).toList();
+                var alternateFields = dest.slots().stream().map(AttributeSlot.class::cast).toList();
                 if (originalFields.size() != alternateFields.size()) throw incompatible(src.name().declared().toString());
                 var slots = new HashMap<SymbolRef, SymbolRef>();
                 var originalSlots = new HashMap<SymbolRef, SymbolRef>();
@@ -122,11 +124,20 @@ final class DbCrsPair {
         codesByTopic = Map.copyOf(codes);
     }
 
+    private static Optional<String> baseName(TransferPlan plan, ObjectDescriptor object) {
+        return object.baseType().map(base -> {
+            var parent = plan.object(base).orElseThrow(() -> incompatible(object.name().declared().toString()));
+            if (!parent.topic().equals(object.topic())) throw incompatible(object.name().declared().toString());
+            return parent.name().declared().last();
+        });
+    }
+
     private static List<ObjectDescriptor> objects(TransferPlan plan, TopicDescriptor topic) {
         var classes = plan.objects().stream().filter(o -> o.topic().filter(topic.symbol()::equals).isPresent()).toList();
         for (var object : classes) {
-            if (object.kind() != SymbolKind.CLASS || object.baseType().isPresent() || !object.transferable()
-                    || !object.oidRules().isEmpty() || DbMapping.attributes(object).size() != object.slots().size()) {
+            if (object.kind() != SymbolKind.CLASS || !object.transferable()
+                    || !object.oidRules().isEmpty() || object.slots().stream().anyMatch(slot ->
+                    !(slot instanceof AttributeSlot field) || field.attribute().transientAttribute() || field.member().overridden())) {
                 throw incompatible(object.name().declared().toString());
             }
         }

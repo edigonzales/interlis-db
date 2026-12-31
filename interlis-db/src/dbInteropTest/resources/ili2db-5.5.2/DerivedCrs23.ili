@@ -1,0 +1,38 @@
+INTERLIS 2.3;
+
+MODEL DerivedCrs23_LV95
+	AT "mailto:ce@eisenhutinformatik.ch" VERSION "2018-09-19" =
+	DOMAIN
+	    !!@ CRS="EPSG:2056"
+		Coord = COORD
+			2460000.000 .. 2870000.000,
+			1045000.000 .. 1310000.000,
+			ROTATION 2 -> 1;
+
+	TOPIC TestA =
+		CLASS ClassA1 =
+			attr1 : TEXT*60;
+			attr2 : Coord;
+		END ClassA1;
+        CLASS Child EXTENDS ClassA1 = Label : TEXT*20; END Child;
+	END TestA;
+END DerivedCrs23_LV95.
+
+MODEL DerivedCrs23_LV03
+	AT "mailto:ce@eisenhutinformatik.ch" VERSION "2018-09-19" =
+	DOMAIN
+
+		!!@  CRS="EPSG:21781"
+		Coord = COORD
+			460000.000 .. 870000.000,
+			45000.000 .. 310000.000,
+			ROTATION 2 -> 1;
+
+	TOPIC TestA =
+		CLASS ClassA1 =
+			attr1 : TEXT*60;
+			attr2 : Coord;
+		END ClassA1;
+        CLASS Child EXTENDS ClassA1 = Label : TEXT*20; END Child;
+	END TestA;
+END DerivedCrs23_LV03.

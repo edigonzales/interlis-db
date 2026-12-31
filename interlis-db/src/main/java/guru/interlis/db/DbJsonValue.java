@@ -5,6 +5,7 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import guru.interlis.model.CollectionType;
+import guru.interlis.model.CoordinateType;
 import guru.interlis.model.StructureValueType;
 import guru.interlis.transfer.AttributeSlot;
 import guru.interlis.transfer.TransferPlan;
@@ -17,12 +18,15 @@ import java.io.StringReader;
 import java.io.StringWriter;
 
 /** Bounded ili2db JSON encoding for a stored attribute. */
-sealed interface DbJsonValue permits DbJsonStructure, DbJsonCollection {
+sealed interface DbJsonValue permits DbJsonStructure, DbJsonCollection, DbJsonCoordinates {
     int MAX_CODE_UNITS = 16_777_216;
 
     static DbJsonValue describe(TransferPlan plan, AttributeSlot field) {
         if (DbStructureShape.type(plan, field) instanceof CollectionType collection) {
             var element = DbMapping.directCollectionElement(plan, collection);
+            if (element instanceof CoordinateType coordinates) {
+                return DbJsonCoordinates.describe(collection, coordinates, field);
+            }
             if (!(element instanceof StructureValueType)) return DbJsonCollection.describe(plan, field, collection, element);
         }
         return DbJsonStructure.describe(plan, field);

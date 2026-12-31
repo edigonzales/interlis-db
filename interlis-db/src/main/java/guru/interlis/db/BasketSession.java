@@ -523,7 +523,7 @@ final class BasketSession {
             var slot = column.slot().symbol();
             var effective = mapping.extendedFields(structure.type()).getOrDefault(slot, slot);
             column = mapping.effectiveEnumeration(column, effective);
-            var field = mapping.applies(column, structure.type())
+            var field = basketGeometry.active(column) && mapping.applies(column, structure.type())
                     ? structure.value(effective) : Optional.<TransferValue>empty();
             if (field.isPresent()) found.add(column.slot().symbol());
             var payload = field.filter(item -> item != Undefined.INSTANCE).orElse(null);

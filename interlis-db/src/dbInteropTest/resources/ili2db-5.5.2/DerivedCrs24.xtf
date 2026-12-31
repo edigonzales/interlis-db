@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ili:transfer xmlns:ili="http://www.interlis.ch/xtf/2.4/INTERLIS" xmlns:geom="http://www.interlis.ch/geometry/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:DerivedCrs24="http://www.interlis.ch/xtf/2.4/DerivedCrs24">
+	<ili:headersection>
+		<ili:models>
+			<ili:model>DerivedCrs24</ili:model>
+		</ili:models>
+		<ili:sender>ili2pg-developer-workspace</ili:sender>
+	</ili:headersection>
+	<ili:datasection>
+    <DerivedCrs24:TestA ili:bid="bLV95" ili:domains="DerivedCrs24.Coord=DerivedCrs24.Coord_LV95">
+      <DerivedCrs24:Child ili:tid="testLV95">
+        <DerivedCrs24:Position><geom:coord><geom:c1>2460001.125</geom:c1><geom:c2>1045001.375</geom:c2></geom:coord></DerivedCrs24:Position>
+        <DerivedCrs24:History>
+          <DerivedCrs24:Observation><DerivedCrs24:Measure><geom:coord><geom:c1>2460002.125</geom:c1><geom:c2>1045002.375</geom:c2></geom:coord></DerivedCrs24:Measure></DerivedCrs24:Observation>
+          <DerivedCrs24:Observation><DerivedCrs24:Measure><geom:coord><geom:c1>2460003.125</geom:c1><geom:c2>1045003.375</geom:c2></geom:coord></DerivedCrs24:Measure></DerivedCrs24:Observation>
+        </DerivedCrs24:History>
+      </DerivedCrs24:Child>
+    </DerivedCrs24:TestA>
+    <DerivedCrs24:TestA ili:bid="bLV03" ili:domains="DerivedCrs24.Coord=DerivedCrs24.Coord_LV03">
+      <DerivedCrs24:Child ili:tid="testLV03">
+        <DerivedCrs24:Position><geom:coord><geom:c1>460002.125</geom:c1><geom:c2>45002.375</geom:c2></geom:coord></DerivedCrs24:Position>
+        <DerivedCrs24:History>
+          <DerivedCrs24:Observation><DerivedCrs24:Measure><geom:coord><geom:c1>460003.125</geom:c1><geom:c2>45003.375</geom:c2></geom:coord></DerivedCrs24:Measure></DerivedCrs24:Observation>
+          <DerivedCrs24:Observation><DerivedCrs24:Measure><geom:coord><geom:c1>460004.125</geom:c1><geom:c2>45004.375</geom:c2></geom:coord></DerivedCrs24:Measure></DerivedCrs24:Observation>
+        </DerivedCrs24:History>
+      </DerivedCrs24:Child>
+    </DerivedCrs24:TestA>
+  </ili:datasection>
+</ili:transfer>

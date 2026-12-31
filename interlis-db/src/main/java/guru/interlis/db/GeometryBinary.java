@@ -26,7 +26,7 @@ import java.util.Optional;
 
 /** WKB and GeoPackageBinary for points, curves and surface collections. */
 final class GeometryBinary {
-    private static final int MAX_VERTICES = 100_000;
+    static final int MAX_VERTICES = 100_000;
 
     private static final int POINT = 1;
     private static final int LINESTRING = 2;

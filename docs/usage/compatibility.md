@@ -158,7 +158,7 @@ Eine Reservierung in CLASSNAME ersetzt keine physische Tabelle. Benötigt ein Zu
 
 ### Referenzsysteme
 
-Die Auflösung verwendet zuerst das explizite Referenzsystem der Domäne, dann den Eintrag ihres Modells in `--modelSrsCode 'A=2056;B=21781'`, zuletzt `--defaultSrsCode`. Beim Lesen gelten die gespeicherten Einstellungen. Für alternative Spalten unterstützt `--multiSrs` ein Paar strukturgleicher flacher 2.3-Modelle über `--altSrsModel A=B` bei Anlage mit `--models A`. Beim Export wählen `--exportCrsModels B` bzw. in 2.4 `--domains 'M.Coord=M.Coord_LV95'` vorhandene Werte aus. Mehrere Domänenbindungen werden durch Leerzeichen getrennt.
+Die Auflösung verwendet zuerst das explizite Referenzsystem der Domäne, dann den Eintrag ihres Modells in `--modelSrsCode 'A=2056;B=21781'`, zuletzt `--defaultSrsCode`. Beim Lesen gelten die gespeicherten Einstellungen. Für alternative Spalten unterstützt `--multiSrs` ein Paar strukturgleicher 2.3-Modelle mit flachen oder innerhalb desselben Topics abgeleiteten Klassen über `--altSrsModel A=B` bei Anlage mit `--models A`. Beim Export wählen `--exportCrsModels B` bzw. in 2.4 `--domains 'M.Coord=M.Coord_LV95'` vorhandene Werte aus. Mehrere Domänenbindungen werden durch Leerzeichen getrennt.
 
 Diese Optionen transformieren keine Koordinaten. Die Auswahl muss zu den belegten Spalten der exportierten Baskets passen. Wo 5.5.2 beim Wechsel eine Geometrie auslassen kann, bricht interlis-db den Export ab. Mit `--baskets` lässt sich die Auswahl eingrenzen. Siehe [Gegenproben](../development/testing.md#etappe-r).
 

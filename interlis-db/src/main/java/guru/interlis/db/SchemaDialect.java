@@ -23,6 +23,10 @@ import static guru.interlis.db.LayoutSettingsCodec.UUID_DEFAULT;
 
 /** DDL expressions for the shared schema writer. Container registration stays with the backend. */
 abstract class SchemaDialect {
+    List<DbMapping.Column> collectionColumns(DbMapping.DirectCollection collection, DbInheritance.Profile profile) {
+        return collection.columns();
+    }
+
     private final String schema;
     private final java.util.List<String> created = new java.util.ArrayList<>();
 
@@ -182,6 +186,16 @@ abstract class SchemaDialect {
     }
 
     static final class Postgres extends SchemaDialect {
+        @Override
+        List<DbMapping.Column> collectionColumns(DbMapping.DirectCollection collection, DbInheritance.Profile profile) {
+            // ili2pg 5.5.2 Smart1 emits the two reference alternatives in reverse order.
+            // Only DDL is positional. Existing layouts stay bound by ATTRNAME.
+            var columns = collection.columns();
+            return profile == DbInheritance.Profile.SMART1 && columns.size() == 2
+                    && columns.stream().allMatch(column -> column.kind() == DbMapping.Kind.REFERENCE
+                    && column.slot().symbol().equals(collection.element().slot().symbol())) ? columns.reversed() : columns;
+        }
+
         private final SqlDialect spatial;
 
         private final SchemaPlan.SequenceBounds sequence;

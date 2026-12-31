@@ -140,7 +140,7 @@ final class SchemaSql {
                 if (createDatasetColumn) collectionColumns.add(datasetColumn);
                 collectionColumns.add(SEQ_COLUMN + " " + dialect.idType());
                 collectionColumns.add(quote(collection.ownerColumn()) + " " + dialect.idType() + " NOT NULL");
-                for (var column : collection.columns()) {
+                for (var column : dialect.collectionColumns(collection, plan.mapping().profile())) {
                     addColumnDefinitions(collectionColumns, column, dialect,
                             plan.requiredColumns().getOrDefault(collection.table(), Set.of()), plan.schemaOptions());
                 }

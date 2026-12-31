@@ -58,6 +58,10 @@ final class TopicRefinementInteropTest {
                 "--exportModels", fixture.base, "--exportTid", referenceOutput.toString());
         fixture.assertProjected(referenceOutput);
 
+        var originalProjection = work.resolve("original-projection.xtf");
+        exportDataset(reference, baseline, "input", originalProjection, "--exportModels", fixture.base);
+        fixture.assertProjected(originalProjection);
+
         var referenceBase = baseline.peer("base_reference");
         schema(reference, referenceBase, work, fixture.base, "newClass");
         importDataset(reference, referenceBase, "reduced", nativeOutput);

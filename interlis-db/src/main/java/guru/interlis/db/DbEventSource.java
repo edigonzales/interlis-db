@@ -305,7 +305,7 @@ final class DbEventSource {
         String sql = "SELECT " + projections + " FROM " + from
                 + " WHERE " + basketField + " = ? ORDER BY obj." + db.rowId();
         try (var collections = new DirectCollectionRows();
-             var structures = new StructureRows(basketId, topic.rowTopic(), collections);
+             var structures = new StructureRows(basketId, topic.rowTopic(), collections, selection);
              var statement = db.connection().prepareStatement(sql)) {
             collections.open(table, basketId);
             for (var composition : mapping.compositionsForParent(table.object().symbol())) {
@@ -416,7 +416,7 @@ final class DbEventSource {
                 + " = ? ORDER BY obj." + db.rowId();
         try (var fragments = new HierarchyRows(basketId);
              var collections = new DirectCollectionRows();
-             var structures = new StructureRows(basketId, topic.rowTopic(), collections);
+             var structures = new StructureRows(basketId, topic.rowTopic(), collections, selection);
              var statement = db.connection().prepareStatement(sql)) {
             fragments.open(root, true);
             for (var part : mapping.hierarchy(root)) {
@@ -864,8 +864,11 @@ final class DbEventSource {
 
         private record PositionedStructure(long sequence, Structured value) { }
 
+        private final GeometrySelection selection;
+
         StructureRows(long basketId, SymbolRef topic,
-                      DirectCollectionRows collections) {
+                      DirectCollectionRows collections, GeometrySelection selection) {
+            this.selection = selection;
             this.basketId = basketId;
             this.topic = topic;
             this.collections = collections;
@@ -982,7 +985,7 @@ final class DbEventSource {
                 if (!rows.next()) {
                     throw new DbException("Missing inheritance fragment in " + table.name() + " for T_Id " + id);
                 }
-                values.putAll(decoder.readFields(rows, 2, table, parentTid, GeometrySelection.ALL, actual));
+                values.putAll(decoder.readFields(rows, 2, table, parentTid, selection, actual));
             }
         }
 
@@ -1051,7 +1054,7 @@ final class DbEventSource {
                             + binding.slot().name().declared() + " of object " + parentTid);
                 }
                 var values = decoder.readFields(rows, child.hasDiscriminator() ? 6 : 5, child, parentTid,
-                        GeometrySelection.ALL, actual.object().symbol());
+                        selection, actual.object().symbol());
                 for (var part : actual.rows()) {
                     if (part.subtype()) readSubtype(part, id, parentTid, values, actual.object().symbol());
                     collections.readByOwner(part, id, parentTid, actual.object().symbol(), values);

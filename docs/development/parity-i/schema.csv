@@ -129,7 +129,7 @@ ili2pg,Standard,test/data/Oid23/Oid6.ili,OK,OK,OK,gleich,constraints|indexes,OK,
 ili2pg,Profil,test/data/Oid23/Oid6.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
 ili2pg,Standard,test/data/PreAndPostScript/ModelA.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
 ili2pg,Profil,test/data/PreAndPostScript/ModelA.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
-ili2pg,Standard,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,gleich,columns|constraints|indexes,OK,OK,OK,OK
+ili2pg,Standard,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,gleich,constraints|indexes,OK,OK,OK,OK
 ili2pg,Profil,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
 ili2pg,Standard,test/data/ReferenceType/ReferenceExternal24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK
 ili2pg,Profil,test/data/ReferenceType/ReferenceExternal24.ili,OK,OK,OK,gleich,gleich,OK,OK,OK,OK

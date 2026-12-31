@@ -1332,8 +1332,12 @@ Die direkte Variante mit Obergrenze über eins wird abgewiesen. ili2db 5.5.2
 verwendet auch dort nur eine Geometriespalte und importiert nur das erste
 Element, auch bei `EXPAND`. In den geprüften mehrwertigen JSON-Layouts
 speichert die Referenz zusätzliche Elemente und scheitert beim Export.
-Optionale `COORD`- und `MULTICOORD`-Werte in JSON-Spalten können beide
-Referenzwerkzeuge austauschen. Diese Abbildung ist in `interlis-db` offen.
+Bei `!!@ili2db.mapping=JSON` speichern LIST und BAG mit Obergrenze eins
+eine `COORD` als Objekt mit `@type` und numerischen `C1`, `C2` und gegebenenfalls
+`C3`. Eine `MULTICOORD` enthält die geordnete Liste solcher Objekte unter
+`coord`. Ein fehlendes Attribut ergibt SQL NULL. Für mehrere Geometrien in
+derselben GeoPackage-Tabelle verwendet der Wechseltest `--gpkgMultiGeomPerTable`.
+Mehrwertige Geometriesammlungen in JSON bleiben gesperrt.
 
 Skalare direkte Sammlungen mit Obergrenze über eins liegen auch im
 nullable Smart1-Profil in Hilfstabellen. In einer gemeinsamen Tabelle
