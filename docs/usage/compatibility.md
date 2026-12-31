@@ -93,6 +93,32 @@ Mit `--sqlColsAsText` speichern GeoPackage und PostGIS skalare Aufzählungen als
 * `--exportMetaConfig --metaConfig ziel.ini` schreibt ein Schema-Profil aus SETTINGS über eine temporäre Datei. Optional ergänzt `--models` die Modellliste. Ein ausdrücklich angegebenes `--validConfig` wird als lokaler Name oder ilidata-Kennung unter `org.interlis2.validator.config` eingetragen. Der Meta-Export lädt diese Quelle nicht. Der Export enthält keine Zugangsdaten. Wie das Original schreibt er `disableValidation=true`. Vor Verwendung für einen Datenimport die Prüfeinstellung ausdrücklich wählen. Das INI-Profil ist keine vollständige Sicherung der Abbildung.
 * `--dbparams jdbc.properties` liest UTF-8 im Java-Properties-Format. Bei GeoPackage ist `busy_timeout` zulässig. Bei PostgreSQL sind es `user`, `password`, `ApplicationName`, `connectTimeout`, `loginTimeout`, `socketTimeout`, `prepareThreshold`, `defaultRowFetchSize`, `tcpKeepAlive`, `reWriteBatchedInserts`, `ssl`, `sslmode`, `sslrootcert`, `sslcert` und `sslkey`. `--dbusr` und `--dbpwd` gehen vor. `--idSeqMin` und `--idSeqMax` setzen positive, aufsteigende Grenzen bei der Neuanlage einer PostgreSQL-Sequenz. GeoPackage prüft die Schreibweise als vorzeichenbehaftete 64-Bit-Ganzzahl. Die Grenzen haben dort wie bei 5.5.2 keine Wirkung.
 
+### Smart-Mapping mit einem exportierten Profil wiederherstellen
+
+Bei der Wiederanlage mit interlis-db soll die in SETTINGS gespeicherte Abbildung erhalten bleiben.
+Beispielsweise erzeugt `--noSmartMapping --coalesceJson --expandStruct` für die Unterklasse
+`Assoc1.Test.ClassA1b` eine eigene Tabelle `classa1b`. Damit die Wiederanlage diese Tabelle
+ebenfalls anlegt, schreibt `--exportMetaConfig` unter anderem folgende Zeilen in dieser Reihenfolge.
+
+```ini
+[ch.ehi.ili2db]
+noSmartMapping=true
+coalesceJson=true
+expandStruct=true
+```
+
+`noSmartMapping=true` setzt die Vorgaben zurück. Das ist auch bei Smart1 und Smart2 nötig,
+wenn nur einzelne Transformationen aktiv sind. Beim Bearbeiten der INI diesen Eintrag vor
+den einzelnen Abbildungsschaltern belassen. Ein Wert von `false` allein schaltet eine
+bereits aktive Smart-Vorgabe nicht aus.
+
+**Bewusste Abweichung von ili2db 5.5.2.** interlis-db schreibt `expandStruct` und
+`coalesceJson` getrennt und erhält die Kombination mit `noSmartMapping`. Der Export
+von 5.5.2 kann diese Information verlieren. Bestehende Profile bleiben lesbar. Fehlende
+Angaben lassen sich aus einer alten INI allein nicht sicher rekonstruieren.
+Für die Wiederanlage mit dem Original den ursprünglichen Schemaimport-Aufruf aufbewahren.
+Im Beispiel verwendet ili2gpkg 5.5.2 selbst mit der ergänzten INI wieder Smart1.
+
 ## Prüfung und Protokolle
 
 `--metaConfig` und `--exportMetaConfig` gehören zur ili2db-Schnittstelle.

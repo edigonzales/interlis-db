@@ -2,7 +2,6 @@ package guru.interlis.db;
 
 import guru.interlis.datasets.DatasetIndex;
 import guru.interlis.db.DatabaseCommand.*;
-import guru.interlis.db.Ili2dbLayout.AttributeTransformation;
 import guru.interlis.db.Ili2dbLayout.SchemaOption;
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.execution.OperationCancelledException;
@@ -510,7 +509,7 @@ final class Ili2dbCli {
             throw new DbException("DuckDB schema creation requires --strokeArcs");
         }
         var inheritance = DbInheritance.Profile.SMART1;
-        var transformations = EnumSet.complementOf(EnumSet.of(AttributeTransformation.EXPANDED_ARRAY));
+        var transformations = EnumSet.copyOf(Ili2dbSchemaOptions.MAPPING.values());
         var lookup = DbEnumOptions.Lookup.NONE;
         for (var key : options.keySet()) {
             if (!enabled(key)) continue;

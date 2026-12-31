@@ -66,6 +66,28 @@ final class CompatibilityStorageTest {
     }
 
     @ParameterizedTest @EnumSource(Backend.class)
+    void partialSmartProfilesPreserveIndependentTransformations(Backend backend) throws Exception {
+        var source = new StructureMappingFixtures(work, 24).mixedModel("Places");
+        for (String mapping : List.of("--coalesceJson", "--expandStruct")) {
+            boolean json = mapping.equals("--coalesceJson");
+            String inheritance = json ? "--smart1Inheritance" : "--smart2Inheritance";
+            var seed = SERVER.target(work.resolve(mapping + ".gpkg"), backend);
+            run(seed, 0, "--schemaimport", "--noSmartMapping", inheritance, mapping, source.toString());
+            var config = work.resolve(mapping + ".ini");
+            run(seed, 0, "--exportMetaConfig", "--metaConfig", config.toString());
+            var lines = Files.readAllLines(config);
+            assertTrue(lines.containsAll(List.of("noSmartMapping=true", inheritance.substring(2) + "=true",
+                    "coalesceJson=" + json, "expandStruct=" + !json)), lines::toString);
+            var copy = SERVER.target(work.resolve(mapping + "-copy.gpkg"), backend);
+            run(copy, 0, "--schemaimport", "--metaConfig", config.toString(), source.toString());
+            try (var expected = seed.connect(); var actual = copy.connect()) {
+                DbSchemaCatalog.physical(expected, seed.postgis(), seed.schema())
+                        .assertSameAs(DbSchemaCatalog.physical(actual, copy.postgis(), copy.schema()));
+            }
+        }
+    }
+
+    @ParameterizedTest @EnumSource(Backend.class)
     void metaConfigRoundTripAndScriptBoundaries(Backend backend) throws Exception {
         var db = SERVER.target(work.resolve("source.gpkg"), backend);
         var source = Files.writeString(work.resolve("Places.ili"), fixture("Places.ili"));

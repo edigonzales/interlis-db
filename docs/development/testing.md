@@ -1219,6 +1219,18 @@ Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-T
 
 [ProfileReplayExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ProfileReplayExchangeTest.java) gibt die Profile beider Starter an den jeweils anderen weiter. Die Prüfung umfasst Schemaanlage, Import, Export und Validierung. Die GeoPackage-Gegenprobe mit 61 Zeichen unterscheidet die tatsächliche Fachprüfung vom blossen Abbruch beim Lesen von SETTINGS. Ein fehlgeschlagener Export muss die vorhandene XTF-Datei erhalten.
 
+Die Fälle `mixedMappingGeoPackage` und `mixedMappingPostgis` prüfen die Wiederanlage von
+`Assoc1` mit einem von interlis-db exportierten Profil. Sie vergleichen den physischen
+Katalog inklusive SETTINGS und TRAFO der direkten interlis-db-Anlage mit der Wiederanlage
+aus beiden Datenbankbeständen. Beim Vergleich der direkten Anlagen beider Werkzeuge
+prüfen sie die Schlüssel ohne die [variable Reihenfolge der Metadatenschlüssel](parity-i/README.md).
+Beide Gegenrichtungen mit einer INI oder einem Leser aus 5.5.2 prüfen die alte
+`superClass`-Abbildung getrennt. Beim anschliessenden Werkzeugwechsel muss die TID `a1b` über die gemeinsame Zeilen-ID von `classa1` und
+`classa1b` bis in das XTF erhalten bleiben. `CompatibilityStorageTest` prüft bei INTERLIS 2.4
+zusätzlich die getrennten Schalter für JSON und Strukturexpansion mit Smart1 und Smart2.
+Die [Abweichung vom Referenzexport](../usage/compatibility.md#smart-mapping-mit-einem-exportierten-profil-wiederherstellen)
+ist auf die für die Abbildung benötigten Schlüssel begrenzt.
+
 [ValidationStorageTest](../../interlis-db/src/dbTest/java/guru/interlis/db/ValidationStorageTest.java) prüft dieselbe lokale Validator-Datei über die native CLI, den ili2db-Starter und einen INI-Verweis. Basisdatei, bedingte Modellaktivierung, `NULL`, Meldungssprache, Rollback und der Schutz eingebundener Dateien sind Teil des Tests.
 
 ## Etappe AJ

@@ -7,8 +7,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.TreeMap;
 
-import static guru.interlis.db.Ili2dbLayout.AttributeTransformation.*;
-
 /** Serialize the stored schema settings, including an explicit validator reference but no credentials. */
 final class MetaConfigExport {
     private MetaConfigExport() { }
@@ -42,18 +40,12 @@ final class MetaConfigExport {
             case NONE -> { }
         }
         Ili2dbSchemaOptions.FLAGS.forEach((key, flag) -> result.put(key.substring(2), layout.schemaOptions().contains(flag)));
-        if (layout.inheritance() == DbInheritance.Profile.NEW_CLASS && layout.transformations().isEmpty()) {
-            result.put("noSmartMapping", true);
-        } else {
-            if (layout.inheritance() == DbInheritance.Profile.SMART1) result.put("smart1Inheritance", true);
-            if (layout.inheritance() == DbInheritance.Profile.SMART2) result.put("smart2Inheritance", true);
-            Ili2dbSchemaOptions.MAPPING.forEach((key, mapping) -> {
-                if (mapping != EXPANDED_STRUCTURE) result.put(key.substring(2), layout.transformations().contains(mapping));
-            });
-            // 5.5.2 stores both settings under coalesceJson. Keep the separate switch when they differ.
-            if (layout.transformations().contains(EXPANDED_STRUCTURE) != layout.transformations().contains(JSON_STRUCTURE)) {
-                result.put("expandStruct", layout.transformations().contains(EXPANDED_STRUCTURE));
-            }
+        if (layout.inheritance() == DbInheritance.Profile.SMART1) result.put("smart1Inheritance", true);
+        if (layout.inheritance() == DbInheritance.Profile.SMART2) result.put("smart2Inheritance", true);
+        if (layout.inheritance() != DbInheritance.Profile.NEW_CLASS || !layout.transformations().isEmpty()) {
+            // Unlike 5.5.2, serialize expandStruct independently of coalesceJson.
+            Ili2dbSchemaOptions.MAPPING.forEach((key, mapping) ->
+                    result.put(key.substring(2), layout.transformations().contains(mapping)));
         }
         result.putAll(JobConfig.PROFILE_DEFAULTS);
         for (var key : List.of("disableAreaValidation", "disableRounding", "exportTid", "forceTypeValidation",
@@ -68,6 +60,11 @@ final class MetaConfigExport {
             text.append("org.interlis2.validator.config=\"").append(validatorConfig).append("\"\n");
         }
         text.append("[ch.ehi.ili2db]\n");
+        // False switches do not clear defaults. Reset before replaying individual switches in INI order.
+        if (layout.inheritance() == DbInheritance.Profile.NEW_CLASS
+                || !layout.transformations().containsAll(Ili2dbSchemaOptions.MAPPING.values())) {
+            text.append("noSmartMapping=true\n");
+        }
         result.forEach((key, value) -> text.append(key).append('=').append(value).append('\n'));
         Files.writeString(path, text);
     }

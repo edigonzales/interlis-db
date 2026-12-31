@@ -130,7 +130,7 @@ final class OptionDistributionInteropTest {
             assertEquals("expand", scalar(sql, "SELECT setting FROM " + db.table("t_ili2db_settings")
                     + " WHERE tag='ch.ehi.ili2db.structTrafo'"));
         }
-        var ini = compareConfig("Assoc1");
+        var ini = compareConfig("Assoc1", "noSmartMapping=true", "expandStruct=true");
         for (var key : List.of("createDatasetCol", "createStdCols", "createMetaInfo", "createUnique", "createNumChecks",
                 "createTextChecks", "createDateTimeChecks", "createMandatoryChecks", "sqlExtRefCols", "createGeomIdx",
                 "coalesceCatalogueRef", "coalesceMultiLine", "coalesceMultiSurface", "coalesceJson", "expandLocalised",
@@ -139,7 +139,7 @@ final class OptionDistributionInteropTest {
         new ProfileFixtures(work, 23).source("Labels", "CLASS Entry = Shade : (light_blue, dark_red); END Entry;");
         run(original, 0, "--schemaimport", "--models", "Labels", "--createSingleEnumTab",
                 "--createEnumColAsItfCode", "--beautifyEnumDispName");
-        var enums = compareConfig("Labels");
+        var enums = compareConfig("Labels", "expandStruct=true");
         for (var key : List.of("createSingleEnumTab", "createEnumColAsItfCode", "beautifyEnumDispName")) {
             assertTrue(enums.contains(key + "=true"), key);
         }
@@ -162,14 +162,17 @@ final class OptionDistributionInteropTest {
         run(!original, 0, "--export", "--models", "MultipleGeomAttrsExtendedClass", "geometry" + original + ".xtf");
     }
 
-    private Set<String> compareConfig(String model) throws Exception {
+    private Set<String> compareConfig(String model, String... extraSettings) throws Exception {
         Set<String> expected = null;
         for (boolean original : List.of(true, false)) {
             var file = "settings" + sequence + ".ini";
             run(original, 0, "--exportMetaConfig", "--models", model, "--metaConfig", file);
             var lines = new TreeSet<>(Files.readAllLines(work.resolve(file)));
-            if (expected == null) expected = lines;
-            else assertEquals(expected, lines);
+            if (original) {
+                expected = lines;
+                // The only permitted additions to 5.5.2 are the explicitly listed replay settings.
+                for (var setting : extraSettings) assertTrue(expected.add(setting), setting);
+            } else assertEquals(expected, lines);
         }
         return expected;
     }
