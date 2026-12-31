@@ -1,5 +1,7 @@
 # Datenaustausch mit ili2db-Schemata
 
+Für das optionale FileGDB-Backend mit `--filegdb` und den Starter `ili2filegdb` gibt es eine [eigene Anleitung zum Entwicklungsstand](../development/filegdb.md).
+
 Diese Seite beschreibt die native CLI. Die [kompatiblen Starter](compatibility.md) verwenden eigene Defaults für Schemaanlage, IDs, Rundung und Validierung.
 
 Das JVM-Kommando `interlis-db` erstellt ili2db-kompatible Schemata in

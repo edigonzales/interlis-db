@@ -209,7 +209,7 @@ abstract class JdbcValues {
         }
     }
 
-    static final class TypedValues extends JdbcValues {
+    static class TypedValues extends JdbcValues {
         @Override Object binary(ResultSet rows, int index) throws SQLException { return rows.getBytes(index); }
         @Override String auditUser(Connection connection) throws SQLException { return connection.getMetaData().getUserName(); }
         @Override void bindAudit(PreparedStatement statement, int index, Timestamp time) throws SQLException {

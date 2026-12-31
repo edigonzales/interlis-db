@@ -50,3 +50,8 @@ dependencyResolutionManagement {
 
 rootProject.name = 'interlis-db-build'
 include 'interlis-db'
+
+// Opt in while the independent driver is developed alongside this project.
+if (providers.gradleProperty('filegdb4jDir').isPresent()) {
+    includeBuild(providers.gradleProperty('filegdb4jDir').get())
+}

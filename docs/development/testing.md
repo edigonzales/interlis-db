@@ -1,5 +1,9 @@
 # Datenbanktests
 
+Für das optionale FileGDB-Backend gibt es [Bau- und Prüfanweisungen](filegdb.md#prüfungen)
+und einen [Vergleich mit GeoPackage und PostGIS](filegdb.md#reproduzierbarer-vergleich).
+Der Treiber wird nur mit `-Pfilegdb4jDir=../filegdb4j` eingebunden.
+
 ## Referenzjob aus Etappe E
 
 Die lokale Validator-API und die passende Version des Transfer-SDK werden gemeinsam eingebunden. JDK 25, Docker und die Referenzarchive wie unten beschrieben verwenden.

@@ -46,12 +46,15 @@ abstract class SchemaDialect {
 
     enum ForeignKeys { INLINE, ALTER_TABLE, METADATA_ONLY }
     abstract ForeignKeys foreignKeys();
+    boolean deferredColumnChecks() { return false; }
     abstract String primary();
     abstract String idType();
     abstract String text(int length);
     abstract String timestamp();
     abstract String tidType(boolean uuid);
     abstract String sequenceDefault();
+    String booleanType() { return "BOOLEAN"; }
+    String enumIdExpression() { return ""; }
     abstract String uniqueConstraint(String name, String columns);
     abstract String index(String table, String column);
     abstract String references(String target);
@@ -64,7 +67,10 @@ abstract class SchemaDialect {
     abstract String geometryType(DbMapping.Column column);
     abstract void addAllocator(List<String> commands);
     abstract void addMetadata(List<String> ddl);
+    void addLookupIndexes(List<String> commands, SchemaPlan plan, boolean newSchema) { }
     abstract void addSpatialIndexes(List<String> commands, SchemaPlan plan);
+
+    String compositePrimary(String columns) { return ", PRIMARY KEY (" + columns + ")"; }
 
     String modelKeyColumns() { return "modelName, iliversion"; }
 
@@ -125,7 +131,7 @@ abstract class SchemaDialect {
             return column.textExpansion().orElseThrow().translations().isEmpty() && index == 1 ? text(2) : "TEXT";
         }
         return switch (column.kind()) {
-            case BOOLEAN -> "BOOLEAN";
+            case BOOLEAN -> booleanType();
             case INTEGER -> "INTEGER";
             case BIGINT -> idType();
             case DATE -> "DATE";
@@ -237,7 +243,7 @@ abstract class SchemaDialect {
             String element = switch (array.kind()) {
                 case TEXT -> array.textLength() == 0 ? "TEXT" : text(array.textLength());
                 case ENUMERATION -> enumOptions.numeric() ? idType() : text(255);
-                case BOOLEAN -> "BOOLEAN";
+                case BOOLEAN -> booleanType();
                 case INTEGER -> "INTEGER";
                 case DECIMAL -> numericType(array.type());
                 case DATE -> "DATE";

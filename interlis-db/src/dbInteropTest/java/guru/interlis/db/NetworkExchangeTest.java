@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 
@@ -27,7 +28,7 @@ final class NetworkExchangeTest extends DistributionJob {
 
     private void exchange(boolean pg) throws Exception {
         setup(pg, "network");
-        generate();
+        generate(work);
         for (boolean original : List.of(true, false)) {
             db = db.peer("network" + sequence);
             run(original, 0, "--schemaimport", "--createBasketCol", "--createTidCol", "--createImportTabs",
@@ -48,11 +49,11 @@ final class NetworkExchangeTest extends DistributionJob {
             verifyRows();
             String file = "network" + sequence + ".xtf";
             run(original, 0, "--export", "--dataset", "survey", "--exportTid", file);
-            verifyTransfer(file);
+            verifyTransfer(work, file);
         }
     }
 
-    private void generate() throws Exception {
+    static void generate(Path work) throws Exception {
         var fixture = new ProfileFixtures(work, 23);
         fixture.source("Network", """
                 CLASS Site = Location : MANDATORY COORD 0.000..10000.000, 0.000..10000.000; END Site;
@@ -96,7 +97,7 @@ final class NetworkExchangeTest extends DistributionJob {
         }
     }
 
-    private void verifyTransfer(String file) throws Exception {
+    static void verifyTransfer(Path work, String file) throws Exception {
         var baskets = children(readDataSection(work.resolve(file), 23));
         assertEquals(BASKETS, baskets.size());
         var seen = new HashSet<String>();

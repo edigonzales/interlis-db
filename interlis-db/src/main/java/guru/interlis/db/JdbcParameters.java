@@ -27,7 +27,8 @@ final class JdbcParameters {
         for (var key : properties.stringPropertyNames()) {
             var value = properties.getProperty(key);
             boolean valid = switch (key) {
-                case "busy_timeout" -> profile == DatabaseCommand.Profile.ILI2GPKG && unsigned(value);
+                case "busy_timeout" -> (profile == DatabaseCommand.Profile.ILI2GPKG
+                        || profile == DatabaseCommand.Profile.ILI2FILEGDB) && unsigned(value);
                 case "threads" -> profile == DatabaseCommand.Profile.ILI2DUCKDB && unsigned(value) && Integer.parseInt(value) > 0;
                 case "connectTimeout", "socketTimeout", "loginTimeout", "defaultRowFetchSize", "prepareThreshold" ->
                         postgres && unsigned(value);

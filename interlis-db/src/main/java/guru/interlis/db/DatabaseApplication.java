@@ -53,7 +53,9 @@ final class DatabaseApplication {
 
     private void transaction(Access access, BackendProvider.Work action) throws IOException, SQLException {
         var file = request.target().options().file();
-        if (file != null && !request.target().provider().existingDatabase(file)) throw new DbException("Expected an existing "
+        // The FileGDB driver can recover an interrupted swap even when the target is temporarily absent.
+        if (file != null && request.target().profile() != FileGdbBackend.PROFILE
+                && !request.target().provider().existingDatabase(file)) throw new DbException("Expected an existing "
                 + request.target().provider().displayName() + " file");
         try (var db = request.target().open(access, password)) {
             complete(db, action);
@@ -128,6 +130,7 @@ final class DatabaseApplication {
 
     private void checkPath(Path path) throws IOException {
         var file = request.target().options().file();
+        if (request.target().profile() == FileGdbBackend.PROFILE) FileGdbBackend.requireOutside(file, path);
         if (file != null && (path.equals(file) || (Files.exists(path) && Files.exists(file) && Files.isSameFile(path, file)))) {
             throw new DbException("The XTF and " + request.target().provider().displayName() + " paths must identify different files");
         }

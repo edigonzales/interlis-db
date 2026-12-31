@@ -55,7 +55,7 @@ final class ExternalExportReferences {
         String baskets = db.technicalTable(BASKET);
         var root = array.flatMap(DbArray::idTarget).map(mapping::table).orElseGet(() -> mapping.referenceRoot(column));
         String field = "obj." + quote(column.name());
-        String arrayJoin = array.isPresent() ? db.sql().referenceArrayJoin(field) : "";
+        String arrayJoin = array.isPresent() ? db.sql().referenceArrayJoin(field, db.table(root.name()), db.rowId()) : "";
         String targetId = array.isPresent() ? db.sql().referenceArrayElement() : field;
         String targetTid = root.hasTidColumn() ? tidExpression(root, "ref") : "NULL";
         String sql = "SELECT DISTINCT ref." + db.rowId() + ", " + targetTid + ", dst." + T_ILI_TID

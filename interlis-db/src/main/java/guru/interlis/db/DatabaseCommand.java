@@ -11,7 +11,7 @@ import java.util.Set;
 
 /** Resolved operations shared by both syntaxes. Passwords are passed separately at execution. */
 sealed interface DatabaseCommand {
-    enum Profile { NATIVE, ILI2GPKG, ILI2PG, ILI2DUCKDB }
+    enum Profile { NATIVE, ILI2GPKG, ILI2PG, ILI2DUCKDB, ILI2FILEGDB }
     enum Origin { COMMAND_LINE, ILI, HEADER, STORED }
 
     record Request(Profile profile, List<String> arguments, BackendRegistry.Target target,

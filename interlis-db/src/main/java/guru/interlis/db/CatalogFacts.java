@@ -443,6 +443,10 @@ final class CatalogFacts {
     }
 
     static void requireIdPrimaryKey(Database db, String table) throws SQLException {
+        db.catalog().requireRowId(db, table);
+    }
+
+    static void requireJdbcPrimaryKey(Database db, String table) throws SQLException {
         var metadata = db.connection().getMetaData();
         try (var keys = metadata.getPrimaryKeys(db.connection().getCatalog(), db.schema(), db.catalog().metadataTable(db, table))) {
             if (!keys.next() || !key(db, db.rowIdColumn()).equals(key(db, keys.getString("COLUMN_NAME"))) || keys.next()) {

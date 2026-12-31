@@ -47,7 +47,7 @@ final class Ili2dbCli {
             "--proxy", "--proxyPort", "--validConfig", "--idSeqMin", "--idSeqMax");
 
     private static boolean schemaOption(String key) {
-        return SCHEMA.contains(key) || Ili2dbSchemaOptions.FLAGS.containsKey(key) || Ili2dbSchemaOptions.MAPPING.containsKey(key);
+        return key.equals("--disableGeometryFields") || SCHEMA.contains(key) || Ili2dbSchemaOptions.FLAGS.containsKey(key) || Ili2dbSchemaOptions.MAPPING.containsKey(key);
     }
 
     private static boolean isSwitch(String key) {
@@ -69,7 +69,8 @@ final class Ili2dbCli {
             err.println(tool + " 5.5.2 compatibility profile (interlis-db)");
             if (args[0].equals("--help")) {
                 err.println("Usage: " + tool + " --schemaimport | --import | --update | --replace | --delete | --export | --validate");
-                err.println(profile == Profile.ILI2PG ? "--dbhost HOST --dbport PORT --dbdatabase DB [--dbschema SCHEMA] --dbusr USER --dbpwd PASSWORD [--setupPgExt[=B]]" : "--dbfile FILE");
+                if (profile == Profile.ILI2FILEGDB) err.println("--dbfile DIRECTORY.gdb --disableGeometryFields");
+                else err.println(profile == Profile.ILI2PG ? "--dbhost HOST --dbport PORT --dbdatabase DB [--dbschema SCHEMA] --dbusr USER --dbpwd PASSWORD [--setupPgExt[=B]]" : "--dbfile FILE");
                 err.println("--models A;B --modeldir DIR --dataset NAME --baskets BIDS --topics TOPICS --log FILE");
                 boolean duck = profile == Profile.ILI2DUCKDB;
                 if (duck) {
@@ -85,6 +86,7 @@ final class Ili2dbCli {
                 err.println("--idSeqMin MIN --idSeqMax MAX");
                 err.println("--exportFetchSize N --exportModels A;B --defaultSrsAuth EPSG");
                 var flags = new java.util.TreeSet<>(SCHEMA);
+                if (profile == Profile.ILI2FILEGDB) flags.remove("--gpkgMultiGeomPerTable");
                 if (duck) flags.removeAll(Set.of("--gpkgMultiGeomPerTable", "--oneGeomPerTable"));
                 err.println(String.join(" ", flags));
                 err.println(String.join(" ", Ili2dbSchemaOptions.FLAGS.keySet()));
@@ -238,6 +240,18 @@ final class Ili2dbCli {
     }
 
     private BackendRegistry.Target target() throws IOException {
+        if (profile == Profile.ILI2FILEGDB) {
+            for (var key : options.keySet()) {
+                if (CONNECTION.contains(key)) {
+                    throw new DbException(key + " is unsupported for FileGDB. Expected --dbfile DIRECTORY.gdb");
+                }
+            }
+            var properties = new LinkedHashMap<>(JdbcParameters.read(profile, options));
+            if (options.containsKey("--disableGeometryFields"))
+                properties.put("measurements", Boolean.toString(!enabled("--disableGeometryFields")));
+            return BackendRegistry.STANDARD.bind("filegdb",
+                    new BackendRegistry.ConnectionOptions(path(required("--dbfile")), null, null, null, Map.copyOf(properties)));
+        }
         if (profile == Profile.ILI2DUCKDB) return fileTarget("duckdb");
         if (profile == Profile.ILI2GPKG) return fileTarget("gpkg");
         var parameters = JdbcParameters.read(profile, options);
@@ -317,7 +331,8 @@ final class Ili2dbCli {
                 case "--preScript" -> writing && !creating || delete;
                 case "--postScript" -> writing || schema || delete;
                 case "--gpkgMultiGeomPerTable" -> creating && profile == Profile.ILI2GPKG;
-                case "--oneGeomPerTable" -> creating && profile == Profile.ILI2PG;
+                case "--oneGeomPerTable" -> creating && (profile == Profile.ILI2PG || profile == Profile.ILI2FILEGDB);
+                case "--disableGeometryFields" -> creating && profile == Profile.ILI2FILEGDB;
                 case "--disableValidation" -> writing || export;
                 case "--dataset" -> !schema;
                 case "--baskets", "--topics" -> !schema && !delete;
@@ -399,6 +414,11 @@ final class Ili2dbCli {
                     explicit.contains("--validConfig")).getFirst().toString());
         }
         var target = target();
+        if (profile == Profile.ILI2FILEGDB) {
+            for (String option : List.of("--log", "--xtflog", "--createscript", "--dropscript", "--attachmentsPath")) {
+                if (options.containsKey(option)) FileGdbBackend.requireOutside(target.options().file(), path(options.get(option)));
+            }
+        }
         String validatorConfig = metaExport ? options.remove("--validConfig") : null;
         var execution = ExecutionOptions.resolve(options, warnings, resources.outputs, token);
         var models = execution.validation().config().map(c -> c.values("models")).orElseGet(() -> list(options.get("--models")));
@@ -503,7 +523,7 @@ final class Ili2dbCli {
         }
         var schema = new Schema(sources.isEmpty() ? null : sources.getFirst(),
                 sources.isEmpty() ? List.of() : sources.subList(1, sources.size()), enabled("--createGeomIdx"),
-                profile == Profile.ILI2GPKG ? !enabled("--gpkgMultiGeomPerTable") : enabled("--oneGeomPerTable"),
+                profile == Profile.ILI2FILEGDB || profile == Profile.ILI2GPKG ? !enabled("--gpkgMultiGeomPerTable") : enabled("--oneGeomPerTable"),
                 epsg, enabled("--multiSrs"), flags, profile == Profile.ILI2GPKG
                         ? SchemaPlan.SequenceBounds.DEFAULT : new SchemaPlan.SequenceBounds(min, max));
         if (profile == Profile.ILI2DUCKDB && !enabled("--strokeArcs")) {

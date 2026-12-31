@@ -56,7 +56,7 @@ final class ExpandedCollectionInteropTest {
         assertValues(referenceOutput);
     }
 
-    private static void assertValues(Path output) throws Exception {
+    static void assertValues(Path output) throws Exception {
         var owners = orderedOwners(child(readDataSection(output, 24), "Data"), "Asset", 24);
         assertEquals(List.of("second", "first"), items(owners.get("one"), "Tags"));
         assertEquals(List.of("Two", "One", "Two"), items(owners.get("one"), "Codes"));

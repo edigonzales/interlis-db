@@ -16,9 +16,13 @@ abstract class SqlDialect {
     abstract String jsonText(String field);
     abstract String xmlProjection(String field);
     abstract String binaryProjection(String field);
-    abstract String referenceArrayJoin(String field);
+    abstract String referenceArrayJoin(String field, String target, String rowId);
     abstract String referenceArrayElement();
     abstract void fetchInPages(PreparedStatement statement) throws SQLException;
+
+    String referenceRequests(String requests) {
+        return " JOIN (WITH requested(slot, tid, bid) AS (VALUES " + requests + ") SELECT * FROM requested) req";
+    }
 
     String limitOne() { return " LIMIT 1"; }
 
@@ -35,7 +39,7 @@ abstract class SqlDialect {
         @Override String jsonText(String field) { return field; }
         @Override void fetchInPages(PreparedStatement statement) { }
         @Override String referenceArrayElement() { return "CAST(element.value AS INTEGER)"; }
-        @Override String referenceArrayJoin(String field) {
+        @Override String referenceArrayJoin(String field, String target, String rowId) {
             return " JOIN json_each(" + field + ") element ON element.type = 'text'"
                     + " AND element.value = CAST(CAST(element.value AS INTEGER) AS TEXT)";
         }
@@ -66,7 +70,7 @@ abstract class SqlDialect {
         @Override String jsonText(String field) { return "CAST(" + field + " AS text)"; }
         @Override void fetchInPages(PreparedStatement statement) throws SQLException { statement.setFetchSize(256); }
         @Override String referenceArrayElement() { return "element.id"; }
-        @Override String referenceArrayJoin(String field) { return " JOIN LATERAL unnest(" + field + ") element(id) ON TRUE"; }
+        @Override String referenceArrayJoin(String field, String target, String rowId) { return " JOIN LATERAL unnest(" + field + ") element(id) ON TRUE"; }
 
         @Override String xmlProjection(String field) {
             return "substring(CAST(" + field + " AS text), 1, " + (BLACKBOX_TEXT_LIMIT + 1) + ")";

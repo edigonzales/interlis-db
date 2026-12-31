@@ -30,6 +30,9 @@ final class MetaConfigExport {
         if (!layout.naming().languages().isEmpty()) result.put("nameLang", String.join(";", layout.naming().languages()));
         result.put("sqlEnableNull", layout.sqlEnableNull());
         result.put("createGeomIdx", layout.createGeometryIndexes());
+        if (db.sql() instanceof FileGdbBackend.Sql fileGdb) {
+            result.put("disableGeometryFields", !fileGdb.measurements);
+        }
         result.put("strokeArcs", layout.strokeArcs());
         var enums = layout.enumOptions();
         result.put("createEnumTxtCol", enums.textColumns());
