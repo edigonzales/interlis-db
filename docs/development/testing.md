@@ -1234,3 +1234,7 @@ Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-T
 ## Etappe AL
 
 Der [Freigabebericht](parity-al/README.md) verknüpft 106 Fälle mit den laufenden Tests. `ControlExchangeTest` benötigt die aus dem Referenz-Commit extrahierten Eingaben. `WorkflowExchangeTest` prüft Modellergänzung, zwei Updates mit externem Verweis und einen ZIP-Auftrag mit Fehlerwiederholung. `--workers` steuert in der Qualifikation auch die Zahl paralleler Interop-Tests. Der normale dienstfreie JVM-Lauf bleibt unverändert.
+
+## Etappe AM
+
+[DuckDB-Prozessnachweis](parity-am/README.md) für die übertragenen Arbeitsabläufe, Fehlerfälle und die fortgeführten 104 Optionsnachweise. Die vollständige Prüfung erfolgt mit demselben Qualifikationsbefehl wie AL.

@@ -36,6 +36,19 @@ REQUIRED = {
     "FilterExchangeTest": BACKENDS,
     "ControlExchangeTest": BACKENDS,
     "WorkflowExchangeTest": BACKENDS,
+    "DuckDbDistributionInteropTest": {
+        "createWriteAndExportWithBothInstallations", "linear23", "linear23Aligned", "strokedCollections24",
+        "strokedCollections24Aligned", "referencesAndIdentitiesSurviveToolChange", "indexedCatalogAndSequence",
+        "installedHelpAndVersion", "rejectsLossyZAndMissingStroke", "mixedMutationsAndFileLocks",
+        "extendFileAndRollbackCombinedImport"},
+    "DuckDbMappingDistributionInteropTest": {"qualifiedNamesAndEnumTables", "inheritedLinks"},
+    "DuckDbExchangeDistributionInteropTest": {
+        "addModelOnPopulatedFile", "multipleCoordinateSystems", "scriptAndReset", "rejectLossyArrayLayout"},
+    "DuckDbOptionsDistributionInteropTest": {
+        "namesAndScripts", "extendCustomKey", "metadata", "crs23", "crs24", "attachments", "smartReferences",
+        "enumText", "displayNames", "settings", "validationAndLogs", "repository"},
+    "DuckDbWorkflowExchangeTest": {
+        "discriminatorAndReferences", "statisticsWithoutBasketColumn", "unsupportedArrays", "profileZipAndSelection"},
     "SizeAndArchiveExchangeTest": BACKENDS,
     "MandatoryDistributionInteropTest": BACKENDS | {"extendPostgis", "extendGeoPackage"},
     "OperationsDistributionInteropTest": BACKENDS,
@@ -225,9 +238,7 @@ def check_reports(work):
             if not suites:
                 raise SystemExit(f"No results for {task}")
             if task == "dbInteropTest":
-                required = set(REQUIRED) | {"SchemaExchangeDistributionInteropTest", "DuckDbDistributionInteropTest",
-                                            "DuckDbMappingDistributionInteropTest", "DuckDbExchangeDistributionInteropTest",
-                                            "DuckDbOptionsDistributionInteropTest"}
+                required = set(REQUIRED) | {"SchemaExchangeDistributionInteropTest"}
                 if not required <= suites:
                     raise SystemExit(f"Missing jobs: {required - suites}")
     for tool in TOOLS[:2]:
