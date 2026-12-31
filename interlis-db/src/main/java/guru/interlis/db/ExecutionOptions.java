@@ -20,18 +20,18 @@ record ExecutionOptions(List<String> before, List<String> after, int fetchSize, 
 
     static ExecutionOptions resolve(Map<String, String> options, List<String> warnings, JobOutputs outputs, CancellationToken token) throws IOException {
         return new ExecutionOptions(script(options.get("--preScript")), script(options.get("--postScript")),
-                positive(options, "--exportFetchSize", 0), positive(options, "--importBatchSize", 1), ValidationPolicy.resolve(options, warnings, token), outputs);
+                sizeHint(options, "--exportFetchSize", 0), sizeHint(options, "--importBatchSize", 1), ValidationPolicy.resolve(options, warnings, token), outputs);
     }
 
-    private static int positive(Map<String, String> options, String name, int fallback) {
+    private static int sizeHint(Map<String, String> options, String name, int fallback) {
         if (!options.containsKey(name)) return fallback;
         try {
             int value = Integer.parseInt(options.get(name));
-            if (value > 0) return value;
+            if (value >= 0) return value == 0 ? fallback : value;
         } catch (NumberFormatException ignored) {
             // Report the option without echoing a possibly sensitive argument.
         }
-        throw new DbException("Expected a positive integer for " + name);
+        throw new DbException("Expected a non-negative integer for " + name);
     }
 
     // One explicitly terminated DML command per block. Do not pass transaction control or

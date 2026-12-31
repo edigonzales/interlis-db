@@ -1224,3 +1224,9 @@ Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-T
 ## Etappe AJ
 
 [ArgumentExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ArgumentExchangeTest.java) liest die 15 Aufrufe je Hauptanbieter direkt aus [cli.csv](parity-after-ae/cli.csv). Bei der Anlage schreibt der andere Starter die erste Lieferung. Auf bestehenden Datenbanken kontrolliert der Test Datensatz, BID, TID und Nutzdaten bis zum Rückexport. Zwei Modellversionen mit unterschiedlichen Fachspalten belegen in beiden Reihenfolgen, welcher Suchpfad wirksam ist.
+
+## Etappe AK
+
+`FilterExchangeTest` vergleicht auf beiden Hauptanbietern zwei Datensätze mit je zwei Topics in beiden Argumentreihenfolgen. Es prüft BIDs, TIDs, den Erhalt der Ausgabedatei bei zu weiter Auswahl, die Ablehnung gefilterter Löschungen und den Rollback bei leerer Ersatzlieferung. Der vollständige Ersatz mit gefiltertem **Eingang** bleibt durch `MutationDistributionInteropTest` abgedeckt.
+
+`SizeAndArchiveExchangeTest` prüft JDBC-Hinweise, ZIP-Import samt Schlüssel, unzulässige Einträge, späten SQL-Fehler, SETTINGS, INI und Rückexport mit und ohne Koordinaten. Bewusste Grenzen sind negative Grössen und der erweiternde Filter in read7. Bei m2 lehnen beide Werkzeuge die Anlage mit kleingeschriebener Autorität ab.

@@ -16,6 +16,7 @@ final class Ili2dbSchemaOptions {
         var schema = create.schema();
         for (var key : create.specified()) {
             boolean matches = switch (key) {
+                case "--defaultSrsAuth" -> create.crs().authority().equals(stored.authority());
                 case "--defaultSrsCode" -> schema.defaultEpsg() == stored.defaultEpsg();
                 case "--gpkgMultiGeomPerTable", "--oneGeomPerTable" -> schema.splitGeometries() == stored.splitGeometries();
                 case "--modelSrsCode" -> create.crs().models().equals(stored.crs().models());

@@ -34,8 +34,12 @@ class DatabaseCommandTest {
         assertEquals(IdPolicy.NATIVE, original.ids());
         assertThrows(IllegalArgumentException.class, () -> Main.resolve("export", "--gpkg", "x", "--model", "M",
                 "--topic", "M.Data", "--basket", "b", "out"));
-        assertThrows(IllegalArgumentException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG,
-                "--export", "--dbfile", "x", "--topics", "M.Data", "--baskets", "b", "out").resolve(CancellationToken.none()));
+        var combined = Ili2dbCli.parse(Profile.ILI2GPKG,
+                "--export", "--dbfile", "x", "--topics", "M.Data", "--baskets", "b", "out").resolve(CancellationToken.none());
+        var filters = assertInstanceOf(ExportData.class, combined.command()).query();
+        assertEquals(List.of("M.Data"), filters.topics());
+        assertEquals(List.of("b"), filters.primarySelection().baskets());
+        assertTrue(filters.primarySelection().topics().isEmpty());
     }
 
     @Test void nativeMutationsKeepTheirOwnRequirements() {
@@ -61,9 +65,9 @@ class DatabaseCommandTest {
         record Invalid(String nativeArgs, String compatibleArgs, String nativeError, String compatibleError) { }
         var conflicts = "Choose one of --dataset, --basket or --topic";
         var cases = List.of(
-                new Invalid("export --model M --basket b --dataset d out", "--export --models M --baskets b --dataset d out",
+                new Invalid("export --model M --basket b --dataset d out", "--validate --models M --baskets b --dataset d",
                         conflicts, "Choose one of --dataset, --baskets or --topics"),
-                new Invalid("export --model M --topic M.T --basket b out", "--export --models M --topics M.T --baskets b out",
+                new Invalid("export --model M --topic M.T --basket b out", "--validate --models M --topics M.T --baskets b",
                         conflicts, "Choose one of --dataset, --baskets or --topics"),
                 new Invalid("export out", "--export out", "An XTF path and --model are required", "no models given"),
                 new Invalid("update --model M in", "--update --models M in", "update and replace require --dataset",
@@ -172,7 +176,7 @@ class DatabaseCommandTest {
                 new String[]{"--import", "--metaConfig", reset.toString(), "a.xtf"},
                 new String[]{"--update", "--dataset", "d", "--deleteData", "a.xtf"},
                 new String[]{"--export", "--exportFetchSize", "-1", "out.xtf"},
-                new String[]{"--import", "--importBatchSize", "0", "a.xtf"},
+                new String[]{"--import", "--importBatchSize", "-1", "a.xtf"},
                 new String[]{"--schemaimport", "--modeldir", work.toString()})) {
             var cli = new java.util.ArrayList<>(List.of("--dbfile", target.toString(), "--models", "Places"));
             cli.addAll(List.of(args));

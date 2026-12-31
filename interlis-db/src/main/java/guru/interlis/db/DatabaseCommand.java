@@ -73,9 +73,12 @@ sealed interface DatabaseCommand {
             baskets = List.copyOf(baskets);
             topics = List.copyOf(topics);
             exportModels = List.copyOf(exportModels);
-            if (conflicting(!datasets.isEmpty(), baskets, topics)) {
-                throw new IllegalArgumentException("Choose one of --dataset, --basket or --topic");
-            }
+        }
+
+        // 5.5.2 selects datasets before BIDs before topics, regardless of argument order.
+        Query primarySelection() {
+            if (!conflicting(!datasets.isEmpty(), baskets, topics)) return this;
+            return new Query(datasets, datasets.isEmpty() ? baskets : List.of(), List.of(), exportModels, ids, validate, domains, crsModel);
         }
 
         static boolean conflicting(boolean dataset, List<String> baskets, List<String> topics) {

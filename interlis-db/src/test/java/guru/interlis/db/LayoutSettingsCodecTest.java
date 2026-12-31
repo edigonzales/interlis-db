@@ -27,14 +27,14 @@ final class LayoutSettingsCodecTest {
         for (boolean gpkg : List.of(false, true)) {
             for (var profile : DbInheritance.Profile.values()) {
                 for (var lookup : DbEnumOptions.Lookup.values()) {
-                    var settings = new Settings(gpkg, 2056, null, false, true,
+                    var settings = new Settings(gpkg, "EPSG", 2056, null, false, true,
                             Optional.of(new DbCrsPair.Models("Original", "Alternate")), true, true, profile, true,
                             transformations, new DbEnumOptions(true, true, true, lookup), options, "rowkey", true, SqlNames.Naming.DEFAULT);
                     assertRoundTrip(settings, gpkg);
                 }
             }
             for (var flags : List.of(Set.<SchemaOption>of(), Set.of(SchemaOption.SCALAR_TEXT))) {
-                assertRoundTrip(new Settings(!gpkg, 21781, null, false, false, Optional.empty(), false, false,
+                assertRoundTrip(new Settings(!gpkg, "EPSG", 21781, null, false, false, Optional.empty(), false, false,
                         DbInheritance.Profile.NEW_CLASS, false, Set.of(), DbEnumOptions.DEFAULT, flags, "t_id", false,
                         new SqlNames.Naming(20, true, List.of("de", "it"), true)), gpkg);
             }

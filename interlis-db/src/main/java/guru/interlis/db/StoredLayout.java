@@ -178,6 +178,17 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
             }
         }
         var decoded = LayoutSettingsCodec.decode(settings, db.sql().settings(), models);
+        // Authority applies to the entire layout, including models outside this job.
+        if ("epsg".equals(decoded.authority())) {
+            String sql = "SELECT 1 FROM " + db.technicalTable(Ili2dbLayout.COLUMN_PROP) + " WHERE tag IN (?, ?)";
+            try (var stmt = db.connection().prepareStatement(sql)) {
+                stmt.setString(1, Ili2dbLayout.PREFIX + Ili2dbLayout.SRID_PROPERTY);
+                stmt.setString(2, Ili2dbLayout.PREFIX + Ili2dbLayout.GEOMETRY_TYPE_PROPERTY);
+                try (var rows = stmt.executeQuery()) {
+                    if (rows.next()) throw new DbException("Geometry columns require --defaultSrsAuth EPSG");
+                }
+            }
+        }
         if (decoded.schemaOptions().contains(Ili2dbLayout.SchemaOption.META_INFO)) {
             requireMetadataColumns(db, foldedName(Ili2dbLayout.META_ATTRS), "ilielement", "attr_name", "attr_value");
         }

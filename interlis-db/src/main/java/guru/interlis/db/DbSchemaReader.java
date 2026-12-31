@@ -448,6 +448,7 @@ final class DbSchemaReader {
         var writes = CatalogFacts.referenceWrites(db, tables, catalog, token);
         var mapping = new DbMapping(plan, version, tables, compositions, associations, crsPair, requestedRoots,
                 layout, settings.schemaOptions(), writes, enumerations, mandatoryChecks && db.profile().extendedChecks());
+        defaults.checkAuthority(mapping);
         if (mandatoryChecks) {
             for (var table : tables) {
                 var physical = catalog.get(table.object().symbol()).columns();

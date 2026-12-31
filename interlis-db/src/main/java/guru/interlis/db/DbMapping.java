@@ -111,12 +111,28 @@ final class DbMapping {
     }
 
     /** A zero code means the corresponding fallback was absent. */
-    record CrsDefaults(int schemaEpsg, Map<String, Integer> models) {
+    record CrsDefaults(int schemaEpsg, Map<String, Integer> models, String authority) {
+        CrsDefaults(int schemaEpsg, Map<String, Integer> models) { this(schemaEpsg, models, "EPSG"); }
+
+        void checkAuthority(DbMapping mapping) {
+            if ("EPSG".equals(authority)) return;
+            for (var table : mapping.tables()) {
+                if (!table.secondaryGeometries().isEmpty() || table.columnBindings().anyMatch(c -> c.kind().geometry())
+                        || table.directCollections().stream().flatMap(c -> c.columns().stream()).anyMatch(c -> c.kind().geometry())) {
+                    throw new DbException("Geometry columns require --defaultSrsAuth EPSG");
+                }
+            }
+        }
+
         CrsDefaults {
             models = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(models));
         }
 
         static CrsDefaults parse(int defaultEpsg, String assignments) {
+            return parse(defaultEpsg, assignments, "EPSG");
+        }
+
+        static CrsDefaults parse(int defaultEpsg, String assignments, String authority) {
             var codes = new LinkedHashMap<String, Integer>();
             if (assignments != null) {
                 for (String item : assignments.split(";", -1)) {
@@ -129,7 +145,7 @@ final class DbMapping {
                     }
                 }
             }
-            return new CrsDefaults(defaultEpsg, codes);
+            return new CrsDefaults(defaultEpsg, codes, authority);
         }
 
         String setting() {

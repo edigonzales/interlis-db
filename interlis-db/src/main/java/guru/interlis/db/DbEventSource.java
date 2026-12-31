@@ -129,13 +129,7 @@ final class DbEventSource {
         } else if (!bids.isEmpty()) {
             selection = ExportBaskets.byValues(T_ILI_TID, bids);
         } else if (!datasets.isEmpty()) {
-            var datasetIds = new ArrayList<Long>();
-            for (String dataset : datasets) {
-                token.throwIfCancellationRequested();
-                datasetIds.add(DbDatasetWrite.findDataset(db, dataset)
-                        .orElseThrow(() -> new DbException("Dataset does not exist: " + dataset)));
-            }
-            selection = ExportBaskets.byValues("dataset", datasetIds);
+            selection = ExportBaskets.byDatasets(db, datasets, token);
         } else {
             var modelNames = mapping.crsPair().isPresent() ? requestedModels : mapping.models().stream()
                     .map(ref -> plan.model(ref).orElseThrow().name().declared().last()).toList();

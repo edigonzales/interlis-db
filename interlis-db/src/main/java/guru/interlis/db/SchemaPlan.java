@@ -118,6 +118,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
         names.localize(sources.labels());
         var mapping = DbMapping.planNew(compiled.plan(), backend, splitGeometries, crs, multiSrs,
                 srsModels, names, inheritance, transformations, strokeArcs, enumOptions, schemaOptions, sqlNotNull, token);
+        crs.checkAuthority(mapping);
         var reserved = inheritance == DbInheritance.Profile.NEW_CLASS
                 ? reservedStructures(mapping, names, token) : Map.<String, String>of();
         var addedTables = mapping.tables().stream()

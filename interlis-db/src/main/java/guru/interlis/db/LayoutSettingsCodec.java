@@ -25,13 +25,13 @@ final class LayoutSettingsCodec {
 
     private LayoutSettingsCodec() { }
 
-    record Settings(boolean splitGeometries, int defaultEpsg, String modelEpsgAssignments, boolean referenceEpsgHeader,
+    record Settings(boolean splitGeometries, String authority, int defaultEpsg, String modelEpsgAssignments, boolean referenceEpsgHeader,
                     boolean multiSrs, Optional<DbCrsPair.Models> srsModels, boolean createGeometryIndexes, boolean sqlEnableNull,
                     DbInheritance.Profile inheritance, boolean strokeArcs,
                     Set<Ili2dbLayout.AttributeTransformation> transformations, DbEnumOptions enumOptions,
                     Set<Ili2dbLayout.SchemaOption> schemaOptions, String rowIdColumn, boolean nameByTopic, SqlNames.Naming naming) {
         CrsDefaults crs() {
-            return CrsDefaults.parse(defaultEpsg, modelEpsgAssignments);
+            return CrsDefaults.parse(defaultEpsg, modelEpsgAssignments, authority);
         }
     }
 
@@ -65,7 +65,7 @@ final class LayoutSettingsCodec {
     }
 
     static Settings forPlan(SchemaPlan plan, boolean indexes) {
-        return new Settings(plan.splitGeometries(), plan.defaultEpsg(), plan.crs().setting(), false, plan.multiSrs(),
+        return new Settings(plan.splitGeometries(), plan.crs().authority(), plan.defaultEpsg(), plan.crs().setting(), false, plan.multiSrs(),
                 plan.mapping().crsPair().map(DbCrsPair::assignment), indexes, !plan.sqlNotNull(), plan.mapping().profile(),
                 plan.strokeArcs(), plan.transformations(), plan.enumOptions(), plan.schemaOptions(), plan.names().rowId(), plan.names().byTopic(), plan.names().naming());
     }
@@ -76,7 +76,7 @@ final class LayoutSettingsCodec {
         if (!ID_COLUMN.equals(plan.rowIdColumn())) rows.put(Ili2dbLayout.ID_COLUMN_SETTING, plan.rowIdColumn());
         if (plan.nameByTopic()) rows.put(PREFIX + "nameOptimization", "topic");
         if (plan.sqlEnableNull()) rows.put(PREFIX + "SqlNull", "enable");
-        rows.put(PREFIX + "defaultSrsAuthority", "EPSG");
+        rows.put(PREFIX + "defaultSrsAuthority", plan.authority());
         if (plan.modelEpsgAssignments() != null) rows.put(PREFIX + "modelSrsCode", plan.modelEpsgAssignments());
         if (plan.defaultEpsg() != 0) rows.put(PREFIX + "defaultSrsCode", Integer.toString(plan.defaultEpsg()));
         rows.put(PREFIX + "maxSqlNameLength", Integer.toString(plan.naming().length()));
@@ -133,7 +133,8 @@ final class LayoutSettingsCodec {
         }
         rowIdColumn = format.names().stored(rowIdColumn);
         boolean sqlEnableNull = optionalSetting(settings, PREFIX + "SqlNull", "enable");
-        requireSetting(settings, "defaultSrsAuthority", "EPSG");
+        String authority = settings.get(PREFIX + "defaultSrsAuthority");
+        if (!"epsg".equals(authority)) requireSetting(settings, "defaultSrsAuthority", "EPSG");
         String value = settings.get(PREFIX + "defaultSrsCode");
         int defaultEpsg = value == null ? 0 : Ili2dbLayout.parseEpsgCode(value, "SETTINGS.defaultSrsCode");
         String modelEpsg = settings.get(PREFIX + "modelSrsCode");
@@ -185,13 +186,13 @@ final class LayoutSettingsCodec {
         }
         var enabled = Set.copyOf(schemaOptions);
         if (Ili2dbLayout.MULTIPLE_GEOMETRIES.equals(geometryLayout)) {
-            return new Settings(false, defaultEpsg, modelEpsg, referenceEpsgHeader, multiSrs, srsModels, indexes,
+            return new Settings(false, authority, defaultEpsg, modelEpsg, referenceEpsgHeader, multiSrs, srsModels, indexes,
                     sqlEnableNull, inheritance, strokeArcs, defaults, enumOptions, enabled, rowIdColumn, byTopic, naming);
         }
         if (geometryLayout != null && !Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout)) {
             throw unsupported("SETTINGS.geomAttrPerTable=" + geometryLayout);
         }
-        return new Settings(format.splitByDefault() || Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout), defaultEpsg, modelEpsg,
+        return new Settings(format.splitByDefault() || Ili2dbLayout.SINGLE_GEOMETRY.equals(geometryLayout), authority, defaultEpsg, modelEpsg,
                 referenceEpsgHeader, multiSrs, srsModels, indexes, sqlEnableNull, inheritance, strokeArcs,
                 defaults, enumOptions, enabled, rowIdColumn, byTopic, naming);
     }

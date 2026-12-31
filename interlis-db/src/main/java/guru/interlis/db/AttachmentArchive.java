@@ -17,7 +17,7 @@ final class AttachmentArchive implements AutoCloseable {
     private String key;
 
     AttachmentArchive(Path base) throws IOException {
-        this.base = base.toAbsolutePath().normalize();
+        this.base = base == null ? null : base.toAbsolutePath().normalize();
         work = Files.createTempDirectory("interlis-zip-");
     }
 
@@ -37,6 +37,9 @@ final class AttachmentArchive implements AutoCloseable {
                     throw new DbException("Unsafe ZIP path");
                 }
                 if (entry.isDirectory()) continue;
+                if (base == null && !name.toLowerCase(Locale.ROOT).endsWith(".xtf")) {
+                    throw new DbException("ZIP attachments require --attachmentsPath");
+                }
                 var target = work.resolve(name);
                 Files.createDirectories(target.getParent());
                 var checksum = new CRC32();
@@ -69,8 +72,8 @@ final class AttachmentArchive implements AutoCloseable {
     }
 
     void publish(JobOutputs outputs, CancellationToken token) throws IOException {
-        if (key == null) throw new DbException("No basket for attachments");
         if (entries.isEmpty()) return;
+        if (key == null) throw new DbException("No basket for attachments");
         outputs.mkdirs(base);
         Path target = base.resolve(key);
         outputs.mkdir(target);

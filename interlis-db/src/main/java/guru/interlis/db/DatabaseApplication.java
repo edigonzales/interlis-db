@@ -269,7 +269,8 @@ final class DatabaseApplication {
         }
     }
 
-    private void query(Database db, Query query, Path temporary) throws IOException, SQLException {
+    private void query(Database db, Query requested, Path temporary) throws IOException, SQLException {
+        Query query = requested.primarySelection();
         var models = request.modelOrigin() == Origin.STORED ? ModelSelection.stored(db, query) : request.models();
         var mapping = DbSchemaReader.read(db, models, query.exportModels(), cancellation);
         if (query.ids() == IdPolicy.TRANSFER && !mapping.storesTransferTids()) {
@@ -279,6 +280,7 @@ final class DatabaseApplication {
         if ((!query.baskets().isEmpty() || !query.topics().isEmpty()) && !mapping.hasBasketColumn()) {
             throw new DbException("Basket or topic export requires a schema created with --create-basket-col");
         }
+        if (query != requested) ExportBaskets.checkScope(db, requested, cancellation);
         if (temporary == null) {
             emit(db, mapping, models, query, event -> { });
             return;

@@ -428,10 +428,10 @@ final class Ili2dbCli {
             for (var arg : arguments) {
                 for (var input : resources.resolve(arg, DatasetIndex.Format.XTF, !references.contains(arg))) {
                     if (input.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
-                        if (arguments.size() != 1 || !baskets.isEmpty() || !topics.isEmpty() || !files.isEmpty()) {
+                        if (!operation.equals("--import") || arguments.size() != 1 || !baskets.isEmpty() || !topics.isEmpty() || !files.isEmpty()) {
                             throw new DbException("Attachments require one unfiltered ZIP input");
                         }
-                        files.add(resources.outputs.unpack(input, path(required("--attachmentsPath")), token));
+                        files.add(resources.outputs.unpack(input, options.containsKey("--attachmentsPath") ? path(options.get("--attachmentsPath")) : null, token));
                     } else files.add(new DbTransfer.InputFile(input, arg, null, references.contains(arg)));
                 }
             }
@@ -458,7 +458,7 @@ final class Ili2dbCli {
                 if (dataset == null && baskets.isEmpty() && topics.isEmpty()) throw new DbException("no models given");
                 selection = new ModelSelection(List.of(), Origin.STORED);
             }
-            if (Query.conflicting(dataset != null, baskets, topics)) {
+            if (!export && Query.conflicting(dataset != null, baskets, topics)) {
                 throw new IllegalArgumentException("Choose one of --dataset, --baskets or --topics");
             }
             if (options.containsKey("--exportCrsModels") && (options.containsKey("--domains") || options.containsKey("--exportModels"))) {
@@ -486,7 +486,8 @@ final class Ili2dbCli {
         var sources = selection.sources(file, resources, enabled("--doSchemaImport"), token);
         var flags = EnumSet.noneOf(SchemaOption.class);
         Ili2dbSchemaOptions.FLAGS.forEach((name, flag) -> { if (enabled(name)) flags.add(flag); });
-        if (!options.getOrDefault("--defaultSrsAuth", "EPSG").equals("EPSG")) {
+        String authority = options.getOrDefault("--defaultSrsAuth", "EPSG");
+        if (!Set.of("EPSG", "epsg").contains(authority)) {
             throw new DbException("Only EPSG is supported for --defaultSrsAuth");
         }
         int epsg = options.containsKey("--defaultSrsCode")
@@ -543,7 +544,7 @@ final class Ili2dbCli {
                 enabled("--strokeArcs"), enums, !enabled("--sqlEnableNull"),
                 new SqlNames.Options(options.getOrDefault("--t_id_Name", Ili2dbLayout.ID_COLUMN), byTopic, naming),
                 options.containsKey("--iliMetaAttrs") ? JobConfig.read(path(required("--iliMetaAttrs"))) : List.of(),
-                DbMapping.CrsDefaults.parse(epsg, options.get("--modelSrsCode")),
+                DbMapping.CrsDefaults.parse(epsg, options.get("--modelSrsCode"), authority),
                 options.keySet().stream().filter(Ili2dbCli::schemaOption)
                         // False smart switches never clear defaults or earlier transformations in ili2db.
                         .filter(key -> !Ili2dbSchemaOptions.MAPPING.containsKey(key) || enabled(key))

@@ -16,6 +16,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class JobOutputsTest {
     @TempDir Path work;
 
+    @Test void noBasketKeyRequiredWithoutAttachments() throws Exception {
+        var zip = work.resolve("delivery.zip");
+        try (var out = new ZipOutputStream(Files.newOutputStream(zip))) {
+            out.putNextEntry(new ZipEntry("data.xtf"));
+        }
+        try (var outputs = new JobOutputs()) {
+            outputs.unpack(zip, null, CancellationToken.none());
+            outputs.attachments(CancellationToken.none());
+        }
+        try (var outputs = new JobOutputs()) {
+            outputs.unpack(archive("a"), work.resolve("store"), CancellationToken.none());
+            assertThrows(DbException.class, () -> outputs.attachments(CancellationToken.none()));
+        }
+    }
+
     @Test void invalidPathsAndMultipleTransfersNeverReachTheOutputDirectory() throws Exception {
         for (String path : List.of("../file", "a/../../file", "/file", "C:/file", "a\\b", "a//file", "other.XTF")) {
             var zip = archive(path);

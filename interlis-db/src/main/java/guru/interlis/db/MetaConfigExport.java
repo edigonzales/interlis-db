@@ -20,7 +20,7 @@ final class MetaConfigExport {
         if (layout.modelEpsgAssignments() != null) result.put("modelSrsCode", layout.modelEpsgAssignments());
         layout.srsModels().ifPresent(pair -> result.put("altSrsModel", pair.setting()));
         if (layout.defaultEpsg() != 0) result.put("defaultSrsCode", layout.defaultEpsg());
-        result.put("defaultSrsAuth", "EPSG");
+        result.put("defaultSrsAuth", layout.authority());
         if (!db.profile().names().stored(Ili2dbLayout.ID_COLUMN).equals(layout.rowIdColumn())) result.put("t_id_Name", layout.rowIdColumn());
         result.put("multiSrs", layout.multiSrs());
         result.put("nameByTopic", layout.nameByTopic());
