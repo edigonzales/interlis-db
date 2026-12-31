@@ -26,7 +26,7 @@ final class DbTransfer {
     }
 
     static void importData(Database db, DbMapping mapping, String dataset, DatabaseCommand.Delivery data,
-                           WriteMode mode, boolean boundModels, java.io.PrintWriter diagnostics, ValidationPolicy policy, CancellationToken token)
+                           WriteMode mode, boolean boundModels, boolean explicitModels, java.io.PrintWriter diagnostics, ValidationPolicy policy, CancellationToken token)
             throws IOException, SQLException {
         token.throwIfCancellationRequested();
         var files = data.files();
@@ -35,7 +35,8 @@ final class DbTransfer {
                 rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid(), boundModels);
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
         var siblings = boundModels && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
-                ? StoredLayout.siblingModels(db, mapping.plan()) : Set.<String>of();
+                ? explicitModels ? Set.copyOf(ModelSelection.header(files, token).names())
+                : StoredLayout.siblingModels(db, mapping.plan()) : Set.<String>of();
         try (var validation = new DbValidation(db, mapping, data.validate(), data.round(), data.selection().filtered(), token,
                 boundModels, false, diagnostics, policy);
              var delivery = new ImportSession(db, mapping, options, token)) {
@@ -43,8 +44,7 @@ final class DbTransfer {
             // the same identities must be visible even for references into later files.
             var identities = validation.externalReferences()
                     ? InputIdentities.index(mapping, files, data.selection(), token, siblings, false) : null;
-            var references = identities != null && files.size() > 1 ? identities
-                    : identities == null && data.validate() && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
+            var references = identities == null && data.validate() && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
                     && files.stream().anyMatch(InputFile::reference)
                     ? InputIdentities.index(mapping, files, data.selection(), token, siblings, true) : null;
             for (var file : files) {
@@ -58,7 +58,7 @@ final class DbTransfer {
                                  : Xtf24Reader.forIli2db(mapping.plan(), input, rawSlots);
                      }) {
                     validation.read(reader, delivery.input(file.argument(), file.archive()), data.selection(), references,
-                            identities == null ? java.util.Map.of() : identities.baskets());
+                            identities == null ? java.util.Map.of() : identities.baskets(), files.size() > 1);
                     if (boundModels && reader instanceof Xtf23Reader xtf) {
                         reportModelVersions(xtf, mapping, diagnostics);
                     }

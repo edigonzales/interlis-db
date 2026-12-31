@@ -20,6 +20,8 @@ final class ValidationReferences {
     private final Map<Request, ReferenceLookup.StoredObject> pending = new LinkedHashMap<>();
     private final Set<String> supplied = new HashSet<>();
     private Map<String, BasketId> local = Map.of();
+    private final boolean active;
+    private boolean shared;
     private boolean query;
 
     ValidationReferences(Database db, DbMapping mapping, CancellationToken token) {
@@ -27,15 +29,19 @@ final class ValidationReferences {
         this.mapping = mapping;
         this.token = token;
         for (var table : mapping.tables()) {
-            table.columnBindings().filter(c -> c.kind() == DbMapping.Kind.REFERENCE && c.external())
+            table.columnBindings().filter(c -> c.kind() == DbMapping.Kind.REFERENCE)
                     .forEach(c -> columns.put(c.catalogueReference().map(binding -> binding.field().symbol())
                             .orElse(c.slot().symbol()), c));
         }
+        active = columns.values().stream().anyMatch(DbMapping.Column::external);
     }
 
-    boolean active() { return !columns.isEmpty(); }
+    boolean active() { return active; }
 
-    void input(Map<String, BasketId> ids) { local = ids; }
+    void input(Map<String, BasketId> ids, boolean multiple) {
+        local = ids;
+        shared = multiple;
+    }
     void query() { query = true; }
 
     TransferEvent bind(TransferEvent event) throws SQLException {
@@ -48,7 +54,13 @@ final class ValidationReferences {
         if (!(event instanceof TransferEvent.ObjectEvent row)) return event;
         var object = mapping.translations().toOriginal(row.object());
         var id = object.identity();
-        if (query && id.tid().isPresent() && id.oid().isEmpty()) {
+        if (!query && id.tid().isPresent() && mapping.rootTable(object.type()).uuidIdentity()) {
+            var tid = id.tid().orElseThrow();
+            String normalized = IdentityMapping.storedTid(mapping.rootTable(object.type()), tid.value());
+            id = new TransferIdentity(id.currentBasket(), id.originalBasket(),
+                    Optional.of(new TransferId(normalized, tid.origin())), id.oid().map(oid -> new ObjectOid(normalized)), id.source());
+        }
+        if ((query || shared) && id.tid().isPresent() && id.oid().isEmpty()) {
             id = new TransferIdentity(id.currentBasket(), id.originalBasket(), id.tid(),
                     Optional.of(new ObjectOid(id.tid().orElseThrow().value())), id.source());
         }
@@ -68,13 +80,15 @@ final class ValidationReferences {
             for (var item : repeated.values()) items.add(bind(field, item));
             return new TransferValue.Repeated(repeated.kind(), items);
         }
-        if (!(value instanceof TransferValue.Reference ref) || !ref.external()) return value;
+        if (!(value instanceof TransferValue.Reference ref)) return value;
         var column = columns.get(field);
         if (column == null) return value;
-        String tid = ref.target().value();
+        String tid = IdentityMapping.storedTid(mapping.referenceRoot(column), ref.target().value());
         var bid = ref.targetBasket();
-        var key = ref.target();
+        ObjectKey key = ref.target() instanceof TransferId transfer ? new TransferId(tid, transfer.origin()) : new ObjectOid(tid);
+        if (!ref.external()) return new TransferValue.Reference(key, bid, false, ref.orderPosition(), ref.invalidOrderPosition());
         if (local.containsKey(tid)) {
+            if (shared) key = new ObjectOid(tid);
             if (bid.isEmpty() && mapping.version() == LanguageVersion.ILI23) bid = Optional.of(local.get(tid));
         } else {
             var request = new Request(column, tid, bid.map(BasketId::value));

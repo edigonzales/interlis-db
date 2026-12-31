@@ -1159,3 +1159,17 @@ Die [DuckDB-Aufträge](parity-v/README.md) setzen JDK 25 und das lokal installie
 ## Etappe AA
 
 Mit derselben Quelle wie bei Z prüfen `CorpusExchangeTest.splitOid*`, `catalogues*`, `externalRoles*` und `translatedReferences*` getrennte Importe, den Survey-Einzelexport, alle vier Assoc2-Lieferungen und acht Translation23-Dateien. Die Tests vergleichen den SQL-Zielschlüssel und nach einem Update die Rollen und Strukturreferenzen in der Sprache des jeweiligen Baskets. Oid2 prüft vor dem erfolgreichen Import auch falsche BID, falschen Typ und fehlende UUID mit Rollback.
+
+## Etappe AB
+
+`CorpusExchangeTest.languages*` vergleicht die Sprachwerte in SQL und XTF aus MultilingualText1, MultilingualText_V2 und MultilingualTextCustom. Das Original benötigt bei Custom `--models MultilingualTextCustom1`. `CorpusExchangeTest.chbase*` prüft die unveränderten Dateien für MetaInfo23, CatalogueObjects1, CatalogRef23 und ExtRef1 einschliesslich beider Schreibweisen von UUIDs, der separaten Kataloglieferung sowie der externen Textspalten mit Smart1 und Smart2. Die Freigabequelle ist derselbe entpackte Stand von `test/data` wie bei U. Die beiden Werkzeuge tauschen die Rollen als Schemaerzeuger und Importeur und lesen jeweils beide Bestände.
+
+Für die gemeinsame Entwicklung vor der Veröffentlichung der zugehörigen Snapshots die drei Nachbarprojekte einbinden.
+
+```sh
+./gradlew --include-build ../interlis-compiler --include-build ../interlis-transfer \
+  --include-build ../interlis-validator :interlis-db:check :interlis-db:dbInteropTest \
+  --tests '*CorpusExchangeTest.languages*' --tests '*CorpusExchangeTest.chbase*'
+```
+
+Die zentrale Datei `test/data/CHBase_Part3_CATALOGUEOBJECTS_20110830.ili` enthält das Latin-1-Byte DC im einleitenden Kommentar. Die Kopien in CatalogueObjects und ExtRef enthalten dort bereits das UTF-8-Ersatzzeichen. Der Test mit MetaInfo verwendet die zentrale Datei. Die ursprüngliche Kodierung ist deshalb am Kommentar in MODEL.content erkennbar. ili2db 5.5.2 speichert dort auch für die zentrale Datei ein Ersatzzeichen.

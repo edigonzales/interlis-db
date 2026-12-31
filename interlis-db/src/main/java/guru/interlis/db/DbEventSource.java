@@ -653,13 +653,18 @@ final class DbEventSource {
             token.throwIfCancellationRequested();
             var ownerCount = new StringJoiner(" + ").setEmptyValue("0");
             for (var composition : mapping.compositionsForChild(table.object().symbol())) {
-                ownerCount.add("CASE WHEN child." + quote(composition.ownerColumn()) + " IS NULL THEN 0 ELSE 1 END");
+                String scope = "";
+                if (mapping.hasBasketColumn() && DbCatalogueReference.isWrapper(mapping.plan(), table.object())) {
+                    scope = " OR basket.topic NOT IN " + topicNames(mapping, composition.composition().parent());
+                }
+                ownerCount.add("CASE WHEN child." + quote(composition.ownerColumn()) + " IS NULL" + scope + " THEN 0 ELSE 1 END");
             }
             if (mapping.hasClassRows(table)) {
                 ownerCount.add("CASE WHEN child." + T_TYPE + " IN " + JdbcIdentity.classDiscriminators(mapping, table)
                         + " THEN 1 ELSE 0 END");
             }
             String wrongTopic = mapping.hasBasketColumn() && table.object().topic().isPresent()
+                    && !DbCatalogueReference.isWrapper(mapping.plan(), table.object())
                     ? " OR basket.topic NOT IN " + topicNames(mapping, table) : "";
             String basketScope = mapping.hasBasketColumn() ? " JOIN export_baskets"
                     + " basket ON basket." + db.rowId() + " = child." + T_BASKET + " WHERE " : " WHERE ";

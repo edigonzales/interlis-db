@@ -235,7 +235,8 @@ final class DatabaseApplication {
         if (request.profile() != Profile.NATIVE && delivery.importTid() && !mapping.storesTransferTids()) {
             throw new DbException("TID import requires a T_Ili_Tid column");
         }
-        DbTransfer.importData(db, mapping, dataset, delivery, mode, request.profile() != Profile.NATIVE, diagnostics,
+        DbTransfer.importData(db, mapping, dataset, delivery, mode, request.profile() != Profile.NATIVE,
+                request.modelOrigin() == Origin.COMMAND_LINE, diagnostics,
                 request.execution().validation(), cancellation);
     }
 

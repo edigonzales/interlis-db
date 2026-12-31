@@ -240,7 +240,10 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                     if (mapping.requiresEmbeddedRole(table, role)) columns.add(column.name());
                     continue;
                 }
-                if (column.kind() == DbMapping.Kind.REFERENCE && column.catalogueReference().isEmpty()
+                if (column.catalogueReference().isPresent() && !newClass
+                        && !mapping.isAssignableTo(table.object().symbol(), mapping.attributeOwner((AttributeSlot) column.slot()))) continue;
+                if ((column.kind() == DbMapping.Kind.REFERENCE || column.kind() == DbMapping.Kind.REFERENCE_TEXT)
+                        && column.catalogueReference().isEmpty()
                         && column.effectiveType().orElse(null) instanceof ReferenceType reference
                         && (DbMapping.simpleLocalReference(mapping.plan(), reference)
                             || kind == SymbolKind.STRUCTURE && reference.restrictions().isEmpty())) {
@@ -253,6 +256,15 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                 // A deferred generic has one physical column per CRS. Only one can be active per basket.
                 if (column.domainBinding().isPresent() && column.slot() instanceof AttributeSlot field
                         && !requiredAttribute(mapping, kind, field)) continue;
+                if (column.textExpansion().isPresent() && column.slot() instanceof AttributeSlot attribute) {
+                    // A mandatory bag requires a value in some language, never in each one.
+                    if (column.textExpansion().orElseThrow().translations().isEmpty()
+                            && requiredAttribute(mapping, kind, attribute)
+                            && (newClass || mapping.isAssignableTo(table.object().symbol(), mapping.attributeOwner(attribute)))) {
+                        columns.add(column.name());
+                    }
+                    continue;
+                }
                 boolean directGeometry = fixedGeometry(mapping, column);
                 boolean singleColumn = column.simpleScalar() || column.array().isPresent() || column.jsonValue().isPresent();
                 if (!singleColumn && !directGeometry) {

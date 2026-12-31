@@ -42,9 +42,11 @@ final class DbValidation implements AutoCloseable {
             plan = ready.plan();
         } else plan = null;
         storage = validate ? new InMemoryValidationStorage() : null;
+        boolean openReferences = compatible && mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.EXTERNAL_REFERENCE_TEXT);
         var options = new DatasetOptions(ValidationOptions.defaults().withNumericRounding(round),
                 partial ? DatasetScope.PARTIAL_DATASET : DatasetScope.SUPPLIED_DATASET);
-        findings = validate && !policy.equals(ValidationPolicy.DEFAULT) ? policy.new Findings(mapping) : null;
+        findings = validate && (openReferences || !policy.equals(ValidationPolicy.DEFAULT))
+                ? policy.new Findings(mapping, openReferences) : null;
         session = !validate ? null : findings == null ? DatasetValidator.session(plan, options, storage)
                 : DatasetValidator.session(plan, options, storage, findings);
     }
@@ -80,7 +82,7 @@ final class DbValidation implements AutoCloseable {
     }
 
     void read(TransferReader reader, ImportSession.InputSession receiver, ImportSession.InputSelection selection,
-              InputIdentities references, Map<String, BasketId> local)
+              InputIdentities references, Map<String, BasketId> local, boolean multiple)
             throws SQLException {
         var observer = new Observer();
         if (session == null) {
@@ -98,9 +100,9 @@ final class DbValidation implements AutoCloseable {
             try {
                 // The observer sees the original wire values. Only the validation view binds
                 // stable 2.3 UUIDs from separately supplied reference datasets.
-                var view = references == null ? reader : references.bind(reader);
+                var view = references == null ? reader : references.bindUuids(reader);
                 if (externalReferences()) {
-                    stored.input(local);
+                    stored.input(local, multiple);
                     // Evaluate the filter in the input language, before translating the basket.
                     var bound = new TransferReader(mapping.plan(), true) {
                         private boolean selected;
@@ -157,7 +159,7 @@ final class DbValidation implements AutoCloseable {
             throw new DbException("Validation failed (" + report.detectedViolations() + "): " + codes);
         }
         var coverage = report.coverage();
-        if (!coverage.incompleteContext().isEmpty() || coverage.missingRuntimeContext().stream().anyMatch(rule -> !externalModelPath(rule))
+        if (!coverage.incompleteContext().isEmpty() || coverage.missingRuntimeContext().stream().anyMatch(rule -> !externalModelPath(rule) && !(findings != null && findings.openTarget(rule)))
                 || !coverage.unsupportedValues().isEmpty() || !coverage.notChecked().isEmpty()
                 || !coverage.unavailableFamilies().isEmpty()
                 || !session.missingRequirements().isEmpty() || !session.unavailableSources().isEmpty()

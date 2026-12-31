@@ -91,6 +91,7 @@ final class JobResources implements AutoCloseable {
     }
 
     Path model(String name, List<String> languages) throws IOException {
+        var unreadable = new java.util.ArrayList<String>();
         for (URI root : roots) {
             boolean file = root.getScheme().equals("file");
             var catalogue = root.resolve("ilimodels.xml");
@@ -116,10 +117,11 @@ final class JobResources implements AutoCloseable {
                     return local(location);
                 }
             } else {
-                var match = ModelSelection.locate(name, Path.of(root), token);
+                var match = ModelSelection.locate(name, Path.of(root), token, unreadable);
                 if (match != null) return match;
             }
         }
+        if (!unreadable.isEmpty()) throw new DbException("Model " + name + " not found. Invalid UTF-8 in " + unreadable);
         return null;
     }
 

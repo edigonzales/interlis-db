@@ -144,7 +144,7 @@ final class DbModelSources {
                 Optional.empty())).toList();
         var sourceSet = SourceSet.of(sources, imports, List.of(), ResolutionFingerprint.none(), translations);
         var defaults = CompilerOptions.defaults();
-        var options = new CompilerOptions(defaults.semanticProfile(), defaults.allowedLanguages(),
+        var options = new CompilerOptions(guru.interlis.compiler.SemanticProfileId.ILI2DB_5_V1, defaults.allowedLanguages(),
                 defaults.warningPolicy(), defaults.budget(), overlays);
         var request = new CompilationRequest(selectors, sourceSet, options);
         var outcome = CompilerEngines.create().compile(request, new AnalysisReuse(Optional.empty(), syntax), token);

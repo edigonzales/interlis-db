@@ -85,7 +85,7 @@ record ModelSelection(List<String> names, Origin origin, List<String> languages)
         return List.copyOf(paths);
     }
 
-    static Path locate(String name, Path directory, CancellationToken token) throws IOException {
+    static Path locate(String name, Path directory, CancellationToken token, List<String> unreadable) throws IOException {
         Path named = directory.resolve(name + ".ili");
         if (Files.isRegularFile(named)) return named;
         Path candidate = null;
@@ -93,8 +93,15 @@ record ModelSelection(List<String> names, Origin origin, List<String> languages)
             for (var file : entries) {
                 token.throwIfCancellationRequested();
                 if (!Files.isRegularFile(file)) continue;
-                var parsed = SyntaxServices.create().parse(SchemaSources.readSource(file),
-                        ParseOptions.defaults(ParseMode.EDITOR), token);
+                guru.interlis.source.SourceText source;
+                try {
+                    source = SchemaSources.readSource(file);
+                } catch (DbException failure) {
+                    if (!(failure.getCause() instanceof java.nio.charset.CharacterCodingException)) throw failure;
+                    unreadable.add(file.getFileName().toString());
+                    continue;
+                }
+                var parsed = SyntaxServices.create().parse(source, ParseOptions.defaults(ParseMode.EDITOR), token);
                 if (parsed.root().models().stream().noneMatch(model -> model.name().equals(name))) continue;
                 if (candidate != null) throw new DbException("Ambiguous local model: " + name);
                 candidate = file;

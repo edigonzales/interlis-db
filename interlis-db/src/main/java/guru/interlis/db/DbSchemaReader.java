@@ -248,9 +248,6 @@ final class DbSchemaReader {
                     if (transformation == Ili2dbLayout.AttributeTransformation.CATALOGUE_REFERENCE) {
                         var binding = DbCatalogueReference.describe(plan, attr)
                                 .orElseThrow(() -> unsupported("catalogue reference at " + path));
-                        if (settings.inheritance() == DbInheritance.Profile.SMART1) {
-                            throw unsupported("catalogue reference inheritance at " + path);
-                        }
                         columns.addAll(bindReferences(db, parent, attrNames, layout, names,
                                 DbMapping.catalogueColumn(plan, contributor, attr, binding), false, settings));
                         usedAttributeTransformations.add(path);

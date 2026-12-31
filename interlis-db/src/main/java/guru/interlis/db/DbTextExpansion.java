@@ -32,7 +32,7 @@ import static guru.interlis.db.DbStructureShape.type;
 
 /** The checked XTF structure and the ordered SQL fields of an ili2db text expansion. */
 record DbTextExpansion(SymbolRef structure, Optional<AttributeSlot> translations, SymbolRef entry,
-                       AttributeSlot language, AttributeSlot text, TextType textType) {
+                       AttributeSlot language, AttributeSlot text, TextType textType, boolean textLanguage) {
     private static final List<String> LANGUAGES = List.of("", "de", "fr", "rm", "it", "en");
 
     static Optional<DbTextExpansion> plan(TransferPlan plan, AttributeSlot outer, Set<AttributeTransformation> transformations) {
@@ -70,16 +70,20 @@ record DbTextExpansion(SymbolRef structure, Optional<AttributeSlot> translations
         if (entry.slots().size() != 2) return Optional.empty();
         var language = field(entry, "Language").orElse(null);
         var text = field(entry, "Text").orElse(null);
-        if (language == null || text == null || !(type(plan, language) instanceof EnumerationType)
+        if (language == null || text == null) return Optional.empty();
+        var code = type(plan, language);
+        boolean textLanguage = code instanceof TextType chars && chars.textKind() == TextKind.TEXT
+                && chars.maxLength().orElse(0) == 2;
+        if (!(code instanceof EnumerationType || textLanguage)
                 || !(type(plan, text) instanceof TextType value)
-                || (value.textKind() != TextKind.TEXT && value.textKind() != TextKind.MTEXT)) return Optional.empty();
-        return Optional.of(new DbTextExpansion(structure.symbol(), translations, entry.symbol(), language, text, value));
+                || (value.textKind() != TextKind.TEXT && value.textKind() != TextKind.MTEXT && value.textKind() != TextKind.URI)) return Optional.empty();
+        return Optional.of(new DbTextExpansion(structure.symbol(), translations, entry.symbol(), language, text, value, textLanguage));
     }
 
     private static boolean chbaseLocalised(ObjectDescriptor structure) {
         return switch (structure.name().declared().toString()) {
             case "LocalisationCH_V1.LocalisedText", "LocalisationCH_V1.LocalisedMText",
-                 "LocalisationCH_V2.LocalisedText", "LocalisationCH_V2.LocalisedMText" -> true;
+                 "LocalisationCH_V2.LocalisedText", "LocalisationCH_V2.LocalisedMText", "LocalisationCH_V2.LocalisedUri" -> true;
             default -> false;
         };
     }
@@ -87,7 +91,7 @@ record DbTextExpansion(SymbolRef structure, Optional<AttributeSlot> translations
     static boolean isLocalisationBase(ObjectDescriptor structure) {
         return switch (structure.name().declared().toString()) {
             case "Localisation_V1.LocalisedText", "Localisation_V1.LocalisedMText",
-                 "Localisation_V2.LocalisedText", "Localisation_V2.LocalisedMText" -> true;
+                 "Localisation_V2.LocalisedText", "Localisation_V2.LocalisedMText", "Localisation_V2.LocalisedUri" -> true;
             default -> false;
         };
     }
@@ -100,9 +104,9 @@ record DbTextExpansion(SymbolRef structure, Optional<AttributeSlot> translations
     private static boolean chbaseMultilingual(ObjectDescriptor structure, boolean swissOnly) {
         return switch (structure.name().declared().toString()) {
             case "LocalisationCH_V1.MultilingualText", "LocalisationCH_V1.MultilingualMText",
-                 "LocalisationCH_V2.MultilingualText", "LocalisationCH_V2.MultilingualMText" -> true;
+                 "LocalisationCH_V2.MultilingualText", "LocalisationCH_V2.MultilingualMText", "LocalisationCH_V2.MultilingualUri" -> true;
             case "Localisation_V1.MultilingualText", "Localisation_V1.MultilingualMText",
-                 "Localisation_V2.MultilingualText", "Localisation_V2.MultilingualMText" -> !swissOnly;
+                 "Localisation_V2.MultilingualText", "Localisation_V2.MultilingualMText", "Localisation_V2.MultilingualUri" -> !swissOnly;
             default -> false;
         };
     }
@@ -132,7 +136,7 @@ record DbTextExpansion(SymbolRef structure, Optional<AttributeSlot> translations
 
     private Structured entry(String value, String lang) {
         return new Structured(entry, lang == null ? Map.of(text.symbol(), new Text(value))
-                : Map.of(text.symbol(), new Text(value), language.symbol(), new Enumeration(List.of(lang))));
+                : Map.of(text.symbol(), new Text(value), language.symbol(), textLanguage ? new Text(lang) : new Enumeration(List.of(lang))));
     }
 
     String[] disassemble(TransferValue value, String context) {
@@ -186,7 +190,8 @@ record DbTextExpansion(SymbolRef structure, Optional<AttributeSlot> translations
         throw invalid(context);
     }
 
-    private static String languageCode(TransferValue value, String context) {
+    private String languageCode(TransferValue value, String context) {
+        if (textLanguage && value instanceof Text code) return code.value();
         if (value instanceof Enumeration enumeration && enumeration.path().size() == 1) return enumeration.path().getFirst();
         throw invalid(context);
     }

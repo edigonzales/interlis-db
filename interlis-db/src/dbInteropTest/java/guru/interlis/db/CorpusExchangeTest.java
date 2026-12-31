@@ -157,6 +157,154 @@ final class CorpusExchangeTest extends DistributionJob {
         search = List.of("%ILI_FROM_DB");
     }
 
+    @Test void chbaseUuidGeoPackage() throws Exception { uuidCase(false); }
+    @Test void chbaseUuidPostgis() throws Exception { uuidCase(true); }
+
+    private void uuidCase(boolean pg) throws Exception {
+        setup(pg, "uuidcase");
+        var dir = inputs.resolve("ExtRef");
+        for (String variant : List.of("b", "bSmart1", "a_refUpperCase", "a_tidUpperCase", "split")) {
+            boolean text = variant.startsWith("b");
+            for (boolean creator : List.of(true, false)) {
+                db = db.peer("job" + sequence);
+                search = List.of(dir.toString());
+                var args = new ArrayList<>(List.of("--schemaimport", "--models", "ExtRef1", "--createTidCol",
+                        "--createBasketCol", variant.equals("bSmart1") ? "--smart1Inheritance" : "--smart2Inheritance",
+                        "--coalesceCatalogueRef", "--defaultSrsCode", "2056"));
+                if (text) args.add("--sqlExtRefCols");
+                args.add(dir.resolve("ExtRef1.ili").toString());
+                run(creator, 0, args.toArray(String[]::new));
+                search = List.of("%ILI_FROM_DB");
+                if (variant.equals("split")) load(!creator, "ExtRef/ExtRef1cat_tidUpperCase.xtf");
+                String file = text ? "b" : variant.equals("split") ? "data_tidUpperCase" : variant;
+                load(!creator, "ExtRef/ExtRef1" + file + ".xtf");
+                try (var sql = db.connect()) {
+                    String lookup = text ? "SELECT progref FROM " + db.table("classc")
+                            : "SELECT t.t_ili_tid FROM " + db.table("classc") + " c JOIN " + db.table("katalog_programma")
+                            + " t ON t.t_id=c.progref_katalog_programma";
+                    assertEquals("5880375a-52cd-4b2d-af50-c3a6fc5c5352", scalar(sql, lookup).toLowerCase(java.util.Locale.ROOT));
+                }
+                for (boolean reader : List.of(false, true)) {
+                    String xml = Files.readString(export(reader, "ExtRef1")).toLowerCase(java.util.Locale.ROOT);
+                    assertTrue(xml.contains("ref=\"5880375a-52cd-4b2d-af50-c3a6fc5c5352\""));
+                    assertTrue(xml.contains("ref=\"9f580d78-1707-4955-9ea5-a67f22d53a41\""));
+                }
+            }
+        }
+    }
+
+    @Test void languagesGeoPackage() throws Exception { chbase(false, "lang"); }
+    @Test void languagesPostgis() throws Exception { chbase(true, "lang"); }
+    @Test void languages24GeoPackage() throws Exception { chbase(false, "lang24"); }
+    @Test void languages24Postgis() throws Exception { chbase(true, "lang24"); }
+    @Test void languagesCustomGeoPackage() throws Exception { chbase(false, "custom"); }
+    @Test void languagesCustomPostgis() throws Exception { chbase(true, "custom"); }
+    @Test void chbaseCatalogueGeoPackage() throws Exception { chbase(false, "catobj"); }
+    @Test void chbaseCataloguePostgis() throws Exception { chbase(true, "catobj"); }
+    @Test void chbaseMandatoryGeoPackage() throws Exception { chbase(false, "catalog"); }
+    @Test void chbaseMandatoryPostgis() throws Exception { chbase(true, "catalog"); }
+    @Test void chbaseMetaGeoPackage() throws Exception { chbase(false, "meta"); }
+    @Test void chbaseMetaPostgis() throws Exception { chbase(true, "meta"); }
+    @Test void chbaseExternalGeoPackage() throws Exception { chbase(false, "ext"); }
+    @Test void chbaseExternalPostgis() throws Exception { chbase(true, "ext"); }
+
+    private void chbase(boolean pg, String variant) throws Exception {
+        setup(pg, variant);
+        String path = switch (variant) {
+            case "lang" -> "MultilingualText/MultilingualText1";
+            case "lang24" -> "MultilingualText/MultilingualText_V2";
+            case "custom" -> "MultilingualText/MultilingualTextCustom";
+            case "catobj" -> "CatalogueObjects/CatalogueObjects1";
+            case "catalog" -> "MandatoryChecks/CatalogRef23";
+            case "meta" -> "MetaInfo/MetaInfo23";
+            case "ext" -> "ExtRef/ExtRef1";
+            default -> throw new AssertionError();
+        };
+        var source = inputs.resolve(path + ".ili");
+        String model = variant.equals("custom") ? "MultilingualTextCustom1" : path.substring(path.lastIndexOf('/') + 1);
+        String suffix = switch (variant) { case "custom" -> "-a"; case "lang24" -> ""; default -> "a"; };
+        var input = inputs.resolve(path + suffix + ".xtf");
+        for (boolean creator : List.of(true, false)) {
+            db = db.peer("job" + sequence);
+            search = variant.equals("meta") ? List.of(source.getParent().toString(), inputs.toString())
+                    : List.of(source.getParent().toString());
+            var args = new ArrayList<>(List.of("--schemaimport", "--models", model, "--createTidCol", "--createBasketCol",
+                    "--defaultSrsCode", "2056"));
+            if (variant.equals("meta")) args.add("--createMetaInfo");
+            args.add(source.toString());
+            run(creator, 0, args.toArray(String[]::new));
+            search = List.of("%ILI_FROM_DB");
+            if (variant.equals("custom")) {
+                run(!creator, 1, "--import", "--importTid", "--importBid", input.toString());
+                run(!creator, 0, "--import", "--importTid", "--importBid", "--models", model, input.toString());
+            } else run(!creator, 0, "--import", "--importTid", "--importBid", input.toString());
+            try (var sql = db.connect()) {
+                if (path.startsWith("MultilingualText")) {
+                    for (String field : List.of("atext", "ctext")) {
+                        for (String lang : List.of("null", "de", "fr", "rm", "it", "en")) {
+                            String column = field + (lang.equals("null") ? "" : "_" + lang);
+                            assertEquals("a1.1-" + lang, scalar(sql, "SELECT " + column + " FROM "
+                                    + db.table("classa1") + " WHERE t_ili_tid='a1.1'"));
+                        }
+                    }
+                    assertEquals("fr", scalar(sql, "SELECT dtext_lang FROM " + db.table("classb1")));
+                    String required = pg ? "SELECT column_name FROM information_schema.columns WHERE table_schema='"
+                            + db.schema() + "' AND table_name='classb1' AND is_nullable='NO'"
+                            : "SELECT name FROM pragma_table_info('classb1') WHERE \"notnull\"=1";
+                    try (var statement = sql.createStatement(); var rows = statement.executeQuery(required)) {
+                        var fields = new java.util.HashSet<String>();
+                        while (rows.next()) fields.add(rows.getString(1).toLowerCase(java.util.Locale.ROOT));
+                        fields.removeIf(field -> field.startsWith("t_"));
+                        assertEquals(java.util.Set.of("btext", "dtext"), fields);
+                    }
+                }
+                if (variant.equals("lang24")) assertEquals("http://localhost/uri1.1-fr",
+                        scalar(sql, "SELECT multilingual_fr FROM " + db.table("classuri")));
+                if (variant.equals("catobj")) {
+                    assertEquals("Production bio", scalar(sql, "SELECT p.programm_fr FROM " + db.table("katalog_programm")
+                            + " p JOIN " + db.table("nutzung") + " n ON n.programm_1=p.t_id"));
+                    assertEquals("2", scalar(sql, "SELECT count(*) FROM " + db.table("katalog_programmref")
+                            + " r JOIN " + db.table("nutzung") + " n ON r.nutzung_programm_n=n.t_id"));
+                }
+                if (variant.equals("catalog")) assertEquals("o1", scalar(sql, "SELECT m.t_ili_tid FROM "
+                        + db.table("haus") + " h JOIN " + db.table("materialitem") + " m ON h.material=m.t_id"));
+                if (variant.equals("meta")) assertEquals("a2b classa1 classa1b classb1 classc codelist",
+                        scalar(sql, "SELECT attr_value FROM " + db.table("t_ili2db_meta_attrs")
+                                + " WHERE ilielement='MetaInfo23.TestA' AND attr_name='ili2db.ili.topicClasses'"));
+            }
+            for (boolean reader : List.of(true, false)) {
+                var output = export(reader, model);
+                int version = variant.equals("lang24") ? 24 : 23;
+                var baskets = children(readDataSection(output, version));
+                assertEquals(children(readDataSection(input, version)).size(), baskets.size());
+                String xml = Files.readString(output);
+                if (path.startsWith("MultilingualText")) {
+                    var item = baskets.stream().flatMap(b -> children(b).stream())
+                            .filter(row -> "a1.1".equals(id(row, version, "tid"))).findFirst().orElseThrow();
+                    for (String field : List.of("atext", "ctext")) {
+                        var group = children(child(item, field)).getFirst();
+                        // 5.5.2 groups the BAG. XTF 2.4 also accepts a wrapper per entry.
+                        var localized = children(group).stream()
+                                .filter(wrapper -> wrapper.getLocalName().equals("LocalisedText"))
+                                .flatMap(wrapper -> children(wrapper).stream()).toList();
+                        assertEquals(6, localized.size());
+                        var codes = new java.util.HashSet<String>();
+                        for (var entry : localized) {
+                            String lang = children(entry).stream().filter(e -> e.getLocalName().equals("Language"))
+                                    .map(org.w3c.dom.Element::getTextContent).findFirst().orElse("null");
+                            assertTrue(codes.add(lang));
+                            assertEquals("a1.1-" + lang, child(entry, "Text").getTextContent());
+                        }
+                        assertEquals(java.util.Set.of("null", "de", "fr", "rm", "it", "en"), codes);
+                    }
+                }
+                if (variant.equals("catobj")) assertTrue(xml.contains("Bioproduktion"));
+                if (variant.equals("catalog")) assertTrue(xml.contains("REF=\"o1\""));
+                if (variant.equals("ext")) assertTrue(xml.contains("REF=\"5880375a-52cd-4b2d-af50-c3a6fc5c5352\""));
+            }
+        }
+    }
+
     @Test void splitOidGeoPackage() throws Exception { splitOid(false); }
     @Test void splitOidPostgis() throws Exception { splitOid(true); }
 

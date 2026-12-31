@@ -126,7 +126,20 @@ record SchemaSources(DbModelSources.Compiled compiled, List<ModelFile> modelFile
             bytes = input.readNBytes(maxBytes + 1);
         }
         if (bytes.length > maxBytes) throw new DbException("Model file exceeds the size limit");
-        String content = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        String content;
+        try {
+            content = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (java.nio.charset.CharacterCodingException malformed) {
+            // Legacy INTERLIS 2.3 files may carry a Latin-1 licence block.
+            // Never guess the encoding of declarations, literals or metadata.
+            String legacy = new String(bytes, StandardCharsets.ISO_8859_1);
+            int end = legacy.indexOf("*/");
+            if (!legacy.startsWith("/*") || end < 0 || !legacy.substring(end + 2).stripLeading().startsWith("INTERLIS 2.3;")
+                    || !StandardCharsets.US_ASCII.newEncoder().canEncode(legacy.substring(end + 2))) {
+                throw new DbException("Invalid UTF-8 in model file " + filename, malformed);
+            }
+            content = legacy;
+        }
         if (content.codePointCount(0, content.length()) > Ili2dbLayout.MAX_MODEL_CHARACTERS) {
             throw new DbException("Model file exceeds the size limit");
         }

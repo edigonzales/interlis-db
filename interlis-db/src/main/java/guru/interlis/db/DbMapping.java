@@ -699,7 +699,9 @@ final class DbMapping {
 
     boolean acceptsStructure(CompositionValue value, ObjectDescriptor actual, SymbolRef topic) {
         return isAssignableTo(actual.symbol(), value.child())
-                && actual.topic().filter(declared -> !includesTopic(topic, declared)).isEmpty();
+                && (actual.topic().filter(declared -> !includesTopic(topic, declared)).isEmpty()
+                    || DbCatalogueReference.isWrapper(plan, actual)
+                    && plan.topic(originalTopic(topic)).orElseThrow().dependencies().contains(actual.topic().orElseThrow()));
     }
 
     List<CompositionColumn> compositionsForChild(SymbolRef child) { return byChild.getOrDefault(child, List.of()); }
@@ -881,8 +883,8 @@ final class DbMapping {
         while (!pending.isEmpty()) {
             token.throwIfCancellationRequested();
             var object = pending.removeFirst();
+            object.baseType().flatMap(plan::object).ifPresent(base -> include(base, selected, pending));
             if (object.kind() == SymbolKind.STRUCTURE) {
-                object.baseType().flatMap(plan::object).ifPresent(base -> include(base, selected, pending));
                 for (var extension : extensions.getOrDefault(object.symbol(), List.of())) {
                     if (!omittedSubtypes.contains(extension.symbol())) include(extension, selected, pending);
                 }
@@ -1160,8 +1162,7 @@ final class DbMapping {
         var relations = new HashSet<SymbolRef>();
         for (var reference : references) {
             if (reference.external() && options.contains(Ili2dbLayout.SchemaOption.EXTERNAL_REFERENCE_TEXT)) {
-                if (inheritance.profile() != DbInheritance.Profile.NEW_CLASS || ordered || references.size() != 1
-                        || reference.catalogueReference().isPresent()) {
+                if (ordered || references.size() != 1) {
                     throw unsupported("external reference as text at " + reference.slot().name().declared());
                 }
                 return List.of(reference.asTextReference());
@@ -1339,7 +1340,7 @@ final class DbMapping {
             if (object.baseType().isPresent()
                     && plan.object(object.baseType().orElseThrow()).filter(base -> (base.kind() == object.kind()
                     || object.kind() == SymbolKind.CLASS && base.kind() == SymbolKind.STRUCTURE)
-                    && (catalogueWrapper || base.topic().equals(object.topic())
+                    && (catalogueWrapper || DbCatalogueReference.isCatalogueItem(plan, object) || base.topic().equals(object.topic())
                     || (object.kind() == SymbolKind.STRUCTURE && base.topic().isEmpty() && base.model().equals(object.model()))
                     || (object.kind() == SymbolKind.CLASS || object.kind() == SymbolKind.ASSOCIATION || refinedCompositions
                         && flatScalarStructure(plan, object) && flatScalarStructure(plan, base))
@@ -1936,7 +1937,8 @@ final class DbMapping {
         var child = new SymbolRef(plan.snapshotId(), structure.target().orElseThrow());
         if (plan.object(child).filter(object -> object.kind() == SymbolKind.STRUCTURE
                 && (object.topic().isEmpty() || object.topic().equals(parent.topic())
-                || parent.kind() == SymbolKind.VIEW && inDependentTopic(plan, parent, object))).isEmpty()) {
+                || (parent.kind() == SymbolKind.VIEW || DbCatalogueReference.isWrapper(plan, object))
+                    && inDependentTopic(plan, parent, object))).isEmpty()) {
             throw unsupported("structure outside the supported topic at " + path);
         }
         return Optional.of(new Composition(slot, parent.symbol(), child, collectionKind));

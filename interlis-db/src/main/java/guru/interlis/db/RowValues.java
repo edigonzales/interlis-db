@@ -180,7 +180,9 @@ final class RowValues {
             case REFERENCE_TEXT -> {
                 String tid = rows.getString(index);
                 if (tid == null) yield null;
-                yield readExternalTextReference(mapping, column.target().orElseThrow(), tid);
+                var reference = readExternalTextReference(mapping, column.target().orElseThrow(), tid);
+                yield column.catalogueReference().<TransferValue>map(binding ->
+                        new Structured(binding.structure(), Map.of(binding.field().symbol(), reference))).orElse(reference);
             }
             case REFERENCE -> {
                 String path = column.slot().name().declared().toString();

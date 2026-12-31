@@ -332,6 +332,27 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
     static List<String> headerRoots(Database db, List<String> names, CancellationToken token) throws SQLException {
         if (names.size() < 2) return names;
         var mapped = mappedTopics(db, token);
+        // A root may inherit every mapped class through several libraries.
+        // Only metadata names are required to find the reverse import closure.
+        var importers = new HashMap<String, List<String>>();
+        try (var statement = db.connection().createStatement();
+             var rows = statement.executeQuery("SELECT modelname FROM " + db.technicalTable(MODEL))) {
+            while (rows.next()) {
+                token.throwIfCancellationRequested();
+                storedDeclarations(required(rows, 1, "MODEL.modelname")).forEach((model, imports) -> {
+                    for (var dependency : imports) {
+                        importers.computeIfAbsent(dependency, ignored -> new ArrayList<>()).add(model);
+                    }
+                });
+            }
+        }
+        var ancestors = new ArrayDeque<>(mapped);
+        while (!ancestors.isEmpty()) {
+            token.throwIfCancellationRequested();
+            for (var importer : importers.getOrDefault(ancestors.removeFirst(), List.of())) {
+                if (mapped.add(importer)) ancestors.addLast(importer);
+            }
+        }
         var pending = new ArrayDeque<>(names.stream().filter(mapped::contains).toList());
         var visited = new HashSet<String>();
         var libraries = new HashSet<String>();
@@ -341,7 +362,9 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
             if ("INTERLIS".equals(name) || !visited.add(name)) continue;
             var file = lookupModel(db, foldedName(MODEL), name);
             if (file == null) throw new DbException("No MODEL source for " + name);
-            if (!mapped.contains(name)) libraries.addAll(storedDeclarations(file.names()).keySet());
+            if (!mapped.contains(name)) {
+                libraries.addAll(storedDeclarations(file.names()).keySet());
+            }
             pending.addAll(file.imports());
         }
         return names.stream().filter(name -> mapped.contains(name) || !libraries.contains(name)).toList();

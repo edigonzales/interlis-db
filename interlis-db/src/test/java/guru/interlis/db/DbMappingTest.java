@@ -18,6 +18,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class DbMappingTest {
     @Test
+    void distinguishesLegacyCommentFromUnreadableModel(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        var bad = java.nio.file.Files.write(dir.resolve("Broken.ili"), new byte[]{(byte) 0xff});
+        String source = "/* FÜR */\nINTERLIS 2.3; MODEL Example AT \"https://example.org\" VERSION \"1\" = END Example.";
+        var valid = java.nio.file.Files.writeString(dir.resolve("Library.ili"), source, java.nio.charset.StandardCharsets.ISO_8859_1);
+        assertEquals(source, SchemaSources.readSource(valid).text());
+        var unreadable = new ArrayList<String>();
+        assertEquals(valid, ModelSelection.locate("Example", dir, CancellationToken.none(), unreadable));
+        assertEquals(List.of("Broken.ili"), unreadable);
+        var rejection = assertThrows(DbException.class, () -> SchemaSources.readSource(bad));
+        assertTrue(rejection.getMessage().contains("Invalid UTF-8 in model file Broken.ili"));
+    }
+
+    @Test
     void orderedReferencesKeepTheOriginalSelectAndParameterOrder() {
         for (String version : List.of("2.3", "2.4")) {
             var source = new SourceText(new SourceId("test:/Ordered.ili"), new SourceRevision(1), """

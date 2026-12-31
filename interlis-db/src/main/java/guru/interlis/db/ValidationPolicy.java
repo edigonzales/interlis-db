@@ -54,7 +54,19 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
         private long errors;
         private String multiplicity;
 
-        Findings(DbMapping mapping) {
+        private final Map<SymbolRef, SymbolRef> externalText = new HashMap<>();
+        private final Set<SymbolRef> openCounts = new HashSet<>();
+
+        Findings(DbMapping mapping, boolean openReferences) {
+            if (openReferences) {
+                mapping.tables().stream().flatMap(DbMapping.Table::columnBindings)
+                        .filter(c -> c.kind() == DbMapping.Kind.REFERENCE_TEXT && c.external())
+                        .forEach(c -> {
+                            var field = c.catalogueReference().map(binding -> binding.field().symbol()).orElse(c.slot().symbol());
+                            var owner = mapping.plan().symbol(field).known().orElseThrow().owner().orElseThrow();
+                            externalText.put(field, new SymbolRef(field.snapshot(), owner));
+                        });
+            }
             for (var rule : rules) {
                 if (rule.section().equals("PARAMETER")) {
                     multiplicity = rule.value();
@@ -69,6 +81,14 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
 
         @Override public void accept(ValidationDiagnostic finding) {
             var symbol = finding.rule().declaration();
+            // --sqlExtRefCols explicitly permits a target outside this database.
+            // Preserve full dataset checks for every other field and every other finding.
+            if (finding.code() == ValidationCode.REFERENCE_TARGET_MISSING && externalText.containsKey(symbol)) {
+                openCounts.add(symbol);
+                openCounts.add(externalText.get(symbol));
+                warnings.add(finding.code());
+                return;
+            }
             String level = switch (finding.code()) {
                 case REQUIRED_VALUE_MISSING, REQUIRED_VALUE_UNDEFINED, CARDINALITY_VIOLATION -> counts.getOrDefault(symbol, multiplicity);
                 case TEXT_TOO_LONG, TEXT_CHARACTER_NOT_ALLOWED, INVALID_NAME, INVALID_URI, VALUE_OUT_OF_RANGE,
@@ -88,6 +108,14 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
                 errors++;
                 failures.add(finding.code());
             }
+        }
+
+        boolean openTarget(guru.interlis.validation.ValidationCoverage.RuleCount rule) {
+            return switch (rule.family()) {
+                case REFERENTIAL_INTEGRITY -> externalText.containsKey(rule.slot());
+                case CARDINALITY -> rule.relationGap().isPresent() && openCounts.contains(rule.slot());
+                default -> false;
+            };
         }
 
         // A completed coverage check can also report the same geometry violations as the sink.
