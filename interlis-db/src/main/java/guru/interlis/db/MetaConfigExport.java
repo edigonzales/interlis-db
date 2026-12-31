@@ -21,6 +21,7 @@ final class MetaConfigExport {
         layout.srsModels().ifPresent(pair -> result.put("altSrsModel", pair.setting()));
         if (layout.defaultEpsg() != 0) result.put("defaultSrsCode", layout.defaultEpsg());
         result.put("defaultSrsAuth", "EPSG");
+        if (!db.profile().names().stored(Ili2dbLayout.ID_COLUMN).equals(layout.rowIdColumn())) result.put("t_id_Name", layout.rowIdColumn());
         result.put("multiSrs", layout.multiSrs());
         result.put("nameByTopic", layout.nameByTopic());
         result.put("maxNameLength", layout.naming().length());

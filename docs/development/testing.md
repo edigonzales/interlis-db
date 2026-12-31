@@ -1189,3 +1189,16 @@ Die [Freigabeprüfung](../../tools/qualify_ili2db.py) läuft wie in [U](#etappe-
 * Die drei BAG-Attribute aus LocalisationCH_V2 dürfen in XTF 2.4 ihre Einträge in einem oder mehreren LocalisedText-Elementen gruppieren. Der Vergleich erhält Typ, Reihenfolge und Inhalt jedes Eintrags. MetaInfo23a liefert absichtlich nur einen leeren Basket mit BID b1. Die Metadaten prüft `CorpusExchangeTest`.
 * `ScriptExchangeTest` prüft mit den ZIPs die Standard-Schemawahl über den PostgreSQL-Suchpfad, wiederholte Schalter, INI-Vorrang, JDBC-Einstellungen und die Weiterverwendung eines exportierten Validierungsprofils. `OperationsDistributionInteropTest`, `OptionDistributionInteropTest`, `NetworkExchangeTest` und `JobExchangeTest` decken SQL, Anhänge, Repository, Protokolle und die beiden Volumenprofile ab. Zugangsdaten und Verbindungen stammen aus den isolierten Testumgebungen.
 * `profiles.csv` gibt je Auftrag und Starter den Status an. `qualified` erscheint erst nach erfolgreicher Prüfung von Tests, Archiven, Katalog, Transfers und Zusatzaufträgen. Eine fehlende Datei bedeutet keine Freigabe. Die Profile mit Referenzfehler und bewusster Abweichung bleiben vom uneingeschränkten Austausch ausgeschlossen.
+
+## Etappe AE
+
+Die [DuckDB-Prozessnachweise](parity-ae/README.md) entstehen bei der Freigabeprüfung aus [AD](#etappe-ad). Jeder erfolgreiche Test protokolliert pro Prozess die übergebenen Optionsnamen, den Starter, den geprüften Exitcode und die Testklasse. Parameterwerte und deaktivierte Schalter werden ausgelassen. Die Prüfung verlangt für alle 104 Namen einen Beleg beider Starter. Nur bei `--coalesceArray` wird für den Ersatz Exitcode 1 verlangt. Die CI archiviert die Zusammenfassung `duckdb.csv`.
+
+Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-Tests, sieben Datenbanktests und 35 Wechseltests einschliesslich der Betriebsoptionen auf GeoPackage und PostGIS. Für die lokale Wiederholung mit den drei SDK-Checkouts gilt folgender Aufruf.
+
+```sh
+./gradlew --include-build ../interlis-compiler --include-build ../interlis-transfer \
+  --include-build ../interlis-validator -PduckdbSpatial=true :interlis-db:check \
+  :interlis-db:dbTest --tests '*DuckDb*' \
+  :interlis-db:dbInteropTest --tests '*DuckDb*' --tests '*OptionDistributionInteropTest' --tests '*ScriptExchangeTest'
+```

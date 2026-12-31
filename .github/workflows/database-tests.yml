@@ -75,6 +75,7 @@ jobs:
             ${{ runner.temp }}/qualification/archives.sha256
             ${{ runner.temp }}/qualification/suites.csv
             ${{ runner.temp }}/qualification/profiles.csv
+            ${{ runner.temp }}/qualification/duckdb.csv
             ${{ runner.temp }}/qualification/qualified
             ${{ runner.temp }}/qualification/jobs/*.csv
             ${{ runner.temp }}/qualification/schema/*.csv

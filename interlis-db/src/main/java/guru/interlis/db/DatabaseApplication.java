@@ -208,7 +208,7 @@ final class DatabaseApplication {
 
     private void applyAddition(Database db, LayoutSettingsCodec.Settings settings, SchemaSources sources,
                                List<String> newRoots) throws SQLException {
-        boolean compatible = request.profile() == Profile.ILI2GPKG || request.profile() == Profile.ILI2PG;
+        boolean compatible = request.profile() != Profile.NATIVE;
         if (!compatible && !Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
             throw new DbException("--add-models requires the standard T_Id primary key");
         }

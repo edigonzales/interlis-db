@@ -46,14 +46,26 @@ abstract class DuckDbJob {
         command.addAll(List.of(args));
         var log = work.resolve("log.txt");
         try {
-            var process = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true)
-                    .redirectOutput(log.toFile()).start();
+            var builder = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true)
+                    .redirectOutput(log.toFile());
+            // The original repository client otherwise reuses downloads across independent test runs.
+            builder.environment().put("ILI_CACHE", work.resolve(installation + "-cache").toString());
+            var process = builder.start();
             if (!process.waitFor(90, TimeUnit.SECONDS)) {
                 process.destroyForcibly().waitFor();
                 fail(command.toString());
             }
             String output = Files.readString(log);
             assertEquals(expected, process.exitValue(), installation + " " + command + output);
+            String report = System.getenv("ILI2DB_JOB_REPORT");
+            if (report != null) {
+                // Keep option names only. Values may include local paths and connection details.
+                var evidence = java.util.Arrays.stream(args).filter(arg -> arg.startsWith("--"))
+                        .filter(arg -> !arg.contains("=") || arg.endsWith("=true"))
+                        .map(arg -> installation + "\t" + arg.split("=", 2)[0] + "\t" + expected + "\t" + getClass().getSimpleName())
+                        .toList();
+                Files.write(Files.createTempFile(Path.of(report), "duckdb-", ".tsv"), evidence);
+            }
             return output;
         } finally {
             Files.move(work.resolve("installed"), work.resolve(installation));

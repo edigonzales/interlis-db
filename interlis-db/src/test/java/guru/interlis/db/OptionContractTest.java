@@ -107,7 +107,7 @@ final class OptionContractTest {
             assertEquals(reference.remove(form), row[2], form);
             assertEquals(Set.of("--export3", "--attachmentsPath", "--skipPolygonBuildingErrors",
                     "--createTypeConstraint").contains(key) ? "nein" : "ja", row[3], form);
-            assertTrue(Set.of("Aus", "Parser", "Prozess").contains(row[4]), form);
+            assertTrue(Set.of("Aus", "Prozess").contains(row[4]), form);
             boolean excluded = row[4].equals("Aus");
             assertEquals(!excluded, advertised.remove(key), form);
             if (Set.of("--help", "--version").contains(key)) continue;

@@ -3,6 +3,7 @@ import argparse
 import csv
 import hashlib
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -162,6 +163,32 @@ def hashes():
     return result
 
 
+def check_duckdb(work):
+    inventory = (PROJECT / "docs/usage/ili2duckdb-5.5.2.md").read_text(encoding="utf-8")
+    required = {re.match(r"\| `(--[\w-]+)", line)[1] for line in inventory.splitlines()
+                if line.startswith("| `--") and not line.endswith("| Aus |")}
+    if len(required) != 104:
+        raise SystemExit("Unexpected DuckDB option inventory")
+    coverage = {}
+    for path in (work / "jobs").glob("duckdb-*.tsv"):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            tool, option, status, suite = line.split("\t")
+            coverage.setdefault((tool, option), set()).add((status, suite))
+    with (work / "duckdb.csv").open("x", encoding="utf-8", newline="") as stream:
+        out = csv.writer(stream, lineterminator="\n")
+        out.writerow(["Option", "Original", "Ersatz"])
+        for option in sorted(required):
+            results = []
+            for tool in ("reference", "replacement"):
+                runs = coverage.get((tool, option), set())
+                expected = "1" if tool == "replacement" and option == "--coalesceArray" else "0"
+                suites = sorted(suite for code, suite in runs if code == expected)
+                if not suites:
+                    raise SystemExit(f"Missing DuckDB exit {expected} for {tool} {option}")
+                results.append(" ".join(suites))
+            out.writerow([option, *results])
+
+
 def check_reports(work):
     interop = {}
     # Save the suite counts before the next filtered Gradle test overwrites the XML.
@@ -188,7 +215,8 @@ def check_reports(work):
                 raise SystemExit(f"No results for {task}")
             if task == "dbInteropTest":
                 required = set(REQUIRED) | {"SchemaExchangeDistributionInteropTest", "DuckDbDistributionInteropTest",
-                                            "DuckDbMappingDistributionInteropTest", "DuckDbExchangeDistributionInteropTest"}
+                                            "DuckDbMappingDistributionInteropTest", "DuckDbExchangeDistributionInteropTest",
+                                            "DuckDbOptionsDistributionInteropTest"}
                 if not required <= suites:
                     raise SystemExit(f"Missing jobs: {required - suites}")
     for tool in TOOLS[:2]:
@@ -234,6 +262,7 @@ def main():
          ":interlis-db:dbInteropTest", "--rerun"], ILI2DB_JOB_REPORT=str(work / "jobs"),
         ILI2DB_U_SOURCES=str(work / "test/data"), ILI2DB_PROBES=str(work / "probes"))
     executed = check_reports(work)
+    check_duckdb(work)
     for stage, flags in (("schema", ["--schema-matrix", "--verify-physical"]), ("transfer", ["--transfer-matrix"])):
         if hashes() != baseline:
             raise SystemExit(f"ZIP changed before {stage}")

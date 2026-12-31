@@ -16,13 +16,15 @@ record SchemaScripts(String create, String drop) {
     static SchemaScripts render(Database db, SchemaPlan plan, boolean indexes, CancellationToken token)
             throws SQLException, IOException {
         boolean pg = db.profile() == PostgisBackend.PROFILE;
+        boolean duck = db.profile() == DuckDbBackend.PROFILE;
         SchemaDialect dialect = pg
                 ? new SchemaDialect.Postgres(db.schema(), db.sql(), plan.enumOptions(), plan.sequence())
+                : duck ? new DuckDbSchema(db.schema(), plan, java.util.Set.of())
                 : new SchemaDialect.GeoPackage(plan.enumOptions());
         var create = new ArrayList<String>();
         var drop = new ArrayList<String>();
-        if (pg) {
-            create.add("SET LOCAL standard_conforming_strings = on");
+        if (pg || duck) {
+            if (pg) create.add("SET LOCAL standard_conforming_strings = on");
             create.add("CREATE SCHEMA IF NOT EXISTS " + quote(db.schema()));
         } else {
             create.add(GeoPackageSchema.bootstrapSql(plan.splitGeometries()).strip().replaceFirst(";$", ""));
@@ -39,6 +41,9 @@ record SchemaScripts(String create, String drop) {
             create.addAll(PostgisSchema.commentSql(db, plan, token));
             // A single DROP handles mutual references, but fails if unrelated objects depend on the layout.
             drop.add("DROP TABLE " + String.join(", ", tables.stream().map(dialect::table).toList()));
+            drop.add("DROP SEQUENCE " + dialect.table(Ili2dbLayout.SEQUENCE));
+        } else if (duck) {
+            for (var table : tables.reversed()) drop.add("DROP TABLE " + dialect.table(table));
             drop.add("DROP SEQUENCE " + dialect.table(Ili2dbLayout.SEQUENCE));
         } else {
             if (indexes) {

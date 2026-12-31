@@ -195,11 +195,11 @@ final class DuckDbExchangeDistributionInteropTest extends DuckDbJob {
     }
 
     @Test void rejectLossyArrayLayout() throws Exception {
-        var rejected = job("replacement", 1, "survey", "Array23", "--schemaimport", "--strokeArcs", "Array23.ili");
+        var rejected = job("replacement", 1, "survey", "Array23", "--schemaimport", "--strokeArcs", "--coalesceArray", "Array23.ili");
         assertTrue(rejected.contains("missing array storage at Array23.TestA.Auto.Farben"), rejected);
         assertFalse(Files.exists(work.resolve(FILE)));
         job("reference", 0, "survey", "Array23", "--schemaimport", "--strokeArcs",
-                "--createTidCol", "--createBasketCol", "Array23.ili");
+                "--createTidCol", "--createBasketCol", "--coalesceArray", "Array23.ili");
         job("reference", 0, "survey", "Array23", "--import", "--importTid", "--importBid", "Array23a.xtf");
         try (var db = open()) {
             assertEquals("VARCHAR", scalar(db, "SELECT typeof(farben) FROM survey.auto WHERE farben IS NOT NULL"));

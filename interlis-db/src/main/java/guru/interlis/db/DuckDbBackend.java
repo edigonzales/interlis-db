@@ -37,6 +37,7 @@ final class DuckDbBackend implements BackendProvider {
         boolean write = access != Access.EXPORT;
         if (write && !WRITERS.add(file)) throw new DbException("Concurrent DuckDB write");
         var properties = new Properties();
+        properties.putAll(options.parameters());
         if (!write) properties.setProperty("duckdb.read_only", "true");
         Connection connection = null;
         try {
@@ -67,7 +68,7 @@ final class DuckDbBackend implements BackendProvider {
         Path directory = Files.createTempDirectory(target.getParent(), ".interlis-db-");
         Path staged = directory.resolve(target.getFileName());
         try {
-            try (var db = open(new ConnectionOptions(staged, null, options.schema(), null), Access.CREATE, password)) {
+            try (var db = open(new ConnectionOptions(staged, null, options.schema(), null, options.parameters()), Access.CREATE, password)) {
                 install(db, plan, indexes, token);
                 initial.run(db);
                 token.throwIfCancellationRequested();

@@ -119,7 +119,11 @@ Bei Replace und beim Leeren vor dem Import muss mindestens ein ausgewählter Bas
 
 ## DuckDB
 
-Die [Freigabe für DuckDB](../development/parity-v/README.md) umfasst die geprüften XY-Aufträge für Punkte, Linien, Flächen und ihre Mehrfachgeometrien sowie die beschriebenen Fälle für Namen, Enumerationstabellen und Verknüpfungen. Die [Optionsliste](ili2duckdb-5.5.2.md) trennt Prozessnachweise, reine Parserabdeckung und Ausnahmen.
+Die [Freigabe für DuckDB](../development/parity-v/README.md) umfasst die geprüften XY-Aufträge für Punkte, Linien, Flächen und ihre Mehrfachgeometrien sowie die beschriebenen Fälle für Namen, Enumerationstabellen und Verknüpfungen. Die [Optionsliste](ili2duckdb-5.5.2.md) verzeichnet Prozessnachweise für alle 104 berücksichtigten Namen und acht Ausschlüsse. Die [Wechseltests](../development/parity-ae/README.md) prüfen jeweils konkrete Kombinationen. Sie unterscheiden zwischen gespeicherten Einstellungen und tatsächlich erzeugten SQL-Bedingungen.
+
+Bei der Anlage stehen auch `--nameByTopic`, `--t_id_Name`, `--nameLang`, `--createNlsTab` und `--iliMetaAttrs` zur Verfügung. Die [CRS-Auswahl](#referenzsysteme) ist mit `--altSrsModel` und `--exportCrsModels` für 2.3 sowie `--domains` für 2.4 geprüft. `--exportMetaConfig` schreibt auch einen abweichenden Namen der ID-Spalte. `--dbparams` akzeptiert bei DuckDB ausschliesslich die positive Ganzzahl `threads`. Beim ZIP-Import ist `--attachmentsPath` möglich.
+
+`--createscript` und `--dropscript` schreiben transaktionale SQL-Dateien für DuckDB. Vor der Ausführung die Erweiterung spatial laden. Nach dem Löschen die Verbindung schliessen und für die erneute Anlage eine neue öffnen, damit DuckDB die Abhängigkeiten der Sequenz freigibt.
 
 Für die Schemaanlage ist `--strokeArcs` erforderlich. Bögen werden linearisiert. `--createGeomIdx` legt R-Tree-Indizes an. `--createFkIdx` erzeugt zusätzliche Indizes. **Auch mit `--createFk` entstehen wie beim Original keine physischen Fremdschlüssel.** Für XYZ kann die Referenz beim Import die Höhe verlieren. Der Ersatz lehnt diese Geometrien ab.
 
