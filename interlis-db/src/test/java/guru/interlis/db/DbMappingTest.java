@@ -165,7 +165,7 @@ final class DbMappingTest {
     }
 
     @Test
-    void rejectsOneToOneAssociationsBetweenTopics() {
+    void storesExternalOneToOneRoleOnLocalOwner() {
         for (String version : List.of("2.3", "2.4")) {
             var source = new SourceText(new SourceId("test:/Location.ili"), new SourceRevision(1), """
                     INTERLIS %s;
@@ -181,10 +181,11 @@ final class DbMappingTest {
                       END Surveys;
                     END Location.
                     """.formatted(version));
-            var rejected = assertThrows(DbException.class,
-                    () -> DbMapping.planNew("Location", source, PostgisBackend.PROFILE, false, 2056, CancellationToken.none()));
-            assertTrue(rejected.getMessage().contains("one-to-one associations between topics at Location.Surveys.SurveySite"),
-                    rejected::getMessage);
+            var mapping = DbMapping.planNew("Location", source, PostgisBackend.PROFILE, false, 2056, CancellationToken.none());
+            var owner = mapping.tables().stream().filter(t -> t.name().equals("report")).findFirst().orElseThrow();
+            var role = owner.columns().stream().filter(c -> c.name().equals("siterole")).findFirst().orElseThrow();
+            assertTrue(role.external());
+            assertEquals("site", mapping.referenceRoot(role).name());
         }
     }
 

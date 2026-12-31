@@ -1155,3 +1155,7 @@ Die [DuckDB-Aufträge](parity-v/README.md) setzen JDK 25 und das lokal installie
 ## Etappe Z
 
 `CorpusExchangeTest.versions*` verwendet das unveränderte gemischte Repository in `XtfVersion/repos` für Simple und Basis. Die Sprachversion kommt aus dem XTF-Namensraum. Die unterschiedlichen Modellversionen im 2.3-Header und im Modell bleiben sichtbar. `geometryHeaders*` vergleicht MultiLine1 und MultiSurface1 mit und ohne explizite Modellwahl in beiden Richtungen, einschliesslich der leeren SurfaceStructure, der Koordinaten, des SRID 21781 und eines ungültigen Baskets. Wie bei U ist `ILI2DB_U_SOURCES` auf den entpackten Ordner `test/data` des festgelegten Commits zu setzen.
+
+## Etappe AA
+
+Mit derselben Quelle wie bei Z prüfen `CorpusExchangeTest.splitOid*`, `catalogues*`, `externalRoles*` und `translatedReferences*` getrennte Importe, den Survey-Einzelexport, alle vier Assoc2-Lieferungen und acht Translation23-Dateien. Die Tests vergleichen den SQL-Zielschlüssel und nach einem Update die Rollen und Strukturreferenzen in der Sprache des jeweiligen Baskets. Oid2 prüft vor dem erfolgreichen Import auch falsche BID, falschen Typ und fehlende UUID mit Rollback.

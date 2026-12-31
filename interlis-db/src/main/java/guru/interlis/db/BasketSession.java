@@ -493,7 +493,7 @@ final class BasketSession {
         statement.setLong(1, id);
         int index = bindBasketAndMetadata(statement, 2, false);
         if (table.hasDiscriminator()) statement.setString(index++, actual.discriminator());
-        if (table.hasTidColumn()) statement.setNull(index++, Types.VARCHAR);
+        if (table.hasTidColumn()) statement.setNull(index++, table.uuidIdentity() ? Types.OTHER : Types.VARCHAR);
         statement.setInt(index++, sequence);
         statement.setLong(index++, ownerId);
         int found = writeStructureRow(statement, index, table, structure, id, ownerTid, basket);

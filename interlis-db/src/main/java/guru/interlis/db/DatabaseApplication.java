@@ -286,7 +286,7 @@ final class DatabaseApplication {
 
     private void emit(Database db, DbMapping mapping, List<String> models, Query query, TransferReceiver sink)
             throws SQLException {
-        try (var validation = new DbValidation(mapping, query.validate(), query.validate(),
+        try (var validation = new DbValidation(db, mapping, query.validate(), query.validate(),
                 !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation,
                 request.profile() != Profile.NATIVE, request.command() instanceof ValidateData, diagnostics,
                 request.execution().validation())) {

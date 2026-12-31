@@ -12,35 +12,40 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
 
-/** XTF 2.3 encodes UUID OIDs as plain TIDs. Bind those, and only those, across reference files. */
-record ReferenceData23(Map<String, BasketId> baskets) {
-    static ReferenceData23 index(DbMapping mapping, List<DbTransfer.InputFile> files,
-                                 ImportSession.InputSelection selection, CancellationToken token) throws IOException {
+/** Selected input identities. The SQL delivery shares TIDs. Native reference files share only 2.3 UUIDs. */
+record InputIdentities(Map<String, BasketId> baskets, boolean ili23) {
+    static InputIdentities index(DbMapping mapping, List<DbTransfer.InputFile> files,
+                                 ImportSession.InputSelection selection, CancellationToken token, Set<String> siblings,
+                                 boolean uuidOnly) throws IOException {
         var ids = new HashMap<String, BasketId>();
         for (var file : files) {
             try (var stream = Files.newInputStream(file.path());
-                 var reader = Xtf23Reader.forBoundIli2db(mapping.plan(), stream, Set.of(), new SourceId(file.path().toUri().toString()))) {
+                 TransferReader reader = switch (mapping.version()) {
+                     case ILI23 -> Xtf23Reader.forBoundIli2db(mapping.plan(), stream, Set.of(),
+                             new SourceId(file.path().toUri().toString()), siblings, mapping.translations()::bindToBasket);
+                     case ILI24 -> guru.interlis.xtf24.Xtf24Reader.forBoundIli2db(mapping.plan(), stream, Set.of());
+                 }) {
                 boolean selected = false;
                 for (var next = reader.readNext(token); next.isPresent(); next = reader.readNext(token)) {
                     var event = next.orElseThrow();
                     if (event instanceof TransferEvent.StartBasket basket) selected = selection.includes(mapping.plan(), basket);
                     if (selected && event instanceof TransferEvent.ObjectEvent row && row.object().identity().tid().isPresent()
-                            && mapping.rootTable(row.object().type()).uuidIdentity()) {
+                            && (!uuidOnly || mapping.rootTable(mapping.translations().toOriginal(row.object()).type()).uuidIdentity())) {
                         var identity = row.object().identity();
                         var id = identity.tid().orElseThrow().value();
-                        if (ids.putIfAbsent(id, identity.currentBasket()) != null) throw new DbException("Duplicate reference OID " + id);
+                        if (ids.putIfAbsent(id, identity.currentBasket()) != null) throw new DbException("Duplicate reference identity " + id);
                     }
                 }
             }
         }
-        return new ReferenceData23(Map.copyOf(ids));
+        return new InputIdentities(Map.copyOf(ids), mapping.version() == guru.interlis.model.LanguageVersion.ILI23);
     }
 
     TransferReader bind(TransferReader source) {
         return new TransferReader(source.transferPlan(), true) {
             @Override public Optional<XtfEncoding> xtfEncoding() { return source.xtfEncoding(); }
             @Override protected Optional<TransferEvent> readEvent(CancellationToken token) {
-                return source.readNext(token).map(ReferenceData23.this::bind);
+                return source.readNext(token).map(InputIdentities.this::bind);
             }
             @Override protected void release() { /* Source belongs to DbTransfer. */ }
         };
@@ -61,7 +66,7 @@ record ReferenceData23(Map<String, BasketId> baskets) {
         if (value instanceof TransferValue.Reference ref && ref.external()) {
             var target = baskets.get(ref.target().value());
             if (target != null) return new TransferValue.Reference(new ObjectOid(ref.target().value()),
-                    ref.targetBasket().or(() -> Optional.of(target)), true, ref.orderPosition(), ref.invalidOrderPosition());
+                    ili23 ? ref.targetBasket().or(() -> Optional.of(target)) : ref.targetBasket(), true, ref.orderPosition(), ref.invalidOrderPosition());
         } else if (value instanceof TransferValue.Structured structure) {
             var values = new LinkedHashMap<SymbolRef, TransferValue>();
             structure.values().forEach((name, field) -> values.put(name, bind(field)));

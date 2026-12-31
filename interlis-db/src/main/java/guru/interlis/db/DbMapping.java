@@ -1673,7 +1673,7 @@ final class DbMapping {
                 && (profile == DbInheritance.Profile.SMART2 || owner.single() || crossesTopic || linkTable)) {
             throw unsupported("OR role at " + association.name().declared());
         }
-        if (crossesTopic && owner.single()) {
+        if (crossesTopic && owner.single() && (owner.external() || !target.external() || linkTable)) {
             throw unsupported("one-to-one associations between topics at " + association.name().declared());
         }
         if (crossesTopic && owner.external()) return Optional.empty();
@@ -2021,7 +2021,7 @@ final class DbMapping {
             case ReferenceType reference when reference.target().isPresent()
                     && (optional(attr)
                     || simpleLocalReference(plan, reference)
-                    || (object.kind() == SymbolKind.STRUCTURE && !reference.external() && reference.restrictions().isEmpty())
+                    || (object.kind() == SymbolKind.STRUCTURE && reference.restrictions().isEmpty())
                     || (DbCatalogueReference.isReferenceField(attr) && DbCatalogueReference.isWrapper(plan, object))) ->
                     Kind.REFERENCE;
             default -> throw unsupported("attribute " + path + " (" + type.kind() + ")");

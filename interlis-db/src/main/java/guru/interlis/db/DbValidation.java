@@ -7,6 +7,9 @@ import guru.interlis.validation.*;
 import guru.interlis.validation.jts.JtsGeometryEngine;
 
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.Optional;
+import guru.interlis.transfer.TransferIdentity.BasketId;
 
 /** One delivery or one consistent query. No transaction or reader ownership. */
 final class DbValidation implements AutoCloseable {
@@ -19,10 +22,12 @@ final class DbValidation implements AutoCloseable {
     private final boolean ili2db;
     private final java.io.PrintWriter diagnostics;
     private final ValidationPolicy.Findings findings;
+    private final ValidationReferences stored;
     private int inputs;
 
-    DbValidation(DbMapping mapping, boolean validate, boolean round, boolean partial, CancellationToken token,
+    DbValidation(Database db, DbMapping mapping, boolean validate, boolean round, boolean partial, CancellationToken token,
                  boolean compatible, boolean standaloneCheck, java.io.PrintWriter diagnostics, ValidationPolicy policy) {
+        stored = validate && compatible ? new ValidationReferences(db, mapping, token) : null;
         this.ili2db = compatible && !standaloneCheck;
         this.diagnostics = diagnostics;
         this.mapping = mapping;
@@ -43,6 +48,8 @@ final class DbValidation implements AutoCloseable {
         session = !validate ? null : findings == null ? DatasetValidator.session(plan, options, storage)
                 : DatasetValidator.session(plan, options, storage, findings);
     }
+
+    boolean externalReferences() { return stored != null && stored.active(); }
 
     private InputDescriptor input() {
         return new InputDescriptor(new InputId("input-" + ++inputs), InputRole.PRIMARY);
@@ -73,7 +80,7 @@ final class DbValidation implements AutoCloseable {
     }
 
     void read(TransferReader reader, ImportSession.InputSession receiver, ImportSession.InputSelection selection,
-              ReferenceData23 references)
+              InputIdentities references, Map<String, BasketId> local)
             throws SQLException {
         var observer = new Observer();
         if (session == null) {
@@ -92,7 +99,31 @@ final class DbValidation implements AutoCloseable {
                 // The observer sees the original wire values. Only the validation view binds
                 // stable 2.3 UUIDs from separately supplied reference datasets.
                 var view = references == null ? reader : references.bind(reader);
-                session.readInput(input(), view, basket -> selection.includes(mapping.plan(), basket), token);
+                if (externalReferences()) {
+                    stored.input(local);
+                    // Evaluate the filter in the input language, before translating the basket.
+                    var bound = new TransferReader(mapping.plan(), true) {
+                        private boolean selected;
+                        boolean selected(TransferEvent.StartBasket ignored) { return selected; }
+
+                        @Override public Optional<XtfEncoding> xtfEncoding() { return view.xtfEncoding(); }
+                        @Override protected Optional<TransferEvent> readEvent(CancellationToken cancellation) {
+                            var next = view.readNext(cancellation);
+                            try {
+                                if (next.isEmpty()) return next;
+                                var event = next.orElseThrow();
+                                if (event instanceof TransferEvent.StartBasket basket) {
+                                    selected = selection.includes(mapping.plan(), basket);
+                                }
+                                return selected ? Optional.of(stored.bind(event)) : next;
+                            } catch (SQLException failure) {
+                                throw new WriteFailure(failure);
+                            }
+                        }
+                        @Override protected void release() { /* DbTransfer owns the reader. */ }
+                    };
+                    session.readInput(input(), bound, bound::selected, token);
+                } else session.readInput(input(), view, basket -> selection.includes(mapping.plan(), basket), token);
             } catch (WriteFailure failure) {
                 throw (SQLException) failure.getCause();
             }
@@ -106,17 +137,19 @@ final class DbValidation implements AutoCloseable {
     }
 
     void query(TransferReceiver writer, Source source) throws SQLException {
+        if (externalReferences()) stored.query();
         if (session == null) source.emit(writer);
         else session.<SQLException>readEvents(input(), mapping.plan(), basket -> true,
                 sink -> source.emit(event -> {
-                    sink.accept(event);
+                    sink.accept(externalReferences() ? stored.bind(event) : event);
                     writer.accept(event);
                 }), token);
         finish();
     }
 
-    void finish() {
+    void finish() throws SQLException {
         if (session == null) return;
+        if (externalReferences()) stored.supply(session);
         var report = session.finish(token);
         if (findings != null) findings.check(diagnostics);
         else if (report.detectedViolations() != 0) {

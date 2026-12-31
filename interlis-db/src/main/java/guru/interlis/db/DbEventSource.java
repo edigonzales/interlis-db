@@ -215,6 +215,12 @@ final class DbEventSource {
         boolean ili23 = mapping.version() == LanguageVersion.ILI23;
         var header = output.isEmpty() ? mapping.models().stream()
                 .filter(ref -> (ili23 && compatibilityExport) || exported.isEmpty() || exported.contains(ref)) : output.stream();
+        receiver.accept(header(mapping, header));
+    }
+
+    static TransferEvent.StartTransfer header(DbMapping mapping, java.util.stream.Stream<SymbolRef> header) {
+        var plan = mapping.plan();
+        boolean ili23 = mapping.version() == LanguageVersion.ILI23;
         var declarations = header.map(ref -> {
             var model = plan.model(ref).orElseThrow();
             var symbol = (ModelSymbol) plan.symbol(ref).known().orElseThrow();
@@ -222,7 +228,7 @@ final class DbEventSource {
                     ili23 ? Optional.of(model.modelVersion()) : Optional.empty(),
                     ili23 ? Optional.of(symbol.issuer()) : Optional.empty());
         }).toList();
-        receiver.accept(new TransferEvent.StartTransfer(Optional.empty(), Optional.of("interlis-db"), Optional.empty(), declarations));
+        return new TransferEvent.StartTransfer(Optional.empty(), Optional.of("interlis-db"), Optional.empty(), declarations);
     }
 
     private static TopicDescriptor selectedTopic(Map<String, TopicDescriptor> topics, String name) {

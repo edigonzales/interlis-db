@@ -50,6 +50,10 @@ final class DbTranslations {
         return remap(object, source.name().canonical());
     }
 
+    TransferObject bindToBasket(TransferObject object, SymbolRef topic) {
+        return inTopic(toOriginal(object), topic);
+    }
+
     TransferObject inTopic(TransferObject object, SymbolRef topic) {
         var destination = plan.topic(topic).orElseThrow();
         if (destination.name().canonical().equals(topic)) return object;

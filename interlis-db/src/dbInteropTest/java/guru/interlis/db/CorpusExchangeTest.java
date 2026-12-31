@@ -86,6 +86,77 @@ final class CorpusExchangeTest extends DistributionJob {
         }
     }
 
+    @Test void externalRolesGeoPackage() throws Exception { externalRoles(false); }
+    @Test void externalRolesPostgis() throws Exception { externalRoles(true); }
+
+    private void externalRoles(boolean pg) throws Exception {
+        setup(pg, "external");
+        String models = "Assoc2_0;Assoc2";
+        var dir = inputs.resolve("Assoc23");
+        for (String variant : List.of("a", "b", "c")) {
+            for (boolean creator : List.of(true, false)) {
+                defaultSchema(creator, "Assoc23/Assoc2.ili", models);
+                if (variant.equals("b")) load(creator, "Assoc23/Assoc2b1.xtf");
+                var file = dir.resolve("Assoc2" + (variant.equals("b") ? "b2" : variant) + ".xtf");
+                run(!creator, 0, "--import", "--dataset", "roles", "--importTid", "--importBid", file.toString());
+                run(false, 0, "--update", "--dataset", "roles", "--importTid", "--importBid", file.toString());
+                try (var sql = db.connect()) {
+                    assertEquals("a2", scalar(sql, "SELECT t.t_ili_tid FROM " + db.table("classb2") + " s JOIN "
+                            + db.table("classa2") + " t ON s.a2=t.t_id WHERE s.t_ili_tid='b2'"));
+                }
+                for (boolean reader : List.of(false, true)) {
+                    var data = readDataSection(export(reader, models), 23);
+                    var item = child(child(data, "Assoc2.TestB"), "Assoc2.TestB.ClassB2");
+                    assertEquals("a2", id(child(item, "a2"), 23, "ref"));
+                    assertEquals("a2", id(child(children(child(item, "strA2")).getFirst(), "refa2"), 23, "ref"));
+                }
+            }
+        }
+    }
+
+    @Test void translatedReferencesGeoPackage() throws Exception { translatedReferences(false); }
+    @Test void translatedReferencesPostgis() throws Exception { translatedReferences(true); }
+
+    private void translatedReferences(boolean pg) throws Exception {
+        setup(pg, "translated");
+        String models = "Translation23_de;Translation23_fr";
+        for (String kind : List.of("refattr", "assoc")) {
+            for (String variant : List.of("root2translated", "translated2root", "translated2translated", "root2root")) {
+                String file = "Translation/" + kind + "_" + variant + "_Ok.xtf";
+                for (boolean creator : List.of(true, false)) {
+                    defaultSchema(creator, "Translation/Translation23.ili", models);
+                    run(!creator, 0, "--import", "--dataset", "test", "--importTid", "--importBid", inputs.resolve(file).toString());
+                    run(false, 0, "--update", "--dataset", "test", "--importTid", "--importBid", inputs.resolve(file).toString());
+                    for (boolean reader : List.of(true, false)) {
+                        var data = readDataSection(export(reader, models), 23);
+                        var input = readDataSection(inputs.resolve(file), 23);
+                        assertEquals(2, children(data).size());
+                        for (var basket : children(input)) {
+                            var result = child(data, basket.getLocalName());
+                            assertEquals(id(basket, 23, "bid"), id(result, 23, "bid"));
+                            var item = children(result).getFirst();
+                            assertEquals(id(children(basket).getFirst(), 23, "tid"), id(item, 23, "tid"));
+                            if (!basket.getLocalName().contains("TestB")) continue;
+                            String lang = basket.getLocalName().endsWith("_fr") ? "_fr" : "_de";
+                            var ref = kind.equals("assoc") ? child(item, "a" + lang)
+                                    : child(children(child(item, "attrRef" + lang)).getFirst(), "refA" + lang);
+                            assertEquals("f72512fe-6813-4f00-9564-8682cdc8d5e6", id(ref, 23, "ref"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void defaultSchema(boolean creator, String source, String models) throws Exception {
+        var model = inputs.resolve(source);
+        search = List.of(model.getParent().toString());
+        db = db.peer("job" + sequence);
+        run(creator, 0, "--schemaimport", "--models", models, "--createTidCol", "--createBasketCol",
+                "--defaultSrsCode", "2056", model.toString());
+        search = List.of("%ILI_FROM_DB");
+    }
+
     @Test void splitOidGeoPackage() throws Exception { splitOid(false); }
     @Test void splitOidPostgis() throws Exception { splitOid(true); }
 
@@ -99,7 +170,20 @@ final class CorpusExchangeTest extends DistributionJob {
                     "--defaultSrsCode", "2056", dir.resolve("Oid2.ili").toString());
             search = List.of("%ILI_FROM_DB");
             load(!creator, "Oid23/Oid2a.xtf");
-            run(!creator, 0, "--import", "--disableValidation", "--importTid", "--importBid",
+            if (creator) {
+                var valid = Files.readString(dir.resolve("Oid2b.xtf"));
+                for (String invalid : List.of(valid.replace("<a REF", "<a BID=\"1832a8d4-45be-4ede-ad85-c63940de272e\" REF"),
+                        valid.replace("c34c86ec", "c34c86ed"), valid.replace("c34c86ec-2a75-4a89-a194-f9ebc422f8bc",
+                        "a7284ca2-5c41-4479-ba69-66c05bff8fbd"))) {
+                    var file = Files.writeString(work.resolve("invalid.xtf"), invalid);
+                    run(false, 1, "--import", "--importTid", "--importBid", file.toString());
+                    try (var sql = db.connect()) {
+                        assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("classdb")));
+                        assertEquals("1", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_basket")));
+                    }
+                }
+            }
+            run(!creator, 0, "--import", "--importTid", "--importBid",
                     dir.resolve("Oid2b.xtf").toString());
             String target = "c34c86ec-2a75-4a89-a194-f9ebc422f8bc";
             String source = "a7284ca2-5c41-4479-ba69-66c05bff8fbd";
@@ -322,12 +406,12 @@ final class CorpusExchangeTest extends DistributionJob {
                 search = List.of("%ILI_FROM_DB");
                 run(creator, 0, "--import", "--importBid", "--importTid", "--dataset", "catalog", fixture.catalogue.toString());
                 // The external targets live in a separate dataset. Check the actual SQL targets below.
-                run(!creator, 0, "--import", "--disableValidation", "--importBid", "--importTid",
+                run(!creator, 0, "--import", "--importBid", "--importTid",
                         "--dataset", "survey", fixture.survey.toString());
                 run(!creator, 0, "--validate", "--models", fixture.model);
                 fixture.assertStoredReferences(db, false, "survey", "survey");
                 var out = work.resolve("catalog" + sequence + ".xtf");
-                run(creator, 0, "--export", "--disableValidation", "--dataset", "survey", "--exportTid", out.toString());
+                run(creator, 0, "--export", "--dataset", "survey", "--exportTid", out.toString());
                 fixture.assertSurvey(out, "survey", "material-a");
             }
         }

@@ -36,23 +36,29 @@ final class DbTransfer {
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
         var siblings = boundModels && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
                 ? StoredLayout.siblingModels(db, mapping.plan()) : Set.<String>of();
-        var references = data.validate() && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
-                && files.stream().anyMatch(InputFile::reference)
-                ? ReferenceData23.index(mapping, files, data.selection(), token) : null;
-        try (var validation = new DbValidation(mapping, data.validate(), data.round(), data.selection().filtered(), token,
+        try (var validation = new DbValidation(db, mapping, data.validate(), data.round(), data.selection().filtered(), token,
                 boundModels, false, diagnostics, policy);
              var delivery = new ImportSession(db, mapping, options, token)) {
+            // SQL resolves all selected files as one delivery. In the validation view
+            // the same identities must be visible even for references into later files.
+            var identities = validation.externalReferences()
+                    ? InputIdentities.index(mapping, files, data.selection(), token, siblings, false) : null;
+            var references = identities != null && files.size() > 1 ? identities
+                    : identities == null && data.validate() && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
+                    && files.stream().anyMatch(InputFile::reference)
+                    ? InputIdentities.index(mapping, files, data.selection(), token, siblings, true) : null;
             for (var file : files) {
                 token.throwIfCancellationRequested();
                 try (var input = Files.newInputStream(file.path());
                      TransferReader reader = switch (mapping.version()) {
                          case ILI23 -> boundModels ? Xtf23Reader.forBoundIli2db(mapping.plan(), input, rawSlots,
-                                 new guru.interlis.source.SourceId(file.path().toUri().toString()), siblings)
+                                 new guru.interlis.source.SourceId(file.path().toUri().toString()), siblings, mapping.translations()::bindToBasket)
                                  : Xtf23Reader.forIli2db(mapping.plan(), input, rawSlots);
                          case ILI24 -> boundModels ? Xtf24Reader.forBoundIli2db(mapping.plan(), input, rawSlots)
                                  : Xtf24Reader.forIli2db(mapping.plan(), input, rawSlots);
                      }) {
-                    validation.read(reader, delivery.input(file.argument(), file.archive()), data.selection(), references);
+                    validation.read(reader, delivery.input(file.argument(), file.archive()), data.selection(), references,
+                            identities == null ? java.util.Map.of() : identities.baskets());
                     if (boundModels && reader instanceof Xtf23Reader xtf) {
                         reportModelVersions(xtf, mapping, diagnostics);
                     }

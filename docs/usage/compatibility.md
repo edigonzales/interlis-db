@@ -183,3 +183,7 @@ Beim Import mit einer über `--exportMetaConfig` gewonnenen Datei **`--disableVa
 Bei `--import --doSchemaImport` bestimmt der XTF-Namensraum die INTERLIS-Sprachversion für die Auswahl im Modellindex, auch für importierte Modelle. Die Modellversion im Header ist davon unabhängig. Der kompatible Starter liest auch die historischen 2.4-Dateien mit `SENDER` und `VERSION="2.3"` am Header. Die native CLI behält das strikte Headerformat.
 
 Bei einem vorhandenen Bestand liefern die gespeicherten Modellquellen die Abhängigkeiten. Zusätzliche Deklarationen aus derselben Datei benötigen keine eigenen Fachtabellen. Baskets und Objekte müssen zum gebundenen Modell passen. Eine einzelne leere SurfaceStructure in einer zusammengefassten MultiSurface ergibt wie beim Original SQL `NULL`.
+
+### Externe Referenzen in Teillieferungen
+
+Bei getrennten Lieferungen und beim Export einzelner Datensätze stellt interlis-db dem Dataset-Validator benötigte externe Zielobjekte aus der laufenden Transaktion als Referenzdaten bereit. Für die Auflösung müssen die Zielkennungen gespeichert sein. Eine in XTF 2.3 fehlende Ziel-BID kann aus der Lieferung oder dem gespeicherten Ziel stammen. Eine mitgelieferte BID bleibt verbindlich. Das gilt auch für einfache topicübergreifende 1:1-Beziehungen mit lokaler Besitzerrolle. Bei gemischten Übersetzungen von XTF 2.3 bestimmt der Basket die Ausgabesprache. Die SQL-Zuordnung verwendet die Originaldeklaration.

@@ -243,7 +243,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                 if (column.kind() == DbMapping.Kind.REFERENCE && column.catalogueReference().isEmpty()
                         && column.effectiveType().orElse(null) instanceof ReferenceType reference
                         && (DbMapping.simpleLocalReference(mapping.plan(), reference)
-                            || kind == SymbolKind.STRUCTURE && !reference.external() && reference.restrictions().isEmpty())) {
+                            || kind == SymbolKind.STRUCTURE && reference.restrictions().isEmpty())) {
                     continue;
                 }
                 if (column.slot() instanceof RoleSlot role && role.role().cardinality().lower().signum() == 0

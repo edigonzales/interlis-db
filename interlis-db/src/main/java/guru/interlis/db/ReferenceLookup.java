@@ -26,7 +26,11 @@ import static guru.interlis.db.JdbcIdentity.topicNames;
 final class ReferenceLookup {
     private ReferenceLookup() { }
 
-    record StoredObject(long id, SymbolRef type, Optional<BasketId> basket) { }
+    record StoredObject(long id, SymbolRef type, Optional<BasketId> basket, Optional<String> storedTopic) {
+        StoredObject(long id, SymbolRef type, Optional<BasketId> basket) {
+            this(id, type, basket, Optional.empty());
+        }
+    }
 
     record Key(String tid, Optional<String> bid) { }
 
@@ -109,7 +113,8 @@ final class ReferenceLookup {
                         var name = root.object().topic().flatMap(mapping.plan()::topic).orElseThrow().name().declared();
                         basket = Optional.of(new BasketId(name.toString(), IdOrigin.SYNTHETIC));
                     }
-                    results[slot] = new StoredObject(id, type, basket);
+                    results[slot] = new StoredObject(id, type, basket, mapping.hasBasketColumn()
+                            ? Optional.of(rows.getString(root.hasDiscriminator() ? 4 : 3)) : Optional.empty());
                 }
             }
         }

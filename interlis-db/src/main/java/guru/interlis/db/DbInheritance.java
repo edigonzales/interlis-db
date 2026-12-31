@@ -127,6 +127,12 @@ final class DbInheritance {
                     throw DbMapping.unsupported("different OID rules in the table for " + object.name().declared());
                 }
                 if (!mixedTid) oidDomain = identities.isEmpty() ? DbMapping.concreteOidDomain(plan, object) : identities.getFirst();
+                if (object.kind() == guru.interlis.model.SymbolKind.STRUCTURE && oidDomain.isEmpty()) {
+                    // ili2db types even nullable structure TIDs according to the topic OID rule.
+                    oidDomain = object.topic().flatMap(plan::topic).stream().flatMap(topic -> topic.oidRules().stream())
+                            .filter(rule -> !rule.basket() && rule.domain().isPresent())
+                            .map(rule -> DbMapping.oidDomain(plan, rule)).findFirst();
+                }
             }
             relations.add(new Relation(declaration, physicalBase, contributors, discriminator, oidDomain, mixedTid));
         }
