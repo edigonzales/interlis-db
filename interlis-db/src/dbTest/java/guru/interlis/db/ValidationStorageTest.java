@@ -196,6 +196,78 @@ class ValidationStorageTest {
         }
     }
 
+    @org.junit.jupiter.api.Test
+    void sharedValidatorConfiguration() throws Exception {
+        Path file = work.resolve("config.gpkg");
+        db = SERVER.target(file, Backend.GEOPACKAGE);
+        var f = new ProfileFixtures(work, 24);
+        var source = f.source("Checks", """
+                CLASS Item =
+                  amount : MANDATORY 0 .. 10;
+                  MANDATORY CONSTRAINT Positive: amount > 0;
+                END Item;
+                """);
+        var data = f.data("Checks", "bad", f.object("Checks", "Item", "one", "<amount>0</amount>"));
+        run(0, "--schemaimport", "--createTidCol", "--createBasketCol", "--createImportTabs", source.toString());
+        var empty = counts();
+        var base = Files.writeString(work.resolve("base.ini"), """
+                [ch.ehi.ilivalidator]
+                models=Checks
+                allObjectsAccessible=true
+                [PARAMETER]
+                additionalModels=Absent
+                [interlis.validator]
+                language=de
+                """);
+        var messages = Files.writeString(work.resolve("messages.ini"), """
+                ["Checks.Data.Item.Positive"]
+                message_fr="Montant positif requis"
+                message_de="Positiver Betrag erforderlich"
+                """);
+        var config = Files.writeString(work.resolve("checks.ini"), """
+                !! The same local profile works with the validator and both DB entry points.
+                [CONFIGURATION]
+                baseConfig=file:base.ini
+                org.interlis2.validator.config=file:messages.ini
+                [PARAMETER]
+                additionalModels=NULL
+                validation=on
+                [interlis.validator.model.Other]
+                additionalModels=Absent
+                [interlis.validator]
+                language=fr
+                """);
+        var err = new StringWriter();
+        int status = Main.run(new String[]{"import", "--gpkg", file.toString(), "--config", config.toString(), data.toString()},
+                new PrintWriter(err), new PrintWriter(err), null, CancellationToken.none());
+        assertEquals(1, status, err.toString());
+        assertTrue(err.toString().contains("Montant positif requis"), err.toString());
+        assertEquals(empty, counts());
+        String log = run(1, "--import", "--validConfig", config.toString(), data.toString());
+        assertTrue(log.contains("Montant positif requis"), log);
+        var job = Files.writeString(work.resolve("job.ini"), "[CONFIGURATION]\norg.interlis2.validator.config=" + config
+                + "\n[ch.ehi.ili2db]\ndisableValidation=true\nmodels=Checks\n");
+        log = run(1, "--import", "--metaConfig", job.toString(), "--disableValidation=false", data.toString());
+        assertTrue(log.contains("Montant positif requis"), log);
+        log = run(1, "--import", "--validConfig", base.toString(), data.toString());
+        assertTrue(log.contains("Absent"), log);
+        assertEquals(empty, counts());
+        String original = Files.readString(messages);
+        run(1, "--export", "--validConfig", config.toString(), messages.toString());
+        for (var input : List.of(config, messages, base)) {
+            String inactive = run(1, "--export", "--metaConfig", job.toString(), input.toString());
+            assertTrue(inactive.contains("separate from"), inactive);
+        }
+        var output = new StringWriter();
+        assertEquals(1, Main.run(new String[]{"export", "--gpkg", file.toString(), "--config", config.toString(), messages.toString()},
+                new PrintWriter(output), new PrintWriter(output), null, CancellationToken.none()));
+        assertTrue(output.toString().contains("separate from"), output.toString());
+        assertEquals(original, Files.readString(messages));
+        run(0, "--import", "--disableValidation", data.toString());
+        log = run(1, "--validate", "--metaConfig", job.toString());
+        assertTrue(log.contains("Montant positif requis"), log);
+    }
+
     private Path item(ProfileFixtures f, String id, String code, int value) throws Exception {
         return f.data("Checks", id, f.object("Checks", "Item", id, "<assetcode>" + code + "</assetcode><amount>" + value + "</amount>"));
     }

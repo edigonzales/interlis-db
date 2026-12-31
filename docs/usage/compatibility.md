@@ -90,7 +90,24 @@ Mit `--sqlColsAsText` speichern GeoPackage und PostGIS skalare Aufzählungen als
 
 ## Prüfung und Protokolle
 
-`--validConfig` unterstützt `multiplicity` und `type` für qualifizierte Attribute sowie `multiplicity` unter `[PARAMETER]`. Werte sind `on`, `warning` und `off`. `type` gilt für Textlänge und Zeichensatz, Namen, URI, Wertebereich, Enum, zeitliche und formatierte Werte. Speicherregeln, Identitäten und Referenzen bleiben verbindlich. Alle Meldungen werden ausgewertet, einschliesslich derjenigen ausserhalb der begrenzten Liste der Beispiele.
+`--metaConfig` und `--exportMetaConfig` gehören zur ili2db-Schnittstelle.
+Die native CLI verwendet allein [`--config`](database.md#gemeinsame-validator-konfiguration).
+Dieselbe Validator-Datei lässt sich hier mit `--validConfig` oder im Auftragsprofil mit
+`[CONFIGURATION]` und `org.interlis2.validator.config=file:checks.ini` angeben.
+Auch `[ch.ehi.ilivalidator]` mit `config=file:checks.ini` ist möglich.
+Die Kommandozeile hat Vorrang. Ein `file:`-Verweis ist relativ zum Ort der
+INI. Indirekte Verweise in Auftragsprofilen dürfen keinen Download starten.
+
+Exportierte Profile enthalten auch Einstellungen, die nur bei der Schemaanlage
+wirken. Auf bestehenden Datenbanken gelten die gespeicherten Zuordnungen.
+Bei Import und Export bleibt ein geerbtes `disableValidation=true` wirksam
+und löst eine Warnung aus. `--disableValidation=false` aktiviert die Prüfung.
+`--validate` prüft immer und meldet ein ignoriertes `disableValidation=true`
+aus der INI. Ein explizites `--validate --disableValidation` ist widersprüchlich
+und wird abgewiesen. Bei `--replace` und `--delete` muss der Name des Datensatzes
+auf der Kommandozeile stehen.
+
+Für separate ili2db-Regeldateien unterstützt `--validConfig` weiterhin `multiplicity` und `type` für qualifizierte Attribute sowie `multiplicity` unter `[PARAMETER]`. Werte sind `on`, `warning` und `off`. `type` gilt für Textlänge und Zeichensatz, Namen, URI, Wertebereich, Enum, zeitliche und formatierte Werte. Speicherregeln, Identitäten und Referenzen bleiben verbindlich. Alle Meldungen werden ausgewertet, einschliesslich derjenigen ausserhalb der begrenzten Liste der Beispiele.
 
 ```ini
 [Places.Data.Item.Amount]
@@ -147,7 +164,7 @@ Die [Gegenproben nach AE](../development/parity-after-ae/README.md) zeigen zusä
 
 **Array24 mit `--sqlColsAsText`.** Bei direkten Listen skalarer Werte speichert ili2gpkg 5.5.2 nur den ersten Wert. interlis-db lehnt mehrwertige Eingaben deshalb ab. Es liest tatsächlich gespeicherte Einzelwerte ohne Ergänzungen. Alte JSON-Arrays in solchen Spalten sind mehrdeutig und führen zum Abbruch. Auf PostGIS verweigert interlis-db das Schreiben nichtleerer direkter Skalarlisten in diesem Profil. Leere Listen und Referenzlisten bleiben verwendbar. Für mehrwertige Listen das Schema ohne `--sqlColsAsText` erzeugen.
 
-**Exportierte INI vor der Wiederverwendung prüfen.** Mit `disableValidation=true` in der INI hat ili2gpkg 5.5.2 selbst bei `--validate` einen zu langen Text akzeptiert. interlis-db lehnt dieses vollständige Profil bei `--validate` und `--export` bereits beim Auflösen der Einstellungen ab. Die [Negativprobe](../development/parity-after-ae/README.md#bestehende-skripte) beschreibt die getesteten Aufrufe.
+**Exportierte INI vor der Wiederverwendung prüfen.** Mit `disableValidation=true` in der INI hat ili2gpkg 5.5.2 selbst bei `--validate` einen zu langen Text akzeptiert. interlis-db führt bei `--validate` die Prüfung auch mit diesem Profil aus. Für einen geprüften Export `--disableValidation=false` setzen. Die [Negativprobe](../development/parity-after-ae/README.md#bestehende-skripte) beschreibt die getesteten Aufrufe.
 
 - Der [Werkzeugwechsel mit 89 XTF-Lieferungen](../development/parity-s/README.md) zeigt die Grenzen für GeoPackage und PostGIS. Ein zweiter Punkt in einer einzelnen BAG-Geometriespalte führt zum Rollback. MultiSurfaceArea24 ist bei aktiver Prüfung in beiden Richtungen lesbar. Bei ExpandStruct24a im angeglichenen Profil kann das Original die Daten nicht zurücklesen. Der Bericht nennt auch Unterschiede bei XML-Fragmenten und geerbten Geometrien.
 - Der Prozessvergleich umfasst zwei feste Profile. Weitere Modelle, Einstellungen und Kombinationen brauchen eigene Nachweise. Unbekannte Optionen, doppelte Wertparameter und nicht unterstützte Kombinationen werden vor der Mutation abgewiesen. Die native CLI behält ihre eigenen Defaults und ihre bisherigen Unterbefehle.

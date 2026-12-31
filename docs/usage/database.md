@@ -565,6 +565,47 @@ Nach dem Rollback lässt sich der Import mit demselben Datensatznamen
 wiederholen.
 PostgreSQL-Sequenznummern können nach einem Rollback Lücken aufweisen.
 
+## Gemeinsame Validator-Konfiguration
+
+`import`, `update`, `replace` und `export` aktivieren mit `--config DATEI` die
+fachliche Prüfung vor dem Commit bzw. der Veröffentlichung des Exports.
+Ohne diese Option bleiben die bisherigen Speicherprüfungen der nativen CLI
+unverändert. `--raw-scalar-text` lässt sich damit nicht kombinieren.
+
+```sh
+interlis-db import --gpkg data.gpkg --config checks.ini addition.xtf
+interlis-db export --gpkg data.gpkg --config checks.ini result.xtf
+```
+
+Eine lokale `checks.ini` für den Validator und interlis-db kann so aussehen.
+
+```ini
+[ch.ehi.ilivalidator]
+models=Example
+allObjectsAccessible=true
+
+[interlis.validator]
+language=fr
+```
+
+Ein explizites `--model` hat Vorrang vor `models`. Der Resolver von
+`interlis-validation-host` verarbeitet die UTF-8-Datei einschliesslich
+`baseConfig`, `org.interlis2.validator.config` bzw. `config` unter
+`[ch.ehi.ilivalidator]`. Relative `file:`-Pfade beziehen sich auf die
+deklarierende Datei. Lokale Angaben haben Vorrang vor Verweisen und
+Basen. `NULL` setzt geerbte Werte zurück. Zyklen und doppelte Schlüssel
+führen zum Fehler.
+
+Der DB-Lauf unterstützt `validation=on`, `allObjectsAccessible=true`,
+`scope`, `scopeParameter`, `language`, Constraint-Meldungen und
+`additionalModels` unter `[PARAMETER]` oder `[interlis.validator.model.NAME]`.
+Aktive Prüfmodelle müssen im kompilierten DB-Schema vorhanden sein.
+Die Fehlerzusammenfassung kann die erste angepasste Meldung enthalten.
+Die DB lädt über diese Datei keine weiteren Modell- oder Referenzdaten.
+Externe Referenzquellen, CSV, Mapping-Dateien, separate Modellläufe,
+Basketregeln des Validator-CLI und Netzwerkzugriffe werden hier nicht
+unterstützt. Der Auftrag bricht bei nicht ausführbaren Einstellungen ab.
+
 ## Eingabebaskets auswählen
 
 Bei `import` wählen wiederholte `--basket BID` und `--topic Modell.Topic`

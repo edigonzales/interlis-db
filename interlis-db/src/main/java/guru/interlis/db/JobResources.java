@@ -67,6 +67,14 @@ final class JobResources implements AutoCloseable {
         }
     }
 
+    void protectValidatorFiles(String value) throws IOException {
+        var file = resolve(value, DatasetIndex.Format.INI, false).getFirst();
+        if (!Files.isRegularFile(file)) return;
+        // Inactive settings must not change job selection. Still protect every included input.
+        var policy = ValidationPolicy.resolve(Map.of("--validConfig", file.toString()), new ArrayList<>(), token);
+        policy.config().ifPresent(config -> inputs.addAll(config.files()));
+    }
+
     Set<Path> inputs() { return Set.copyOf(inputs); }
 
     private Path local(URI uri) throws IOException {
@@ -126,6 +134,11 @@ final class JobResources implements AutoCloseable {
     }
 
     List<Path> resolve(String value, DatasetIndex.Format format) throws IOException {
+        return resolve(value, format, true);
+    }
+
+    List<Path> resolve(String value, DatasetIndex.Format format, boolean allowRemote) throws IOException {
+        if (!allowRemote && value.contains("://")) throw new DbException("Configuration requires a local resource");
         if (!value.startsWith("ilidata:")) {
             var file = Path.of(value).toAbsolutePath().normalize();
             inputs.add(file);
@@ -134,6 +147,7 @@ final class JobResources implements AutoCloseable {
         // Search lazily. A later repository may repeat an ID or be unreachable. Neither
         // should invalidate a unique, usable representation in an earlier repository.
         for (var root : roots) {
+            if (!allowRemote && !root.getScheme().equals("file")) continue;
             var uri = root.resolve("ilidata.xml");
             var index = datasets.get(uri);
             if (index == null) {
@@ -156,7 +170,12 @@ final class JobResources implements AutoCloseable {
                 throw e;
             }
             var files = new ArrayList<Path>();
-            for (var resource : matches) files.add(local(resource.uri()));
+            for (var resource : matches) {
+                if (!allowRemote && !"file".equals(resource.uri().getScheme())) {
+                    throw new DbException("Configuration requires a local dataset");
+                }
+                files.add(local(resource.uri()));
+            }
             return List.copyOf(files);
         }
         throw new DbException("Unknown dataset " + value);

@@ -35,18 +35,28 @@ final class DbValidation implements AutoCloseable {
         this.round = round;
         if (validate || round) {
             var bindings = RuntimeBindings.empty().withGeometry(compatible ? new BoundaryGeometry() : JtsGeometryEngine.standard());
-            var result = ValidationPlanner.plan(mapping.plan(), ValidationProfile.DATASET, bindings);
+            ValidationPlanningResult result;
+            try {
+                result = policy.config().isPresent() ? ValidatorConfig.plan(mapping, bindings, policy.config().get())
+                        : ValidationPlanner.plan(mapping.plan(), ValidationProfile.DATASET, bindings);
+            } catch (IllegalArgumentException failure) {
+                throw new DbException("Cannot bind validator configuration: " + failure.getMessage(), failure);
+            }
             if (!(result instanceof ValidationPlanningResult.Ready ready)) {
                 throw new DbException("Cannot prepare validation for the selected models");
             }
             plan = ready.plan();
         } else plan = null;
-        storage = validate ? new InMemoryValidationStorage() : null;
         boolean openReferences = compatible && mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.EXTERNAL_REFERENCE_TEXT);
         var options = new DatasetOptions(ValidationOptions.defaults().withNumericRounding(round),
                 partial ? DatasetScope.PARTIAL_DATASET : DatasetScope.SUPPLIED_DATASET);
-        findings = validate && (openReferences || !policy.equals(ValidationPolicy.DEFAULT))
-                ? policy.new Findings(mapping, openReferences) : null;
+        try {
+            findings = validate && (openReferences || !policy.equals(ValidationPolicy.DEFAULT))
+                    ? policy.new Findings(mapping, openReferences, plan) : null;
+        } catch (IllegalArgumentException failure) {
+            throw new DbException("Cannot bind validator messages: " + failure.getMessage(), failure);
+        }
+        storage = validate ? new InMemoryValidationStorage() : null;
         session = !validate ? null : findings == null ? DatasetValidator.session(plan, options, storage)
                 : DatasetValidator.session(plan, options, storage, findings);
     }

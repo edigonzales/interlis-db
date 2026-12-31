@@ -31,6 +31,7 @@ REQUIRED = {
     "DiscriminatorExchangeTest": BACKENDS,
     "ImportProfileExchangeTest": BACKENDS,
     "ArrayTextExchangeTest": BACKENDS,
+    "ProfileReplayExchangeTest": BACKENDS,
     "MandatoryDistributionInteropTest": BACKENDS | {"extendPostgis", "extendGeoPackage"},
     "OperationsDistributionInteropTest": BACKENDS,
     "OptionDistributionInteropTest": BACKENDS,

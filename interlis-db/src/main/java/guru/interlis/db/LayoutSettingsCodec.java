@@ -181,7 +181,6 @@ final class LayoutSettingsCodec {
         var schemaOptions = EnumSet.noneOf(SchemaOption.class);
         for (var option : SchemaOption.values()) {
             var rule = rule(option);
-            if ("True".equals(rule.value()) && "False".equals(settings.get(rule.tag()))) continue;
             if (optionalSetting(settings, rule.tag(), rule.value())) schemaOptions.add(option);
         }
         var enabled = Set.copyOf(schemaOptions);
@@ -199,7 +198,7 @@ final class LayoutSettingsCodec {
 
     private static boolean optionalSetting(Map<String, String> settings, String key, String supported) {
         String value = settings.get(key);
-        if (value == null) return false;
+        if (value == null || "True".equals(supported) && "False".equals(value)) return false;
         if (!supported.equals(value)) throw unsupported("SETTINGS." + key.substring(PREFIX.length()));
         return true;
     }

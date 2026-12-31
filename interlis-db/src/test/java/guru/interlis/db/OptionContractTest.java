@@ -190,6 +190,65 @@ final class OptionContractTest {
         }
     }
 
+    @Test void profileDefaultsCannotChangeTargetsOrSuppressValidation() throws Exception {
+        var config = work.resolve("profile.ini");
+        var base = Files.writeString(work.resolve("base.ini"), "[ch.ehi.ili2db]\nmodels=Other\ndisableValidation=true\n");
+        Files.writeString(config, "[CONFIGURATION]\nbaseConfig=" + base
+                + "\n[ch.ehi.ili2db]\nmodels=Places\ndisableValidation=false\ncreateTidCol=true\n");
+        var request = Ili2dbCli.parse(Profile.ILI2GPKG, "--export", "--metaConfig", config.toString(),
+                "--dbfile", "out.gpkg", "out.xtf").resolve(CancellationToken.none());
+        assertTrue(((DatabaseCommand.ExportData) request.command()).query().validate());
+        assertEquals(List.of("Places"), request.models());
+        for (var key : List.of("disableValidaton=false", "deleteData=false", "postScript=bad.sql", "dbfile=other.gpkg",
+                "setupPgExt=true", "dbhost=other", "modeldir=https://example.invalid/", "validConfig=https://example.invalid/test")) {
+            Files.writeString(config, "[ch.ehi.ili2db]\n" + key);
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--validate", "--models", "Places",
+                    "--dbfile", "out.gpkg", "--metaConfig", config.toString()).resolve(CancellationToken.none()), key);
+        }
+        for (String option : List.of("--disableValidation", "--createTidCol=false")) {
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--validate", "--models", "Places",
+                    "--dbfile", "out.gpkg", option).resolve(CancellationToken.none()));
+        }
+    }
+
+    @Test void validatorAliasesAndProfilePrecedence() throws Exception {
+        var rules = work.resolve("rules.ini");
+        var job = work.resolve("job.ini");
+        Files.writeString(job, "[ch.ehi.ilivalidator]\nconfig=file:rules.ini\n[ch.ehi.ili2db]\ndisableValidation=true\n");
+        Files.writeString(rules, "[ch.ehi.ilivalidator]\nmodels=Other\n[interlis.validator]\nlanguage=fr\n");
+        var request = Ili2dbCli.parse(Profile.ILI2GPKG, "--validate", "--models", "Places", "--dbfile", "out.gpkg",
+                "--metaConfig", job.toString()).resolve(CancellationToken.none());
+        assertEquals(List.of("Places"), request.models());
+        assertEquals("fr", request.execution().validation().config().orElseThrow().language());
+        for (String text : List.of("[PARAMETER]\nvalidation=off", "[interlis.validator]\nvalidation=off",
+                "[interlis.validator.model.X]\ntype=off", "[PARAMETER]\nmultiplicity=off\n[interlis.validator]\nlanguage=fr")) {
+            Files.writeString(rules, text);
+            assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--validate", "--models", "Places",
+                    "--dbfile", "out.gpkg", "--metaConfig", job.toString()).resolve(CancellationToken.none()), text);
+        }
+        Files.writeString(job, "[ch.ehi.ili2db]\ndataset=main\n");
+        assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, "--delete", "--dbfile", "out.gpkg",
+                "--metaConfig", job.toString()).resolve(CancellationToken.none()));
+    }
+
+    @Test void nativeValidatorProfileHasOneEntryPoint() throws Exception {
+        var config = work.resolve("profile.ini");
+        for (var content : List.of("[CONFIGURATION]\nbaseConfig=file:profile.ini", "[PARAMETER]\nvalidation=off",
+                "[interlis.validator]\nlanguage=de\nlanguage=fr", "[interlis.validator]\nrefdata=file:other.xtf",
+                "[CONFIGURATION]\nbaseConfig=https://example.invalid/base.ini", "[ch.ehi.ili2db]\ndeleteData=true")) {
+            Files.writeString(config, content);
+            assertThrows(DbException.class, () -> Main.resolve("import", "--model", "Checks", "--gpkg", "out.gpkg",
+                    "--config", config.toString(), "in.xtf"), content);
+        }
+        Files.writeString(config, "[ch.ehi.ilivalidator]\nmodels=Other\n[interlis.validator]\nscope=449\n");
+        var request = Main.resolve("export", "--model", "Checks", "--gpkg", "out.gpkg",
+                "--config", config.toString(), "out.xtf");
+        assertEquals(List.of("Checks"), request.models());
+        assertEquals("449", request.execution().validation().config().orElseThrow().scope().orElseThrow());
+        assertThrows(IllegalArgumentException.class, () -> Main.resolve("export", "--model", "Checks", "--gpkg",
+                "out.gpkg", "--metaConfig", config.toString(), "out.xtf"));
+    }
+
     @Test void configurationAndJobBoundaries() throws Exception {
         var base = Files.writeString(work.resolve("base.ini"), "[ch.ehi.ili2db]\nmodels=Other\ncreateTidCol=true\n");
         var meta = Files.writeString(work.resolve("meta.ini"), "[CONFIGURATION]\nbaseConfig=" + base
@@ -201,7 +260,7 @@ final class OptionContractTest {
         assertTrue(((DatabaseCommand.EnsureSchema) request.command()).create().schema().schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN));
         assertDoesNotThrow(() -> Ili2dbCli.parse(Profile.ILI2GPKG, "--import", "--models", "Places", "--dbfile",
                 "out.gpkg", "--skipGeometryErrors", "--skipPolygonBuildingErrors=false", "in.xtf").resolve(CancellationToken.none()));
-        var invalid = Files.writeString(work.resolve("rules.ini"), "[PARAMETER]\nadditionalModels=Other\n");
+        var invalid = Files.writeString(work.resolve("rules.ini"), "[PARAMETER]\nadditionalModels=invalid.name\n");
         for (var options : List.of(List.of("--validConfig", invalid.toString()), List.of("--proxyPort", "1234"),
                 List.of("--disableValidation", "--forceTypeValidation"), List.of("--models", "Repeated"))) {
             var args = new ArrayList<>(List.of("--import", "--models", "Places", "--dbfile", "out.gpkg", "in.xtf"));

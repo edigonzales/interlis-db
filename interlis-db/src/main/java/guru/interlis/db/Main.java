@@ -49,6 +49,7 @@ public final class Main {
                     [--sql-not-null] [--create-mandatory-checks] [--create-meta-info]
                     [--stroke-arcs] [--create-geom-index] [--one-geom-per-table | --gpkg-multi-geom-per-table]
                     (--gpkg FILE | --pg-url JDBC_URL --schema NAME --user NAME) MODEL.ili
+            Use --config FILE on import, update, replace or export to enable validation with a local validator INI.
             Import names a dataset from the input file when --dataset is omitted in a schema with T_basket.
             Export selects whole models by default, or the given datasets, baskets or topics.
             --create-tid-col preserves ordinary transfer IDs. Concrete object OIDs are always stored.
@@ -71,7 +72,9 @@ public final class Main {
         }
         Request request;
         try {
-            request = resolve(args);
+            request = NativeOptions.parse(args, cancellation);
+        } catch (OperationCancelledException failure) {
+            return 130;
         } catch (IllegalArgumentException | DbException failure) {
             err.println(failure.getMessage());
             err.print(USAGE);
@@ -105,13 +108,13 @@ public final class Main {
     private enum Command { IMPORT, REPLACE, UPDATE, DELETE, EXPORT, SCHEMAIMPORT }
 
     private static final class NativeOptions {
-        private static final Set<String> NAMES = Set.of("--gpkg", "--pg-url", "--schema", "--user",
+        private static final Set<String> NAMES = Set.of("--config", "--gpkg", "--pg-url", "--schema", "--user",
                 "--default-epsg", "--alt-srs-model", "--inheritance");
 
         private static final Set<String> ENUM_OPTIONS = Set.of("--create-enum-col-as-itf-code",
                 "--create-enum-txt-col", "--beautify-enum-disp-name", "--create-single-enum-tab", "--create-enum-tabs", "--create-enum-tabs-with-id");
 
-        static Request parse(String[] args) {
+        static Request parse(String[] args, CancellationToken token) {
             Command command = switch (args.length == 0 ? "" : args[0]) {
                 case "import" -> Command.IMPORT;
                 case "replace" -> Command.REPLACE;
@@ -216,6 +219,17 @@ public final class Main {
                 throw new IllegalArgumentException("Choose one of --dataset, --basket or --topic");
             }
             var file = files.isEmpty() ? null : files.getFirst().path();
+            var execution = ExecutionOptions.DEFAULT;
+            boolean validate = flags.containsKey("--config");
+            if (validate) {
+                if (command == Command.SCHEMAIMPORT || command == Command.DELETE || rawScalarText) {
+                    throw new IllegalArgumentException("--config requires a typed data transfer");
+                }
+                var config = ValidatorConfig.load(Path.of(flags.get("--config")), models, token);
+                if (models.isEmpty()) models.addAll(config.values("models"));
+                var policy = new ValidationPolicy(false, false, false, List.of(), Optional.of(config));
+                execution = new ExecutionOptions(List.of(), List.of(), 0, 1, policy, new JobOutputs());
+            }
             if (command == Command.SCHEMAIMPORT) {
                 if (file == null || file.getParent() == null || models.isEmpty()) {
                     throw new IllegalArgumentException("An .ili path and --model are required");
@@ -317,7 +331,7 @@ public final class Main {
                     new BackendRegistry.ConnectionOptions(gpkg, pgUrl, schema, user));
             var dataset = datasets.isEmpty() ? null : datasets.getFirst();
             DatabaseCommand operation = switch (command) {
-                case EXPORT -> new ExportData(new Query(datasets, baskets, topics, exportModels, IdPolicy.NATIVE, false, null, null), file);
+                case EXPORT -> new ExportData(new Query(datasets, baskets, topics, exportModels, IdPolicy.NATIVE, validate, null, null), file);
                 case DELETE -> new DeleteDataset(dataset);
                 case SCHEMAIMPORT -> {
                     var schemaOptionsForPlan = new Schema(file, modelFiles, schemaFlags.contains("--create-geom-index"),
@@ -329,15 +343,15 @@ public final class Main {
                 }
                 case IMPORT, REPLACE, UPDATE -> {
                     var delivery = new Delivery(files, new ImportSession.InputSelection(Set.copyOf(baskets), Set.copyOf(topics)),
-                            rawScalarText, true, true, false, false);
+                            rawScalarText, true, true, validate, false);
                     if (command == Command.UPDATE) yield new UpdateBaskets(dataset, delivery);
                     if (command == Command.REPLACE) yield new ReplaceDataset(dataset, delivery);
                     yield new ImportData(dataset, delivery);
                 }
             };
-            return new Request(Profile.NATIVE, List.of(args), target, models, Origin.COMMAND_LINE, operation, ExecutionOptions.DEFAULT);
+            return new Request(Profile.NATIVE, List.of(args), target, models, Origin.COMMAND_LINE, operation, execution);
         }
     }
 
-    static Request resolve(String... args) { return NativeOptions.parse(args); }
+    static Request resolve(String... args) { return NativeOptions.parse(args, CancellationToken.none()); }
 }

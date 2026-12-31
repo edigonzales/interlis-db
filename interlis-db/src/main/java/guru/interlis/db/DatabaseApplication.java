@@ -251,6 +251,14 @@ final class DatabaseApplication {
 
     private void publish(Path destination, Output output) throws IOException, SQLException {
         checkPath(destination);
+        var config = request.execution().validation().config();
+        if (config.isPresent()) {
+            for (Path input : config.get().files()) {
+                if (destination.equals(input) || Files.exists(destination) && Files.isSameFile(destination, input)) {
+                    throw new DbException("Export must be separate from validator configuration files");
+                }
+            }
+        }
         Path temporary = Files.createTempFile(destination.getParent(), ".interlis-db-", ".tmp");
         try {
             output.write(temporary);

@@ -2,7 +2,7 @@
 
 **Stand 31. Dezember 2026 · interlis-db `a623487`** · [Plan W bis AE](feature-parity-plan-w-ae.md) · [Neue Messung und Reproduktion](parity-after-ae/README.md)
 
-**Umgesetzt** · [AF](testing.md#etappe-af) · [AG](testing.md#etappe-ag) · [AH](testing.md#etappe-ah)
+**Umgesetzt** · [AF](testing.md#etappe-af) · [AG](testing.md#etappe-ag) · [AH](testing.md#etappe-ah) · [AI](testing.md#etappe-ai)
 
 **Ausgangslage nach AE.** Ein Assoc1-Testbestand mit Typdiskriminator und Pflichtprüfungen lässt sich in den geprüften Varianten weder anlegen noch importieren oder exportieren. Der Fehler tritt auf GeoPackage und PostGIS auf. Die Behebung beseitigt einen konkreten Hinderungsgrund für den Wechsel in beiden Richtungen.
 
@@ -36,7 +36,7 @@ Die Zahlen in der dritten Spalte bezeichnen die **64 beobachteten Abweichungen**
 | P1 | AL · Freigabe der primären Anbieter | gesamte Reihe | Die veröffentlichbaren ZIPs mit aufgelösten SDK-Artefakten und unveränderten Jobs die Prüfung bestehen. |
 | P2 | AM · DuckDB | gesondert | Die für DuckDB relevanten Kombinationen mit Katalog und Rückwechsel belegt sind. |
 
-**Schon vor AF** die beiden Risiken aus AH und AI bei der Betriebsfreigabe beachten. Für Array24 mit Textspalten fehlt ein sicherer Rückwechsel. Eine exportierte INI kann beim Original die Validierung abschalten.
+**Beim Rückwechsel zum Original** die beiden Risiken aus AH und AI bei der Betriebsfreigabe beachten. Für Array24 mit Textspalten fehlt ein sicherer Rückwechsel. Eine exportierte INI kann beim Original die Validierung abschalten.
 
 ## AF · Smart1 und Smart2 mit Typdiskriminator und Pflichtprüfungen
 

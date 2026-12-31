@@ -125,6 +125,7 @@ final class Ili2dbCli {
 
     private Set<Path> protectedPaths(Request request, JobResources resources) throws IOException {
         var protectedPaths = new java.util.HashSet<>(resources.inputs());
+        request.execution().validation().config().ifPresent(config -> protectedPaths.addAll(config.files()));
         if (request.target().options().file() != null) protectedPaths.add(request.target().options().file());
         for (var key : List.of("--dbparams", "--preScript", "--postScript", "--iliMetaAttrs")) {
             if (options.containsKey(key)) protectedPaths.add(path(options.get(key)));
@@ -295,9 +296,6 @@ final class Ili2dbCli {
             }
             resources.directories(list(options.get("--modeldir")), localInput());
         }
-        if (!metaExport && options.containsKey("--validConfig")) {
-            options.put("--validConfig", resources.resolve(options.get("--validConfig"), DatasetIndex.Format.INI).getFirst().toString());
-        }
         boolean combined = false;
         for (var key : options.keySet()) {
             if (key.equals("--doSchemaImport")) combined = enabled(key);
@@ -311,6 +309,17 @@ final class Ili2dbCli {
         boolean writing = update || replace || operation.equals("--import");
         boolean creating = schema || enabled("--doSchemaImport");
         boolean export = operation.equals("--export");
+        if ((delete || replace) && !explicit.contains("--dataset") && options.containsKey("--dataset")) {
+            throw new DbException(operation + " requires an explicit --dataset");
+        }
+        boolean checking = operation.equals("--validate");
+        if (checking && options.containsKey("--disableValidation")) {
+            if (enabled("--disableValidation")) {
+                if (explicit.contains("--disableValidation")) throw new DbException("--validate requires validation");
+                warnings.add("--validate ignores disableValidation=true in configuration and runs validation");
+            }
+            options.remove("--disableValidation");
+        }
         for (String name : List.copyOf(options.keySet())) {
             boolean valid = metaExport ? (CONNECTION.contains(name)
                     || Set.of("--dbfile", "--dbparams", "--validConfig", "--metaConfig", "--models", "--modeldir", "--log",
@@ -343,27 +352,39 @@ final class Ili2dbCli {
                 case "--baskets", "--topics" -> !schema && !delete;
                 default -> !schemaOption(name) || creating;
             };
-            if (!valid && !explicit.contains(name) && writing && !creating
+            if (!valid && !explicit.contains(name) && name.equals("--validConfig") && (writing || export) && enabled("--disableValidation")) {
+                warnings.add("Validator configuration is inactive because validation is disabled");
+                resources.protectValidatorFiles(options.remove(name));
+            } else if (!valid && !explicit.contains(name) && (writing && !creating || export || checking)
                     && (schemaOption(name) || Set.of("--exportTid", "--idSeqMin", "--idSeqMax").contains(name)
+                    || (checking || export) && Set.of("--importTid", "--importBid", "--disableRounding", "--importBatchSize").contains(name)
+                    || checking && name.equals("--exportFetchSize")
                     || isSwitch(name) && !enabled(name))) {
                 // Exported configurations include the full creation profile, even on a data-only replay.
                 options.remove(name);
-            } else if (!valid && !explicit.contains(name) && schema && Set.of("--disableValidation", "--disableRounding",
+            } else if (!valid && !explicit.contains(name) && schema && Set.of("--validConfig", "--disableValidation", "--disableRounding",
                     "--forceTypeValidation", "--disableAreaValidation", "--skipGeometryErrors", "--skipReferenceErrors", "--disableBoundaryRecoding",
                     "--exportTid", "--importTid", "--importBid").contains(name)) {
                 warnings.add("Transfer setting " + name + " is inactive during schema creation");
+                if (name.equals("--validConfig")) resources.protectValidatorFiles(options.get(name));
                 options.remove(name);
             } else if (!valid) throw new DbException(name + " is unsupported with " + operation);
         }
         if (!references.isEmpty() && !writing && !schema) throw new DbException("Reference data requires an import");
-        if (writing && enabled("--disableValidation") && !explicit.contains("--disableValidation")) {
+        if ((writing || export) && enabled("--disableValidation") && !explicit.contains("--disableValidation")) {
             warnings.add("Meta-configuration disables validation. Use --disableValidation=false to enable it");
+        }
+        if (!metaExport && options.containsKey("--validConfig")) {
+            options.put("--validConfig", resources.resolve(options.get("--validConfig"), DatasetIndex.Format.INI,
+                    explicit.contains("--validConfig")).getFirst().toString());
         }
         if (enabled("--skipReferenceErrors")) {
             warnings.add("--skipReferenceErrors cannot waive missing or ambiguous SQL targets");
         }
         var target = target();
-        var models = list(options.get("--models"));
+        String validatorConfig = metaExport ? options.remove("--validConfig") : null;
+        var execution = ExecutionOptions.resolve(options, warnings, resources.outputs, token);
+        var models = execution.validation().config().map(c -> c.values("models")).orElseGet(() -> list(options.get("--models")));
         var selection = new ModelSelection(models, Origin.COMMAND_LINE);
         var baskets = list(options.get("--baskets"));
         var topics = list(options.get("--topics"));
@@ -375,7 +396,7 @@ final class Ili2dbCli {
                 throw new DbException("Meta-config export requires a local --metaConfig output");
             }
             if (models.isEmpty()) selection = new ModelSelection(List.of(), Origin.STORED);
-            command = new ExportMetaConfig(path(required("--metaConfig")), options.remove("--validConfig"));
+            command = new ExportMetaConfig(path(required("--metaConfig")), validatorConfig);
         } else if (delete) {
             if (positional != null || dataset == null) throw new DbException("Delete requires --dataset and no input");
             if (models.isEmpty()) selection = new ModelSelection(List.of(), Origin.STORED);
@@ -392,7 +413,7 @@ final class Ili2dbCli {
             var arguments = new ArrayList<>(references);
             arguments.addAll(list(positional));
             for (var arg : arguments) {
-                for (var input : resources.resolve(arg, DatasetIndex.Format.XTF)) {
+                for (var input : resources.resolve(arg, DatasetIndex.Format.XTF, !references.contains(arg))) {
                     if (input.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
                         if (arguments.size() != 1 || !baskets.isEmpty() || !topics.isEmpty() || !files.isEmpty()) {
                             throw new DbException("Attachments require one unfiltered ZIP input");
@@ -435,7 +456,6 @@ final class Ili2dbCli {
                     options.get("--domains"), options.get("--exportCrsModels"));
             command = export ? new ExportData(query, path(positional)) : new ValidateData(query);
         }
-        var execution = ExecutionOptions.resolve(options, warnings, resources.outputs);
         return new Request(profile, ordered, target, selection.names(), selection.origin(), command, execution);
     }
 

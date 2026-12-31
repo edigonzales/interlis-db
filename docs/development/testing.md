@@ -1214,3 +1214,9 @@ Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-T
 ## Etappe AH
 
 [ArrayTextExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ArrayTextExchangeTest.java) verwendet die Originaldaten Array24a für m6 und m7 und abgeleitete Lieferungen mit leeren, einzelnen und mehrfachen Werten. Die Kontrolle mit Enum-IDs erhält beide Farben. Im Textprofil prüfen SQL und XTF den einzelnen Wert, UUID, Boolean, geordnete Referenzen sowie den Abbruch bei Import, Update und Replace. Der Negativtest für früheren JSON-Inhalt schützt das vorhandene Exportziel.
+
+## Etappe AI
+
+[ProfileReplayExchangeTest](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ProfileReplayExchangeTest.java) gibt die Profile beider Starter an den jeweils anderen weiter. Die Prüfung umfasst Schemaanlage, Import, Export und Validierung. Die GeoPackage-Gegenprobe mit 61 Zeichen unterscheidet die tatsächliche Fachprüfung vom blossen Abbruch beim Lesen von SETTINGS. Ein fehlgeschlagener Export muss die vorhandene XTF-Datei erhalten.
+
+[ValidationStorageTest](../../interlis-db/src/dbTest/java/guru/interlis/db/ValidationStorageTest.java) prüft dieselbe lokale Validator-Datei über die native CLI, den ili2db-Starter und einen INI-Verweis. Basisdatei, bedingte Modellaktivierung, `NULL`, Meldungssprache, Rollback und der Schutz eingebundener Dateien sind Teil des Tests.

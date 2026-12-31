@@ -1,6 +1,10 @@
 package guru.interlis.db;
 
+import guru.interlis.execution.CancellationToken;
 import guru.interlis.model.SymbolRef;
+import guru.interlis.validation.ValidationPlan;
+import guru.interlis.validation.host.ConstraintMessages;
+import guru.interlis.validation.host.EffectiveValidationConfiguration;
 import guru.interlis.validation.DatasetRuleCoverage;
 import guru.interlis.validation.ValidationCode;
 import guru.interlis.validation.ValidationDiagnostic;
@@ -12,16 +16,32 @@ import java.util.*;
 
 /** Host-side assessment of every finding. No changes to validator options, messages or coverage. */
 record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean forceType,
-                        List<JobConfig.Entry> rules) {
-    static final ValidationPolicy DEFAULT = new ValidationPolicy(false, false, false, List.of());
+                        List<JobConfig.Entry> rules, Optional<EffectiveValidationConfiguration> config) {
+    static final ValidationPolicy DEFAULT = new ValidationPolicy(false, false, false, List.of(), Optional.empty());
 
-    static ValidationPolicy resolve(Map<String, String> options, List<String> warnings) throws IOException {
+    private static boolean legacyRule(JobConfig.Entry entry) {
+        if (entry.section().equals("PARAMETER")) {
+            return Set.of("multiplicity", "areaOverlapValidation", "defaultGeometryTypeValidation",
+                    "allowOnlyMultiplicityReduction").contains(entry.key());
+        }
+        return !entry.section().startsWith("interlis.validator") && !entry.section().equals("ch.ehi.ilivalidator")
+                && (entry.key().equals("type") || entry.key().equals("multiplicity"));
+    }
+
+    static ValidationPolicy resolve(Map<String, String> options, List<String> warnings, CancellationToken token) throws IOException {
         boolean area = Boolean.parseBoolean(options.get("--disableAreaValidation"));
         boolean geometry = Boolean.parseBoolean(options.get("--skipGeometryErrors"));
         boolean force = Boolean.parseBoolean(options.get("--forceTypeValidation"));
         var rules = new ArrayList<JobConfig.Entry>();
         if (options.containsKey("--validConfig")) {
-            for (var entry : JobConfig.read(Path.of(options.get("--validConfig")))) {
+            Path source = Path.of(options.get("--validConfig"));
+            var entries = JobConfig.read(source);
+            if (entries.stream().noneMatch(ValidationPolicy::legacyRule)) {
+                var config = ValidatorConfig.load(source, Ili2dbCli.list(options.get("--models")), token);
+                return new ValidationPolicy(area, geometry, force, List.of(), Optional.of(config));
+            }
+            for (var entry : entries) {
+                if (!legacyRule(entry)) throw new DbException("Unsupported ili2db validation rule " + entry.key());
                 if (entry.section().equals("PARAMETER")) {
                     if (entry.key().equals("multiplicity") && Set.of("on", "off", "warning").contains(entry.value())) {
                         rules.add(entry);
@@ -41,7 +61,7 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
         if (force && (geometry || rules.stream().anyMatch(r -> r.key().equals("type") && !r.value().equals("on")))) {
             warnings.add("--forceTypeValidation keeps type and geometry checks active");
         }
-        return new ValidationPolicy(area, geometry, force, List.copyOf(rules));
+        return new ValidationPolicy(area, geometry, force, List.copyOf(rules), Optional.empty());
     }
 
     /** Unlike the report's bounded example list, the sink sees all findings, including late failures. */
@@ -51,13 +71,16 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
         private final Set<ValidationCode> failures = EnumSet.noneOf(ValidationCode.class);
         private final Set<ValidationCode> warnings = EnumSet.noneOf(ValidationCode.class);
         private final Map<SymbolRef, Long> waivedGeometry = new HashMap<>();
+        private final Optional<ConstraintMessages> messages;
+        private String firstMessage;
         private long errors;
         private String multiplicity;
 
         private final Map<SymbolRef, SymbolRef> externalText = new HashMap<>();
         private final Set<SymbolRef> openCounts = new HashSet<>();
 
-        Findings(DbMapping mapping, boolean openReferences) {
+        Findings(DbMapping mapping, boolean openReferences, ValidationPlan plan) {
+            messages = config.map(c -> new ConstraintMessages(mapping.plan().schema(), plan, c));
             if (openReferences) {
                 mapping.tables().stream().flatMap(DbMapping.Table::columnBindings)
                         .filter(c -> c.kind() == DbMapping.Kind.REFERENCE_TEXT && c.external())
@@ -107,6 +130,10 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
             else {
                 errors++;
                 failures.add(finding.code());
+                if (firstMessage == null && messages.isPresent()) {
+                    String text = messages.get().apply(finding);
+                    if (!text.equals(finding.message())) firstMessage = text;
+                }
             }
         }
 
@@ -131,7 +158,8 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
 
         void check(java.io.PrintWriter diagnostics) {
             for (var code : warnings) diagnostics.println("Warning: " + code);
-            if (errors > 0) throw new DbException("Validation failed (" + errors + "): " + failures);
+            if (errors > 0) throw new DbException("Validation failed (" + errors + "): " + failures
+                    + (firstMessage == null ? "" : " " + firstMessage));
         }
     }
 }
