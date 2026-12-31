@@ -335,7 +335,7 @@ if matrix:
                 jobs.write("\t".join([case["Profil"], ili, models[ili], str(source), *case["Optionen"].split()]) + "\n")
     gradle = [str(project / "gradlew")]
     if not args.published_sdks:
-        gradle.extend(["--include-build", "../interlis-transfer", "--include-build", "../interlis-validator"])
+        gradle.extend(["--include-build", "../interlis-compiler", "--include-build", "../interlis-transfer", "--include-build", "../interlis-validator"])
     if args.frozen:
         gradle.extend(["--offline", "-PduckdbSpatial=true", "-x", ":interlis-db:downloadIli2dbReferences"])
     subprocess.run([*gradle, ":interlis-db:dbInteropTest",

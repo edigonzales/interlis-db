@@ -15,7 +15,7 @@ import java.util.Set;
 import static guru.interlis.db.DbMapping.unsupported;
 import static guru.interlis.db.Ili2dbLayout.PREFIX;
 import static guru.interlis.db.Ili2dbLayout.SCHEMA_SENDER;
-import static guru.interlis.db.Ili2dbLayout.T_ID;
+import static guru.interlis.db.Ili2dbLayout.ID_COLUMN;
 
 /** SETTINGS profile written for ili2db 5.5.2. The reader also accepts the 5.5.1 point layout. */
 final class LayoutSettingsCodec {
@@ -73,7 +73,7 @@ final class LayoutSettingsCodec {
     static Map<String, String> encode(Settings plan, Format format) {
         var rows = new LinkedHashMap<String, String>();
         rows.put(PREFIX + "sender", SCHEMA_SENDER);
-        if (!T_ID.equalsIgnoreCase(plan.rowIdColumn())) rows.put(Ili2dbLayout.ID_COLUMN_SETTING, plan.rowIdColumn());
+        if (!ID_COLUMN.equals(plan.rowIdColumn())) rows.put(Ili2dbLayout.ID_COLUMN_SETTING, plan.rowIdColumn());
         if (plan.nameByTopic()) rows.put(PREFIX + "nameOptimization", "topic");
         if (plan.sqlEnableNull()) rows.put(PREFIX + "SqlNull", "enable");
         rows.put(PREFIX + "defaultSrsAuthority", "EPSG");
@@ -127,7 +127,7 @@ final class LayoutSettingsCodec {
         var naming = new SqlNames.Naming(length, "disable".equals(settings.get(PREFIX + "nameOptimization")),
                 Ili2dbCli.list(settings.get(PREFIX + "nameLanguage")), optionalSetting(settings, PREFIX + "createNlsTab", "True"));
         boolean byTopic = "topic".equals(settings.get(PREFIX + "nameOptimization"));
-        String rowIdColumn = settings.getOrDefault(Ili2dbLayout.ID_COLUMN_SETTING, T_ID);
+        String rowIdColumn = settings.getOrDefault(Ili2dbLayout.ID_COLUMN_SETTING, ID_COLUMN);
         if (rowIdColumn == null || rowIdColumn.isBlank() || rowIdColumn.indexOf(0) >= 0) {
             throw new DbException("Invalid SETTINGS.colName_T_ID");
         }

@@ -199,9 +199,11 @@ final class OptionContractTest {
                 "--modeldir", work.toString(), "--dbfile", "out.gpkg", "--createTidCol").resolve(CancellationToken.none());
         assertEquals(List.of("Places"), request.models());
         assertTrue(((DatabaseCommand.EnsureSchema) request.command()).create().schema().schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN));
+        assertDoesNotThrow(() -> Ili2dbCli.parse(Profile.ILI2GPKG, "--import", "--models", "Places", "--dbfile",
+                "out.gpkg", "--skipGeometryErrors", "--skipPolygonBuildingErrors=false", "in.xtf").resolve(CancellationToken.none()));
         var invalid = Files.writeString(work.resolve("rules.ini"), "[PARAMETER]\nadditionalModels=Other\n");
         for (var options : List.of(List.of("--validConfig", invalid.toString()), List.of("--proxyPort", "1234"),
-                List.of("--disableValidation", "--forceTypeValidation"), List.of("--skipGeometryErrors", "--skipPolygonBuildingErrors"))) {
+                List.of("--disableValidation", "--forceTypeValidation"), List.of("--models", "Repeated"))) {
             var args = new ArrayList<>(List.of("--import", "--models", "Places", "--dbfile", "out.gpkg", "in.xtf"));
             args.addAll(options);
             assertThrows(DbException.class, () -> Ili2dbCli.parse(Profile.ILI2GPKG, args.toArray(String[]::new)).resolve(CancellationToken.none()));

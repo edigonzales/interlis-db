@@ -85,10 +85,18 @@ def document(path, sql, independent=False):
         if node.tag == GEOM + "arc":
             # XTF 2.4 supports the ili2db support-first variant. Preserve the arc sequence itself.
             children.sort(key=lambda pair: pair[0][0])
+        field = None
         if node.tag in ("{http://www.interlis.ch/xtf/2.4/ExpandStruct24}Auto",
                         "{http://www.interlis.ch/xtf/2.4/Json24}Auto"):
             # These two declared collections admit a grouped or repeated structure wrapper.
             field = node.tag[:-4] + "Farben"
+        elif node.tag in ("{http://www.interlis.ch/xtf/2.4/LocalisationCH_V2}MultilingualText",
+                        "{http://www.interlis.ch/xtf/2.4/LocalisationCH_V2}MultilingualMText",
+                        "{http://www.interlis.ch/xtf/2.4/LocalisationCH_V2}MultilingualUri"):
+            # The inherited Localisation_V2 BAG permits a single wrapper or one per entry.
+            # Preserve every child, its exact type and order, and any nontrivial wrapper.
+            field = "{http://www.interlis.ch/xtf/2.4/Localisation_V2}LocalisedText"
+        if field is not None:
             children = [entry for child, tail in children for entry in (
                 [((field, [], "", [item]), "") for item in child[3]]
                 if child[0] == field and not child[1] and not child[2] and child[3] and not tail else [(child, tail)])]

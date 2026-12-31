@@ -83,7 +83,7 @@ sealed interface DatabaseCommand {
         }
     }
 
-    record ExportMetaConfig(Path file) implements DatabaseCommand { }
+    record ExportMetaConfig(Path file, String validatorConfig) implements DatabaseCommand { }
     record ExportData(Query query, Path file) implements DatabaseCommand { }
     record ValidateData(Query query) implements DatabaseCommand {
         public ValidateData {

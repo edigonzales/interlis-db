@@ -9,11 +9,11 @@ import java.util.TreeMap;
 
 import static guru.interlis.db.Ili2dbLayout.AttributeTransformation.*;
 
-/** Serialize the stored schema settings, never the connection or invocation's input files. */
+/** Serialize the stored schema settings, including an explicit validator reference but no credentials. */
 final class MetaConfigExport {
     private MetaConfigExport() { }
 
-    static void write(Database db, List<String> models, Path path) throws SQLException, IOException {
+    static void write(Database db, List<String> models, Path path, String validatorConfig) throws SQLException, IOException {
         var layout = StoredLayout.readSettings(db, models);
         var result = new TreeMap<String, Object>();
         if (!models.isEmpty()) result.put("models", String.join(";", models));
@@ -59,7 +59,15 @@ final class MetaConfigExport {
                 "skipGeometryErrors", "skipReferenceErrors", "ver3-translation")) result.put(key, false);
         result.put("disableBoundaryRecoding", true);
         result.put("disableValidation", true);
-        var text = new StringBuilder("[CONFIGURATION]\n[ch.ehi.ili2db]\n");
+        var text = new StringBuilder("[CONFIGURATION]\n");
+        if (validatorConfig != null) {
+            if (validatorConfig.contains("\"") || validatorConfig.lines().count() != 1
+                    || !validatorConfig.equals(validatorConfig.strip()) || validatorConfig.contains("://")) {
+                throw new DbException("Expected a local --validConfig name or ilidata identifier");
+            }
+            text.append("org.interlis2.validator.config=\"").append(validatorConfig).append("\"\n");
+        }
+        text.append("[ch.ehi.ili2db]\n");
         result.forEach((key, value) -> text.append(key).append('=').append(value).append('\n'));
         Files.writeString(path, text);
     }

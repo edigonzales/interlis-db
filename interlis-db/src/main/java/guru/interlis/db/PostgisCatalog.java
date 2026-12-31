@@ -17,6 +17,8 @@ final class PostgisCatalog implements CatalogReader {
         try (var query = db.connection().prepareStatement("""
                 SELECT bool_or(c.relname=?) FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_class c ON c.relnamespace=n.oid
                 WHERE n.nspname=? AND c.relkind IN ('r','p','v','m','f')
+                  AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend d
+                      WHERE d.classid='pg_catalog.pg_class'::regclass AND d.objid=c.oid AND d.deptype='e')
                 """)) {
             query.setString(1, Ili2dbLayout.foldedName(Ili2dbLayout.SETTINGS));
             query.setString(2, db.schema());

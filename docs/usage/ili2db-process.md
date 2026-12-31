@@ -32,7 +32,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--dbdatabase DB` | – | [Austausch][proc] | keine Datenbank | Bestimmt die JDBC-Datenbank. |
 | `--dbusr BENUTZER` | – | [Austausch][proc] | kein Benutzer | JDBC-Benutzer. Expliziter Wert hat Vorrang vor user in der Property-Datei. |
 | `--dbpwd PASSWORT` | – | [Austausch][proc] | kein Passwort | JDBC-Passwort. Expliziter Wert hat Vorrang vor password in der Property-Datei. |
-| `--dbschema SCHEMA` | – | [Austausch][proc] | nicht gesetzt | Wählt den PostgreSQL-Namensraum. Der Ersatz verlangt ihn ausdrücklich. |
+| `--dbschema SCHEMA` | – | [Austausch][proc] | nicht gesetzt | Wählt den PostgreSQL-Namensraum. Ohne Angabe gilt das aktuelle Schema der Verbindung. |
 | `--oneGeomPerTable[=B]` | – | [L][ops] | aus | Lagert weitere Geometriespalten in eigene Tabellen aus. |
 | `--setupPgExt[=B]` | – | [Y][Ytests] | aus | Aktiviert `postgis` und `uuid-ossp` vor der Auftragstransaktion. [Rechte und Teilfehler](compatibility.md#postgresql-erweiterungen). |
 | `--dbparams DATEI` | [L][ops] | [L][ops] | keine Datei | UTF-8-Properties für JDBC. Nur die dokumentierten Treiberoptionen werden zugelassen. |

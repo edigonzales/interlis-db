@@ -32,6 +32,13 @@ final class Ili2dbCli {
             "--disableValidation", "--disableRounding", "--doSchemaImport", "--deleteData", "--logtime", "--verbose",
             "--ver4-noSchemaImport", "--ver4-translation", "--trace", "--disableAreaValidation",
             "--forceTypeValidation", "--skipGeometryErrors", "--disableBoundaryRecoding", "--skipReferenceErrors");
+    // In 5.5.2 these switches apply an action only on true, unlike assignments such as --createUnique.
+    private static final Set<String> ENABLE_ONLY = Set.of("--createTidCol", "--createBasketCol", "--noSmartMapping",
+            "--smart1Inheritance", "--smart2Inheritance", "--createSingleEnumTab", "--createEnumTabs",
+            "--createEnumTabsWithId", "--createEnumTxtCol", "--createEnumColAsItfCode", "--beautifyEnumDispName",
+            "--createFk", "--createFkIdx", "--createStdCols", "--createTypeDiscriminator", "--createGeomIdx",
+            "--disableNameOptimization", "--nameByTopic", "--sqlColsAsText", "--sqlEnableNull",
+            "--sqlExtRefCols", "--strokeArcs", "--createDatasetCol");
     private static final Set<String> VALUES = Set.of("--createscript", "--dropscript", "--attachmentsPath",
             "--modelSrsCode", "--altSrsModel", "--exportCrsModels", "--domains",
             "--maxNameLength", "--nameLang", "--iliMetaAttrs", "--t_id_Name", "--dbfile", "--modeldir", "--models", "--dataset", "--topics",
@@ -62,7 +69,7 @@ final class Ili2dbCli {
             err.println(tool + " 5.5.2 compatibility profile (interlis-db)");
             if (args[0].equals("--help")) {
                 err.println("Usage: " + tool + " --schemaimport | --import | --update | --replace | --delete | --export | --validate");
-                err.println(profile == Profile.ILI2PG ? "--dbhost HOST --dbport PORT --dbdatabase DB --dbschema SCHEMA --dbusr USER --dbpwd PASSWORD [--setupPgExt[=B]]" : "--dbfile FILE");
+                err.println(profile == Profile.ILI2PG ? "--dbhost HOST --dbport PORT --dbdatabase DB [--dbschema SCHEMA] --dbusr USER --dbpwd PASSWORD [--setupPgExt[=B]]" : "--dbfile FILE");
                 err.println("--models A;B --modeldir DIR --dataset NAME --baskets BIDS --topics TOPICS --log FILE");
                 boolean duck = profile == Profile.ILI2DUCKDB;
                 if (duck) {
@@ -128,6 +135,10 @@ final class Ili2dbCli {
             var credential = request.target().options().parameters().get(key);
             if (credential != null) protectedPaths.add(path(credential));
         }
+        if (request.command() instanceof ExportMetaConfig meta && meta.validatorConfig() != null
+                && !meta.validatorConfig().startsWith("ilidata:")) {
+            protectedPaths.add(path(meta.validatorConfig()));
+        }
         Path destination = switch (request.command()) {
             case ExportData export -> export.file();
             case ExportMetaConfig export -> export.file();
@@ -189,7 +200,14 @@ final class Ili2dbCli {
                     value = args[i];
                     cli.ordered.add(name.equals("--dbpwd") ? "[redacted]" : value);
                 }
-                if (cli.options.putIfAbsent(name, value) != null) throw new DbException("Repeated option " + name);
+                if (cli.options.containsKey(name)) {
+                    if (!isSwitch(name)) throw new DbException("Repeated option " + name);
+                    if (value.equals("false") && cli.enabled(name)
+                            && (ENABLE_ONLY.contains(name) || Ili2dbSchemaOptions.MAPPING.containsKey(name))) continue;
+                    // Last assignment wins, including its position relative to other switches.
+                    cli.options.remove(name);
+                }
+                cli.options.put(name, value);
             } else {
                 if (cli.positional != null || arg.isBlank()) throw new DbException("Expected one file argument");
                 cli.positional = arg;
@@ -226,7 +244,7 @@ final class Ili2dbCli {
         if (!host.matches("[a-zA-Z0-9._-]+") || !database.matches("[a-zA-Z0-9._-]+") || !port.matches("[0-9]{1,5}")
                 || Integer.parseInt(port) < 1 || Integer.parseInt(port) > 65535) throw new DbException("Invalid PostgreSQL target");
         return BackendRegistry.STANDARD.bind("postgis", new BackendRegistry.ConnectionOptions(null,
-                "jdbc:postgresql://" + host + ":" + port + "/" + database, required("--dbschema"), required("--dbusr"), parameters, enabled("--setupPgExt")));
+                "jdbc:postgresql://" + host + ":" + port + "/" + database, options.get("--dbschema"), required("--dbusr"), parameters, enabled("--setupPgExt")));
     }
 
     private static Path path(String argument) { return Path.of(argument).toAbsolutePath().normalize(); }
@@ -279,7 +297,7 @@ final class Ili2dbCli {
             }
             resources.directories(list(options.get("--modeldir")), localInput());
         }
-        if (options.containsKey("--validConfig")) {
+        if (!metaExport && options.containsKey("--validConfig")) {
             options.put("--validConfig", resources.resolve(options.get("--validConfig"), DatasetIndex.Format.INI).getFirst().toString());
         }
         boolean combined = false;
@@ -297,7 +315,7 @@ final class Ili2dbCli {
         boolean export = operation.equals("--export");
         for (String name : List.copyOf(options.keySet())) {
             boolean valid = metaExport ? (CONNECTION.contains(name)
-                    || Set.of("--dbfile", "--dbparams", "--metaConfig", "--models", "--modeldir", "--log",
+                    || Set.of("--dbfile", "--dbparams", "--validConfig", "--metaConfig", "--models", "--modeldir", "--log",
                     "--logtime", "--xtflog", "--verbose", "--trace").contains(name)) : switch (name) {
                 case "--createscript", "--dropscript" -> creating && profile != Profile.ILI2DUCKDB;
                 case "--attachmentsPath" -> operation.equals("--import") && profile != Profile.ILI2DUCKDB;
@@ -359,7 +377,7 @@ final class Ili2dbCli {
                 throw new DbException("Meta-config export requires a local --metaConfig output");
             }
             if (models.isEmpty()) selection = new ModelSelection(List.of(), Origin.STORED);
-            command = new ExportMetaConfig(path(required("--metaConfig")));
+            command = new ExportMetaConfig(path(required("--metaConfig")), options.remove("--validConfig"));
         } else if (delete) {
             if (positional != null || dataset == null) throw new DbException("Delete requires --dataset and no input");
             if (models.isEmpty()) selection = new ModelSelection(List.of(), Origin.STORED);

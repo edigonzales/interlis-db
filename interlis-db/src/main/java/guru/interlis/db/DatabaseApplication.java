@@ -41,7 +41,7 @@ final class DatabaseApplication {
             case ExtendSchema extension -> transaction(Access.EXTEND, db -> appendModels(db, extension));
             case ExportData export -> publish(export.file(), tmp -> transaction(Access.EXPORT, db -> query(db, export.query(), tmp)));
             case ExportMetaConfig export -> publish(export.file(), tmp -> transaction(Access.EXPORT,
-                    db -> MetaConfigExport.write(db, request.models(), tmp)));
+                    db -> MetaConfigExport.write(db, request.models(), tmp, export.validatorConfig())));
             case ValidateData validate -> transaction(Access.EXPORT, db -> query(db, validate.query(), null));
             case DeleteDataset delete -> transaction(Access.DELETE, db ->
                     DbDatasetWrite.deleteDataset(db, request.models(), delete.dataset(), cancellation));

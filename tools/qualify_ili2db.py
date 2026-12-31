@@ -16,11 +16,29 @@ DOCS = PROJECT / "docs/development"
 TAG = "4607cc3a1171ed8a885ed83076c197a12559b41f"
 TOOLS = ("ili2gpkg", "ili2pg", "ili2duckdb")
 BACKENDS = {"geoPackage", "postgis"}
+PROBES = set("""
+    assoc catalog catobj control controlnosmart custom customexplicit enum enumnosmart expand ext itfcode
+    label lang lang24 langexplicit line lineexplicit mandatory meta mixed23 mixed24 oid plain rel relnosmart
+    rowkey single smarttwo strict strictnosmart surface surfaceexplicit text textnosmart translation
+""".split())
 REQUIRED = {
     "JobExchangeTest": {backend + profile for backend in BACKENDS for profile in ("Defaults", "Aligned")},
     "NetworkExchangeTest": BACKENDS,
+    "ProbeExchangeTest": BACKENDS,
+    "ScriptExchangeTest": BACKENDS | {"currentSchema", "explicitIdSpelling"},
+    "TextMappingDistributionInteropTest": BACKENDS,
+    "MandatoryDistributionInteropTest": BACKENDS | {"extendPostgis", "extendGeoPackage"},
+    "OperationsDistributionInteropTest": BACKENDS,
+    "OptionDistributionInteropTest": BACKENDS,
+    "PgExtensionDistributionInteropTest": {"explicitSetupPrecedesTheJobTransaction", "failuresStopAtTheFailingExtension"},
+    "CoordinateExchangeTest": BACKENDS,
+    "PhysicalOrderTest": {"postgis"},
+    "DerivedCrsExchangeTest": {backend + version for backend in BACKENDS for version in ("23", "24")},
     "CorpusExchangeTest": BACKENDS | {job + backend for backend in ("GeoPackage", "Postgis")
-                                       for job in ("splitOid", "multipleModels", "versions", "projection", "catalogues")},
+                                       for job in ("splitOid", "multipleModels", "versions", "projection", "catalogues", "geometryHeaders",
+                                                   "externalRoles", "translatedReferences", "chbaseUuid", "languages",
+                                                   "languages24", "languagesCustom", "chbaseCatalogue", "chbaseMandatory",
+                                                   "chbaseMeta", "chbaseExternal")},
 }
 
 
@@ -48,6 +66,89 @@ def corpus(checkout, work):
         raise SystemExit("Corpus classification incomplete or duplicated")
 
 
+def prepare_probes(work):
+    folder = work / "probes"
+    folder.mkdir()
+    rows = read(DOCS / "parity-after-v/probes.csv")
+    keys = {(row["Starter"], row["Fall"]) for row in rows}
+    if len(rows) != 72 or keys != {(tool, job) for tool in TOOLS[:2] for job in PROBES}:
+        raise SystemExit("Missing or duplicate post-V probes")
+    if sum("1" not in row.values() for row in rows) != 10 or sum(row["ImportRef"] == "1" for row in rows) != 5:
+        raise SystemExit("Control or reference failure count changed")
+    fields = "Starter Fall ILI Modelle Eingabe Zusatzoptionen ImportMitModels ImportRef".split()
+    with (folder / "cases.tsv").open("x", encoding="utf-8", newline="") as stream:
+        for row in rows:
+            stream.write("\t".join(row[field] for field in fields) + "\n")
+    return rows
+
+
+def check_exports(folder, tool, job):
+    from compare_xtf import document, X23
+    imports = []
+    for writer in ("ref", "db"):
+        exports = [folder / f"{writer}-{reader}.xtf" for reader in ("ref", "db")]
+        # Both readers see the exact same SQL snapshot. TIDs are never renumbered.
+        outputs = [document(path, ({}, {}, {})) for path in exports]
+        data = ET.parse(exports[0]).getroot()[1]
+        # MetaInfo23a consists of one intentionally empty basket.
+        present = (len(data) == 1 and data[0].tag == X23 + "MetaInfo23.TestA" and data[0].get("BID") == "b1"
+                   and not len(data[0])) if job == "meta" else any(len(basket) for basket in data)
+        if outputs[0] != outputs[1] or not present:
+            raise SystemExit(f"Empty or different export: {tool} {job} {writer}")
+        if job == "label" and tool == "ili2gpkg" and writer == "db":
+            # ili2gpkg alone drops attr1b for both rows. Verify the replacement values,
+            # then remove only those fields from a copy for the cross-writer comparison.
+            expected = {"1": "Test2", "2": "Test2.Test2a"}
+            root = ET.parse(exports[0])
+            for obj in root.getroot()[1][0]:
+                field = obj.find(X23 + "attr1b")
+                if field is None or field.text != expected.pop(obj.get("TID")):
+                    raise SystemExit("Missing or changed enum text")
+                obj.remove(field)
+            if expected:
+                raise SystemExit("Missing label rows")
+            comparison = folder / "without-attr1b.xtf"
+            root.write(comparison, encoding="utf-8")
+            outputs[0] = document(comparison, ({}, {}, {}))
+        imports.append(outputs[0])
+    if imports[0] != imports[1]:
+        raise SystemExit(f"Different import results: {tool} {job}")
+
+
+def check_probes(work, probes, executed):
+    result = []
+    for row in probes:
+        tool, job = row["Starter"], row["Fall"]
+        folder = work / "probes" / (tool + "-" + job)
+        if not (folder / "complete").is_file():
+            raise SystemExit(f"Missing probe {tool} {job}")
+        if row["ImportRef"] == "1":
+            status = "Referenzfehler"
+        else:
+            status = "austauschbar"
+            if job not in {"rowkey", "mandatory", "mixed23", "mixed24"}:
+                check_exports(folder, tool, job)
+            if job == "label":
+                status = "bewusst abweichend"  # ili2gpkg loses attr1b, checked by TextMappingDistributionInteropTest
+        result.append((tool, job, status))
+    def verified(tool, job, suite, methods):
+        if not methods <= executed.get(suite, set()):
+            raise SystemExit(f"Missing process checks for {tool} {job}")
+        result.append((tool, job, "austauschbar"))
+
+    setup = "PgExtensionDistributionInteropTest"
+    verified("ili2pg", "setupPgExt", setup, REQUIRED[setup])
+    for tool, backend in zip(TOOLS, ("geoPackage", "postgis")):
+        verified(tool, "repository", "OptionDistributionInteropTest", {backend})
+        for job in ("metaConfig", "validationLogs", "defaults"):
+            verified(tool, job, "ScriptExchangeTest", {backend} if backend == "geoPackage" else {backend, "currentSchema"})
+        for job in ("scripts", "attachments"):
+            verified(tool, job, "OperationsDistributionInteropTest", {backend})
+        verified(tool, "volume", "JobExchangeTest", {backend + "Defaults", backend + "Aligned"})
+    with (work / "profiles.csv").open("x", encoding="utf-8", newline="") as stream:
+        csv.writer(stream, lineterminator="\n").writerows([("Starter", "Auftrag", "Status"), *result])
+
+
 def hashes():
     result = {}
     for directory in ("distributions", "ili2db-reference"):
@@ -62,6 +163,7 @@ def hashes():
 
 
 def check_reports(work):
+    interop = {}
     # Save the suite counts before the next filtered Gradle test overwrites the XML.
     with (work / "suites.csv").open("x", encoding="utf-8", newline="") as stream:
         out = csv.writer(stream)
@@ -76,6 +178,8 @@ def check_reports(work):
                 if not tests or (skipped and name != "SchemaReplayTest") or int(root.get("errors")) or int(root.get("failures")):
                     raise SystemExit(f"Unexpected result in {xml}")
                 executed = {case.get("name").removesuffix("()") for case in root.findall("testcase")}
+                if task == "dbInteropTest":
+                    interop[name] = executed
                 missing = REQUIRED.get(name, set()) - executed
                 if missing:
                     raise SystemExit(f"Missing tests in {name}: {sorted(missing)}")
@@ -90,9 +194,12 @@ def check_reports(work):
     for tool in TOOLS[:2]:
         for profile in ("default", "aligned"):
             rows = read(work / "jobs" / f"{tool}-{profile}.csv")
-            if (len(rows) != 46 or any(r["version"] != "5.5.2" or not r["arguments"] for r in rows)
+            bulk = [r for r in rows if r["job"] == "bulk"]
+            if (len(bulk) != 6 or any(int(r["max_rss_bytes"]) <= 0 or r["exit"] != "0" for r in bulk)
+                    or len(rows) != 46 or any(r["version"] != "5.5.2" or not r["arguments"] for r in rows)
                     or {r["creator"] for r in rows} != {"reference", "replacement"}):
                 raise SystemExit(f"Incomplete job log for {tool} {profile}")
+    return interop
 
 
 def main():
@@ -108,12 +215,13 @@ def main():
     work.mkdir(mode=0o700, parents=True)
     corpus(args.checkout.resolve(), work)
     (work / "jobs").mkdir()
+    probes = prepare_probes(work)
     gradle = ["./gradlew", "-PduckdbSpatial=true"]
     replay = [sys.executable, "tools/replay_ili2db.py", "--frozen", "--workers", str(args.workers)]
     if args.published_sdks:
         replay.append("--published-sdks")
     else:
-        gradle.extend(["--include-build", "../interlis-transfer", "--include-build", "../interlis-validator"])
+        gradle.extend(["--include-build", "../interlis-compiler", "--include-build", "../interlis-transfer", "--include-build", "../interlis-validator"])
     env = {k: v for k, v in os.environ.items() if not k.startswith("ILI2DB_")}
 
     def run(command, **variables):
@@ -124,14 +232,21 @@ def main():
     (work / "archives.sha256").write_text("".join(f"{v}  {k}\n" for k, v in baseline.items()), encoding="utf-8")
     run([*gradle, "-x", ":interlis-db:downloadIli2dbReferences", ":interlis-db:test", "--rerun", ":interlis-db:check", ":interlis-db:dbTest", "--rerun",
          ":interlis-db:dbInteropTest", "--rerun"], ILI2DB_JOB_REPORT=str(work / "jobs"),
-        ILI2DB_U_SOURCES=str(work / "test/data"))
-    check_reports(work)
+        ILI2DB_U_SOURCES=str(work / "test/data"), ILI2DB_PROBES=str(work / "probes"))
+    executed = check_reports(work)
     for stage, flags in (("schema", ["--schema-matrix", "--verify-physical"]), ("transfer", ["--transfer-matrix"])):
         if hashes() != baseline:
             raise SystemExit(f"ZIP changed before {stage}")
         run([*replay, *flags, work, work / stage])
     if hashes() != baseline:
         raise SystemExit("ZIP changed during transfer replay")
+    tests = read(work / "transfer/transfer.csv")
+    equal = sum(not r["Profil"].endswith("-off") and all(r[key] == "gleich" for key in
+                ("VergleichRef", "VergleichDB", "ImporteViaRef", "ImporteViaDB")) for r in tests)
+    if equal < 297:
+        raise SystemExit(f"Only {equal} validated two-way transfers")
+    check_probes(work, probes, executed)
+    (work / "qualified").write_text(f"{equal} transfers\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

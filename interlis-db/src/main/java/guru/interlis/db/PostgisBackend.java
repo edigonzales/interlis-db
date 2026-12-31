@@ -55,7 +55,7 @@ final class PostgisBackend implements BackendProvider {
             connection.setAutoCommit(false);
             try (var statement = connection.createStatement();
                  var rows = statement.executeQuery("""
-                         SELECT n.nspname FROM pg_catalog.pg_extension e
+                         SELECT n.nspname, pg_catalog.current_schema() FROM pg_catalog.pg_extension e
                          JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
                          WHERE e.extname = 'postgis'
                          """)) {
@@ -63,9 +63,11 @@ final class PostgisBackend implements BackendProvider {
                     throw new DbException("PostGIS extension is required");
                 }
                 String namespace = rows.getString(1);
-                return new Database(this, connection, options.schema(), access, new SqlDialect.ServerSql(namespace),
+                String schema = options.schema() != null ? options.schema() : rows.getString(2);
+                if (schema == null) throw new DbException("No current PostgreSQL schema. Specify --dbschema");
+                return new Database(this, connection, schema, access, new SqlDialect.ServerSql(namespace),
                         new JdbcValues.TypedValues(), new PostgisCatalog(),
-                        new PostgisGeometry(connection, options.schema(), namespace));
+                        new PostgisGeometry(connection, schema, namespace));
             }
         } catch (SQLException | RuntimeException | Error failure) {
             BackendProvider.closeAfterFailure(connection, failure);
