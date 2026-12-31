@@ -86,54 +86,41 @@ final class Ili2dbLayout {
     private Ili2dbLayout() { }
 
     enum SchemaOption {
-        BASKET_COLUMN("--create-basket-col"),
-        TID_COLUMN("--create-tid-col"),
-        FOREIGN_KEY_INDEX("--create-fk-idx"),
-        FOREIGN_KEY("--create-fk"),
-        EXTERNAL_REFERENCE_TEXT("--sql-ext-ref-cols"),
-        SCALAR_TEXT("--sql-cols-as-text"),
-        TYPE_DISCRIMINATOR("--create-type-discriminator"),
-        TYPE_CONSTRAINT("--create-type-constraint"),
-        DATASET_COLUMN("--create-dataset-col"),
-        STANDARD_COLUMNS("--create-std-cols"),
-        IMPORT_TABS("--create-import-tabs"),
-        UNIQUE("--create-unique"),
-        NUMERIC_CHECKS("--create-num-checks"),
-        TEXT_CHECKS("--create-text-checks"),
-        DATE_TIME_CHECKS("--create-date-time-checks"),
-        MANDATORY_CHECKS("--create-mandatory-checks"),
-        META_INFO("--create-meta-info");
-
-        final String option;
-
-        SchemaOption(String option) { this.option = option; }
-
-        static SchemaOption fromOption(String option) {
-            for (var candidate : values()) {
-                if (candidate.option.equals(option)) return candidate;
-            }
-            return null;
-        }
+        BASKET_COLUMN,
+        TID_COLUMN,
+        FOREIGN_KEY_INDEX,
+        FOREIGN_KEY,
+        EXTERNAL_REFERENCE_TEXT,
+        SCALAR_TEXT,
+        TYPE_DISCRIMINATOR,
+        TYPE_CONSTRAINT,
+        DATASET_COLUMN,
+        STANDARD_COLUMNS,
+        IMPORT_TABS,
+        UNIQUE,
+        NUMERIC_CHECKS,
+        TEXT_CHECKS,
+        DATE_TIME_CHECKS,
+        MANDATORY_CHECKS,
+        META_INFO;
     }
 
     enum AttributeTransformation {
-        CATALOGUE_REFERENCE("--coalesce-catalogue-ref", "catalogueRefTrafo", COALESCE),
-        MULTILINGUAL("--expand-multilingual", "multilingualTrafo", "expand"),
-        LOCALISED("--expand-localised", "localisedTrafo", "expand"),
-        MULTIPOINT("--coalesce-multi-point", "multiPointTrafo", COALESCE),
-        MULTILINE("--coalesce-multi-line", "multiLineTrafo", COALESCE),
-        MULTISURFACE("--coalesce-multi-surface", "multiSurfaceTrafo", COALESCE),
-        EXPANDED_STRUCTURE("--expand-struct", "structTrafo", "expand"),
-        EXPANDED_ARRAY(null, "arrayTrafo", "expand"),
-        JSON_STRUCTURE("--coalesce-json", "jsonTrafo", COALESCE),
-        ARRAY("--coalesce-array", "arrayTrafo", COALESCE);
+        CATALOGUE_REFERENCE("catalogueRefTrafo", COALESCE),
+        MULTILINGUAL("multilingualTrafo", "expand"),
+        LOCALISED("localisedTrafo", "expand"),
+        MULTIPOINT("multiPointTrafo", COALESCE),
+        MULTILINE("multiLineTrafo", COALESCE),
+        MULTISURFACE("multiSurfaceTrafo", COALESCE),
+        EXPANDED_STRUCTURE("structTrafo", "expand"),
+        EXPANDED_ARRAY("arrayTrafo", "expand"),
+        JSON_STRUCTURE("jsonTrafo", COALESCE),
+        ARRAY("arrayTrafo", COALESCE);
 
-        final String option;
         final String tag;
         final String setting;
 
-        AttributeTransformation(String option, String name, String setting) {
-            this.option = option;
+        AttributeTransformation(String name, String setting) {
             this.tag = PREFIX + name;
             this.setting = setting;
         }
@@ -141,13 +128,6 @@ final class Ili2dbLayout {
         static AttributeTransformation fromTag(String tag, String setting) {
             for (var transformation : values()) {
                 if (transformation.tag.equals(tag) && transformation.setting.equals(setting)) return transformation;
-            }
-            return null;
-        }
-
-        static AttributeTransformation fromOption(String option) {
-            for (var transformation : values()) {
-                if (option.equals(transformation.option)) return transformation;
             }
             return null;
         }

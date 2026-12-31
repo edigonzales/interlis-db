@@ -154,7 +154,7 @@ final class DatabaseApplication {
                 .withSequence(options.sequence());
         // Native strict SQL mode promises one required column per geometry. The compatible
         // starters also allow a nullable group of alternative columns for a deferred generic.
-        if (request.profile() == Profile.NATIVE && create.sqlNotNull()) {
+        if (create.nullability() == DatabaseCommand.Nullability.STRICT) {
             for (var table : plan.addedTables()) {
                 for (var column : table.columns()) {
                     if (column.domainBinding().isPresent()) {

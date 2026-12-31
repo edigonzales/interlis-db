@@ -1276,3 +1276,16 @@ ausweisen. Eine Abweichung zur vereinbarten fachlichen Erwartung ist ein Produkt
 Fehlende Treiber oder Container getrennt als ungeprüft melden. Bewusste Vertragsänderungen
 mit dem jeweiligen Eintrag der Migrationstabelle belegen. Fehlerfälle behalten ihre
 fachlichen Prüfungen.
+
+### AO · Auftragsprofile
+
+`JobProfileReaderTest` liest 1’536 serialisierte Kombinationen der drei Vererbungsstrategien
+und neun globalen Transformationen über den Profilleser zurück. Er prüft zusätzlich die
+Herkunft von Werten aus Basisdateien und den Unterschied zwischen `NULL` und `false`.
+Die Profile bleiben im bisherigen INI-Format. Nur die bisherigen Starter bilden die
+gelesenen Schlüssel auf ihre Argumentnamen ab.
+
+Bei der Anlage bezeichnen `MODEL` und `STRICT` dieselbe physische Pflichtabbildung.
+Die Zusatzprüfung von `STRICT` auf alternative Geometriespalten erfolgt vor dem Schreiben.
+Sie wird nicht als eigene Einstellung gespeichert. Der Negativfall steht in
+`MultiSrsStorageTest.strictFixedSrsDoesNotAcceptSelectableBasketCrs`.

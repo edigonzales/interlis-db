@@ -125,7 +125,7 @@ final class LayoutSettingsCodec {
         try { length = Integer.parseInt(settings.getOrDefault(PREFIX + "maxSqlNameLength", "60")); }
         catch (NumberFormatException e) { throw new DbException("Invalid SETTINGS.maxSqlNameLength"); }
         var naming = new SqlNames.Naming(length, "disable".equals(settings.get(PREFIX + "nameOptimization")),
-                Ili2dbCli.list(settings.get(PREFIX + "nameLanguage")), optionalSetting(settings, PREFIX + "createNlsTab", "True"));
+                JobConfig.list(settings.get(PREFIX + "nameLanguage")), optionalSetting(settings, PREFIX + "createNlsTab", "True"));
         boolean byTopic = "topic".equals(settings.get(PREFIX + "nameOptimization"));
         String rowIdColumn = settings.getOrDefault(Ili2dbLayout.ID_COLUMN_SETTING, ID_COLUMN);
         if (rowIdColumn == null || rowIdColumn.isBlank() || rowIdColumn.indexOf(0) >= 0) {

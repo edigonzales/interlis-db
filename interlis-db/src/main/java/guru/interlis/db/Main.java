@@ -17,6 +17,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -108,6 +109,36 @@ public final class Main {
     private enum Command { IMPORT, REPLACE, UPDATE, DELETE, EXPORT, SCHEMAIMPORT }
 
     private static final class NativeOptions {
+        private static final Map<String, Ili2dbLayout.SchemaOption> FLAGS = Map.ofEntries(
+                Map.entry("--create-basket-col", Ili2dbLayout.SchemaOption.BASKET_COLUMN),
+                Map.entry("--create-tid-col", Ili2dbLayout.SchemaOption.TID_COLUMN),
+                Map.entry("--create-fk-idx", Ili2dbLayout.SchemaOption.FOREIGN_KEY_INDEX),
+                Map.entry("--create-fk", Ili2dbLayout.SchemaOption.FOREIGN_KEY),
+                Map.entry("--sql-ext-ref-cols", Ili2dbLayout.SchemaOption.EXTERNAL_REFERENCE_TEXT),
+                Map.entry("--sql-cols-as-text", Ili2dbLayout.SchemaOption.SCALAR_TEXT),
+                Map.entry("--create-type-discriminator", Ili2dbLayout.SchemaOption.TYPE_DISCRIMINATOR),
+                Map.entry("--create-type-constraint", Ili2dbLayout.SchemaOption.TYPE_CONSTRAINT),
+                Map.entry("--create-dataset-col", Ili2dbLayout.SchemaOption.DATASET_COLUMN),
+                Map.entry("--create-std-cols", Ili2dbLayout.SchemaOption.STANDARD_COLUMNS),
+                Map.entry("--create-import-tabs", Ili2dbLayout.SchemaOption.IMPORT_TABS),
+                Map.entry("--create-unique", Ili2dbLayout.SchemaOption.UNIQUE),
+                Map.entry("--create-num-checks", Ili2dbLayout.SchemaOption.NUMERIC_CHECKS),
+                Map.entry("--create-text-checks", Ili2dbLayout.SchemaOption.TEXT_CHECKS),
+                Map.entry("--create-date-time-checks", Ili2dbLayout.SchemaOption.DATE_TIME_CHECKS),
+                Map.entry("--create-mandatory-checks", Ili2dbLayout.SchemaOption.MANDATORY_CHECKS),
+                Map.entry("--create-meta-info", Ili2dbLayout.SchemaOption.META_INFO));
+
+        private static final Map<String, Ili2dbLayout.AttributeTransformation> TRANSFORMATIONS = Map.ofEntries(
+                Map.entry("--coalesce-catalogue-ref", Ili2dbLayout.AttributeTransformation.CATALOGUE_REFERENCE),
+                Map.entry("--expand-multilingual", Ili2dbLayout.AttributeTransformation.MULTILINGUAL),
+                Map.entry("--expand-localised", Ili2dbLayout.AttributeTransformation.LOCALISED),
+                Map.entry("--coalesce-multi-point", Ili2dbLayout.AttributeTransformation.MULTIPOINT),
+                Map.entry("--coalesce-multi-line", Ili2dbLayout.AttributeTransformation.MULTILINE),
+                Map.entry("--coalesce-multi-surface", Ili2dbLayout.AttributeTransformation.MULTISURFACE),
+                Map.entry("--expand-struct", Ili2dbLayout.AttributeTransformation.EXPANDED_STRUCTURE),
+                Map.entry("--coalesce-json", Ili2dbLayout.AttributeTransformation.JSON_STRUCTURE),
+                Map.entry("--coalesce-array", Ili2dbLayout.AttributeTransformation.ARRAY));
+
         private static final Set<String> NAMES = Set.of("--config", "--gpkg", "--filegdb", "--pg-url", "--schema", "--user",
                 "--default-epsg", "--alt-srs-model", "--inheritance");
 
@@ -142,8 +173,8 @@ public final class Main {
             boolean rawScalarText = false;
             for (int i = 1; i < args.length; i++) {
                 String arg = args[i];
-                var transformation = Ili2dbLayout.AttributeTransformation.fromOption(arg);
-                var schemaOption = Ili2dbLayout.SchemaOption.fromOption(arg);
+                var transformation = TRANSFORMATIONS.get(arg);
+                var schemaOption = FLAGS.get(arg);
                 if (arg.equals("--raw-scalar-text")) {
                     if (command != Command.IMPORT) throw new IllegalArgumentException(arg + " is only valid with import");
                     if (rawScalarText) throw new IllegalArgumentException("Repeated option " + arg);
@@ -306,7 +337,8 @@ public final class Main {
                 throw new IllegalArgumentException("--sql-not-null requires creation of a new schema");
             }
             if (!transformations.isEmpty() && (addModels || inheritance == DbInheritance.Profile.SMART1)) {
-                throw new IllegalArgumentException(transformations.iterator().next().option
+                throw new IllegalArgumentException(TRANSFORMATIONS.entrySet().stream().filter(e -> transformations.contains(e.getValue()))
+                        .map(Map.Entry::getKey).sorted().findFirst().orElseThrow()
                         + " requires a new schema with newClass or Smart2 inheritance");
             }
             if (transformations.contains(Ili2dbLayout.AttributeTransformation.JSON_STRUCTURE)
@@ -344,7 +376,7 @@ public final class Main {
                             oneGeometryPerTable || (database != null && !multipleGeoPackageGeometries), defaultEpsg, multiSrs, schemaOptions, SchemaPlan.SequenceBounds.DEFAULT);
                     yield addModels ? new ExtendSchema(schemaOptionsForPlan, epsg != null,
                             oneGeometryPerTable || multipleGeoPackageGeometries)
-                            : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull, SqlNames.Options.DEFAULT, List.of(),
+                            : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull ? Nullability.STRICT : Nullability.NULLABLE, SqlNames.Options.DEFAULT, List.of(),
                                     DbMapping.CrsDefaults.parse(defaultEpsg, null), Set.of());
                 }
                 case IMPORT, REPLACE, UPDATE -> {

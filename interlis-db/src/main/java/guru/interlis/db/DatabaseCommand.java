@@ -33,11 +33,15 @@ sealed interface DatabaseCommand {
         }
     }
 
+    enum Nullability { MODEL, NULLABLE, STRICT }
+
     record CreateSchema(Schema schema, Optional<DbCrsPair.Models> srsModels, DbInheritance.Profile inheritance,
                         Set<AttributeTransformation> transformations, boolean strokeArcs, DbEnumOptions enumOptions,
-                        boolean sqlNotNull, SqlNames.Options names, List<JobConfig.Entry> metadata,
+                        Nullability nullability, SqlNames.Options names, List<JobConfig.Entry> metadata,
                         DbMapping.CrsDefaults crs,
-                        Set<String> specified) implements DatabaseCommand {
+                        Set<JobOption> specified) implements DatabaseCommand {
+        boolean sqlNotNull() { return nullability != Nullability.NULLABLE; }
+
         public CreateSchema {
             transformations = Set.copyOf(transformations);
             specified = Set.copyOf(specified);

@@ -28,7 +28,7 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
             Path source = Path.of(options.get("--validConfig"));
             var entries = ValidatorConfig.legacyRules(source, token);
             if (entries.isEmpty()) {
-                var config = ValidatorConfig.load(source, Ili2dbCli.list(options.get("--models")), token);
+                var config = ValidatorConfig.load(source, JobConfig.list(options.get("--models")), token);
                 return new ValidationPolicy(area, geometry, force, List.of(), Optional.of(config));
             }
             for (var entry : entries) {

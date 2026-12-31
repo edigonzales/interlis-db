@@ -1,6 +1,7 @@
 package guru.interlis.db;
 
 import guru.interlis.datasets.DatasetIndex;
+import static guru.interlis.db.JobConfig.list;
 import guru.interlis.db.DatabaseCommand.*;
 import guru.interlis.db.Ili2dbLayout.SchemaOption;
 import guru.interlis.execution.CancellationToken;
@@ -21,12 +22,6 @@ import java.util.Set;
 final class Ili2dbCli {
     private static final Set<String> OPERATIONS = Set.of("--schemaimport", "--import", "--export", "--update", "--validate", "--replace", "--delete", "--exportMetaConfig");
     private static final Set<String> CONNECTION = Set.of("--dbhost", "--dbport", "--dbdatabase", "--dbschema", "--dbusr", "--dbpwd", "--setupPgExt");
-    private static final Set<String> SCHEMA = Set.of("--modelSrsCode", "--altSrsModel", "--nameByTopic", "--disableNameOptimization", "--maxNameLength", "--nameLang",
-            "--createNlsTab", "--iliMetaAttrs", "--t_id_Name", "--defaultSrsCode", "--defaultSrsAuth", "--noSmartMapping",
-            "--strokeArcs", "--sqlEnableNull", "--smart1Inheritance", "--smart2Inheritance", "--multiSrs",
-            "--createGeomIdx", "--gpkgMultiGeomPerTable", "--oneGeomPerTable", "--createSingleEnumTab",
-            "--createEnumTabs", "--createEnumTabsWithId", "--createEnumTxtCol", "--createEnumColAsItfCode",
-            "--beautifyEnumDispName");
     private static final Set<String> SWITCHES = Set.of("--setupPgExt", "--importTid", "--importBid", "--exportTid",
             "--disableValidation", "--disableRounding", "--doSchemaImport", "--deleteData", "--logtime", "--verbose",
             "--ver4-noSchemaImport", "--ver4-translation", "--trace", "--disableAreaValidation",
@@ -46,7 +41,13 @@ final class Ili2dbCli {
             "--proxy", "--proxyPort", "--validConfig", "--idSeqMin", "--idSeqMax");
 
     private static boolean schemaOption(String key) {
-        return key.equals("--disableGeometryFields") || SCHEMA.contains(key) || Ili2dbSchemaOptions.FLAGS.containsKey(key) || Ili2dbSchemaOptions.MAPPING.containsKey(key);
+        var option = legacyOption(key);
+        return option != null && option.schema;
+    }
+
+    private static boolean isMapping(String name) {
+        var key = legacyOption(name);
+        return key != null && Ili2dbSchemaOptions.MAPPING.containsKey(key);
     }
 
     private static boolean isSwitch(String key) {
@@ -84,12 +85,13 @@ final class Ili2dbCli {
                 err.println("--createscript FILE --dropscript FILE --attachmentsPath DIR");
                 err.println("--idSeqMin MIN --idSeqMax MAX");
                 err.println("--exportFetchSize N --exportModels A;B --defaultSrsAuth EPSG");
-                var flags = new java.util.TreeSet<>(SCHEMA);
+                var flags = new java.util.TreeSet<String>();
+                for (var key : JobOption.values()) {
+                    if (key.schema && key != JobOption.DISABLE_GEOMETRY_FIELDS) flags.add("--" + key.key);
+                }
                 if (profile == Profile.ILI2FILEGDB) flags.remove("--gpkgMultiGeomPerTable");
                 if (duck) flags.removeAll(Set.of("--gpkgMultiGeomPerTable", "--oneGeomPerTable"));
                 err.println(String.join(" ", flags));
-                err.println(String.join(" ", Ili2dbSchemaOptions.FLAGS.keySet()));
-                err.println(String.join(" ", Ili2dbSchemaOptions.MAPPING.keySet()));
                 err.println("--importTid --importBid --exportTid --disableValidation --disableRounding --help --version");
             }
             return 0;
@@ -205,7 +207,7 @@ final class Ili2dbCli {
                     // The last model search path replaces the entire previous list in 5.5.2.
                     if (!isSwitch(name) && !name.equals("--modeldir")) throw new DbException("Repeated option " + name);
                     if (value.equals("false") && cli.enabled(name)
-                            && (ENABLE_ONLY.contains(name) || Ili2dbSchemaOptions.MAPPING.containsKey(name))) continue;
+                            && (ENABLE_ONLY.contains(name) || isMapping(name))) continue;
                     // Last assignment wins, including its position relative to other switches.
                     cli.options.remove(name);
                 }
@@ -266,20 +268,36 @@ final class Ili2dbCli {
 
     private static Path path(String argument) { return Path.of(argument).toAbsolutePath().normalize(); }
 
-    static List<String> list(String value) {
-        if (value == null) return List.of();
-        var items = List.of(value.split(";", -1));
-        if (items.stream().anyMatch(String::isBlank) || items.stream().distinct().count() != items.size()) {
-            throw new DbException("Expected distinct non-empty list entries");
-        }
-        return items;
+    static boolean configurable(String key, String value) {
+        var option = legacyOption(key);
+        return option != null && option.accepts(value);
     }
 
-    static boolean configurable(String key, String value) {
-        if (CONNECTION.contains(key) || Set.of("--deleteData", "--trace", "--logtime", "--verbose").contains(key)) return false;
-        if (isSwitch(key)) return Set.of("true", "false", "NULL").contains(value);
-        return Set.of("--modelSrsCode", "--altSrsModel", "--domains", "--exportCrsModels", "--models", "--modeldir", "--defaultSrsCode", "--defaultSrsAuth", "--dataset", "--baskets",
-                "--topics", "--exportModels", "--maxNameLength", "--nameLang", "--iliMetaAttrs", "--t_id_Name", "--idSeqMin", "--idSeqMax", "--validConfig", "--exportFetchSize", "--importBatchSize").contains(key);
+    private static JobOption legacyOption(String flag) {
+        return flag.startsWith("--") ? JobOption.find(flag.substring(2)) : null;
+    }
+
+    private Map<JobOption, String> settings() {
+        var result = new LinkedHashMap<JobOption, String>();
+        options.forEach((name, value) -> {
+            var option = legacyOption(name);
+            if (option != null) result.put(option, value);
+        });
+        return result;
+    }
+
+    private List<String> applyProfile(JobResources resources) throws IOException {
+        if (!options.containsKey("--metaConfig")) return List.of();
+        var job = JobProfileReader.read(options.get("--metaConfig"), resources, warnings);
+        var merged = new LinkedHashMap<String, String>();
+        job.active().forEach((key, value) -> {
+            String name = "--" + key.key;
+            if (!options.containsKey(name)) merged.put(name, value);
+        });
+        merged.putAll(options);
+        options.clear();
+        options.putAll(merged);
+        return job.references();
     }
 
     private Path localInput() {
@@ -312,7 +330,7 @@ final class Ili2dbCli {
             var item = items.next();
             String name = item.getKey();
             boolean inherited = !explicit.contains(name);
-            if (inherited && (profile == Profile.ILI2DUCKDB || delete) && JobConfig.profileDefault(name, item.getValue())) {
+            if (inherited && (profile == Profile.ILI2DUCKDB || delete) && JobProfileReader.profileDefault(name.substring(2), item.getValue())) {
                 items.remove();
                 continue;
             }
@@ -383,7 +401,7 @@ final class Ili2dbCli {
         boolean explicitDirs = options.containsKey("--modeldir");
         var explicit = Set.copyOf(options.keySet());
         boolean metaExport = operation.equals("--exportMetaConfig");
-        var references = metaExport ? List.<String>of() : JobConfig.merge(options, resources, warnings);
+        var references = metaExport ? List.<String>of() : applyProfile(resources);
         if (!explicitDirs && options.containsKey("--modeldir")) {
             if (list(options.get("--modeldir")).stream().anyMatch(d -> d.contains("://"))) {
                 throw new DbException("Remote model directories require explicit --modeldir");
@@ -508,7 +526,7 @@ final class Ili2dbCli {
         }
         var sources = selection.sources(file, resources, enabled("--doSchemaImport"), token);
         var flags = EnumSet.noneOf(SchemaOption.class);
-        Ili2dbSchemaOptions.FLAGS.forEach((name, flag) -> { if (enabled(name)) flags.add(flag); });
+        Ili2dbSchemaOptions.FLAGS.forEach((name, flag) -> { if (enabled("--" + name.key)) flags.add(flag); });
         String authority = options.getOrDefault("--defaultSrsAuth", "EPSG");
         if (!Set.of("EPSG", "epsg").contains(authority)) {
             throw new DbException("Only EPSG is supported for --defaultSrsAuth");
@@ -528,25 +546,16 @@ final class Ili2dbCli {
         if (profile == Profile.ILI2DUCKDB && !enabled("--strokeArcs")) {
             throw new DbException("DuckDB schema creation requires --strokeArcs");
         }
-        var inheritance = DbInheritance.Profile.SMART1;
-        var transformations = EnumSet.copyOf(Ili2dbSchemaOptions.MAPPING.values());
+        var settings = settings();
+        var mapping = Ili2dbSchemaOptions.mapping(settings);
         var lookup = DbEnumOptions.Lookup.NONE;
-        for (var key : options.keySet()) {
-            if (!enabled(key)) continue;
+        for (var key : settings.keySet()) {
+            if (!Boolean.parseBoolean(settings.get(key))) continue;
             switch (key) {
-                case "--noSmartMapping" -> {
-                    inheritance = DbInheritance.Profile.NEW_CLASS;
-                    transformations.clear();
-                }
-                case "--smart1Inheritance" -> inheritance = DbInheritance.Profile.SMART1;
-                case "--smart2Inheritance" -> inheritance = DbInheritance.Profile.SMART2;
-                case "--createSingleEnumTab" -> lookup = DbEnumOptions.Lookup.SINGLE;
-                case "--createEnumTabs" -> lookup = DbEnumOptions.Lookup.PER_DEFINITION;
-                case "--createEnumTabsWithId" -> lookup = DbEnumOptions.Lookup.WITH_ID;
-                default -> {
-                    var mapping = Ili2dbSchemaOptions.MAPPING.get(key);
-                    if (mapping != null) transformations.add(mapping);
-                }
+                case CREATE_SINGLE_ENUM_TAB -> lookup = DbEnumOptions.Lookup.SINGLE;
+                case CREATE_ENUM_TABS -> lookup = DbEnumOptions.Lookup.PER_DEFINITION;
+                case CREATE_ENUM_TABS_WITH_ID -> lookup = DbEnumOptions.Lookup.WITH_ID;
+                default -> { }
             }
         }
         var enums = new DbEnumOptions(enabled("--createEnumColAsItfCode"), enabled("--createEnumTxtCol"),
@@ -563,14 +572,14 @@ final class Ili2dbCli {
         try { length = Integer.parseInt(options.getOrDefault("--maxNameLength", "60")); }
         catch (NumberFormatException e) { throw new DbException("Invalid --maxNameLength"); }
         var naming = new SqlNames.Naming(length, qualified, list(options.get("--nameLang")), enabled("--createNlsTab"));
-        return new CreateSchema(schema, pair, inheritance, transformations,
-                enabled("--strokeArcs"), enums, !enabled("--sqlEnableNull"),
+        return new CreateSchema(schema, pair, mapping.inheritance(), mapping.transformations(),
+                enabled("--strokeArcs"), enums, enabled("--sqlEnableNull") ? Nullability.NULLABLE : Nullability.MODEL,
                 new SqlNames.Options(options.getOrDefault("--t_id_Name", Ili2dbLayout.ID_COLUMN), byTopic, naming),
                 options.containsKey("--iliMetaAttrs") ? JobConfig.read(path(required("--iliMetaAttrs"))) : List.of(),
                 DbMapping.CrsDefaults.parse(epsg, options.get("--modelSrsCode"), authority),
-                options.keySet().stream().filter(Ili2dbCli::schemaOption)
+                settings.keySet().stream().filter(key -> key.schema)
                         // False smart switches never clear defaults or earlier transformations in ili2db.
-                        .filter(key -> !Ili2dbSchemaOptions.MAPPING.containsKey(key) || enabled(key))
+                        .filter(key -> !Ili2dbSchemaOptions.MAPPING.containsKey(key) || Boolean.parseBoolean(settings.get(key)))
                         .collect(java.util.stream.Collectors.toSet()));
     }
 }
