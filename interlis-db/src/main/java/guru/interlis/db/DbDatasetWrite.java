@@ -231,7 +231,7 @@ final class DbDatasetWrite {
                 var targetRoot = arrayTarget.map(mapping::table).orElseGet(() -> mapping.referenceRoot(column));
                 var targets = byRoot.get(targetRoot);
                 if (targets != null) checkUpdateReferences(db, table.name(), column.name(),
-                        column.slot().name().declared().toString(), arrayTarget.isPresent(),
+                        column.slot().name().declared().toString(), arrayTarget.isPresent() ? targetRoot.name() : null,
                         List.copyOf(targets), removedSources, token);
             }
             for (var collection : table.directCollections()) {
@@ -240,7 +240,7 @@ final class DbDatasetWrite {
                     var targets = byRoot.get(mapping.referenceRoot(element));
                     // A surviving helper row has its own ID, independent of the owner ID.
                     if (targets != null) checkUpdateReferences(db, collection.table(), element.name(),
-                            element.slot().name().declared().toString(), false, List.copyOf(targets), Set.of(), token);
+                            element.slot().name().declared().toString(), null, List.copyOf(targets), Set.of(), token);
                 }
             }
         }
@@ -251,7 +251,7 @@ final class DbDatasetWrite {
                 boolean target = catalogName(db, root.name()).equals(targetName)
                         || mapping.hierarchy(root).stream().anyMatch(table -> catalogName(db, table.name()).equals(targetName));
                 if (target) checkUpdateReferences(db, reference.source(), reference.column(), reference.path(),
-                        reference.array(), List.copyOf(entry.getValue()), Set.of(), token);
+                        reference.array() ? root.name() : null, List.copyOf(entry.getValue()), Set.of(), token);
             }
         }
         for (var removedObject : removed) {
@@ -260,12 +260,13 @@ final class DbDatasetWrite {
         }
     }
 
-    private static void checkUpdateReferences(Database db, String table, String column, String path, boolean array,
+    private static void checkUpdateReferences(Database db, String table, String column, String path, String target,
                                               List<Long> targetIds, Set<Long> removedSources, CancellationToken token) throws SQLException {
+        boolean array = target != null;
         // Bound parameter counts on both databases when many objects disappear from a basket.
         final int batchSize = 256;
         String field = "src." + Database.quote(column);
-        String relation = db.table(table) + " src" + (array ? db.sql().referenceArrayJoin(field) : "");
+        String relation = db.table(table) + " src" + (array ? db.sql().referenceArrayJoin(field, db.table(target), db.rowId()) : "");
         String value = array ? db.sql().referenceArrayElement() : field;
         for (int offset = 0; offset < targetIds.size(); offset += batchSize) {
             token.throwIfCancellationRequested();
@@ -566,7 +567,7 @@ final class DbDatasetWrite {
         String surviving = mapped ? " AND NOT EXISTS (SELECT 1 FROM " + baskets
                 + " own WHERE own." + db.rowId() + " = src.t_basket AND own.dataset = ?)" : "";
         String field = "src." + Database.quote(column);
-        String relation = db.table(source) + " src" + (array ? db.sql().referenceArrayJoin(field) : "");
+        String relation = db.table(source) + " src" + (array ? db.sql().referenceArrayJoin(field, db.table(target), db.rowId()) : "");
         String value = array ? db.sql().referenceArrayElement() : field;
         String sql = """
                 SELECT ref.%1$s FROM %2$s JOIN %3$s ref ON ref.%1$s = %4$s

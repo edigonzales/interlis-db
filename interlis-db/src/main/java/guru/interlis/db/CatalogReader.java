@@ -11,6 +11,9 @@ import java.util.Set;
 
 /** Vendor catalog facts, independent of the mapping of INTERLIS declarations. */
 interface CatalogReader {
+    default void requireRowId(Database db, String table) throws SQLException {
+        CatalogFacts.requireJdbcPrimaryKey(db, table);
+    }
     // Return false only if the provider can install the layout in the open transaction.
     default boolean hasLayout(Database db) throws SQLException { return true; }
     /** Some drivers omit sequences from JDBC getTables. Never advance the allocator to check it. */

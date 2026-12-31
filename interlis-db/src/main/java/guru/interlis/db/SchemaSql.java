@@ -91,7 +91,7 @@ final class SchemaSql {
             if (createDatasetColumn) columns.add(datasetColumn);
             if (table.hasDiscriminator()) {
                 String constraint = "";
-                if (plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.TYPE_CONSTRAINT)) {
+                if (!dialect.deferredColumnChecks() && plan.schemaOptions().contains(Ili2dbLayout.SchemaOption.TYPE_CONSTRAINT)) {
                     var types = plan.discriminatorTypes(table);
                     if (!types.isEmpty()) {
                         constraint = " CONSTRAINT " + quote(typeCheckName(table.name())) + " " + typeCheck(types);
@@ -120,7 +120,9 @@ final class SchemaSql {
             for (var key : plan.uniqueKeys().getOrDefault(table.name(), List.of())) {
                 dialect.addUniqueKey(table, key, columns, uniqueIndexes);
             }
-            addColumnChecks(columns, plan.columnChecks().get(table.name()), plan.mapping().mandatorySqlChecks());
+            if (!dialect.deferredColumnChecks()) {
+                addColumnChecks(columns, plan.columnChecks().get(table.name()), plan.mapping().mandatorySqlChecks());
+            }
             commands.add(dialect.create(table.name(), String.join(", ", columns), inlineKeys.getOrDefault(table.name(), List.of())));
             for (var geometry : table.secondaryGeometries()) {
                 var column = geometry.column();
@@ -145,7 +147,9 @@ final class SchemaSql {
                             plan.requiredColumns().getOrDefault(collection.table(), Set.of()), plan.schemaOptions());
                 }
                 collectionColumns.addAll(auditColumns);
-                addColumnChecks(collectionColumns, plan.columnChecks().get(collection.table()), plan.mapping().mandatorySqlChecks());
+                if (!dialect.deferredColumnChecks()) {
+                    addColumnChecks(collectionColumns, plan.columnChecks().get(collection.table()), plan.mapping().mandatorySqlChecks());
+                }
                 commands.add(dialect.create(collection.table(), String.join(", ", collectionColumns),
                         inlineKeys.getOrDefault(collection.table(), List.of())));
             }
@@ -179,6 +183,7 @@ final class SchemaSql {
             for (var key : keys) commands.add("ALTER TABLE " + dialect.table(key.table()) + " ADD " + dialect.foreignKey(key));
         }
         if (createForeignKeyIndexes) {
+            dialect.addLookupIndexes(commands, plan, newSchema);
             for (var key : keys) if (key.index()) commands.add(dialect.index(key.table(), key.column()));
             for (var table : plan.addedTables()) {
                 for (var column : table.columns()) {
@@ -221,11 +226,11 @@ final class SchemaSql {
                 d.create(MODEL, "filename " + d.text(250) + " NOT NULL, iliversion " + d.text(3)
                         + " NOT NULL, modelName TEXT NOT NULL, content TEXT NOT NULL, importDate " + d.timestamp()
                         + " NOT NULL" + d.uniqueConstraint(MODEL_KEY, "modelName, iliversion")
-                        + ", PRIMARY KEY (" + d.modelKeyColumns() + ")"),
+                        + d.compositePrimary(d.modelKeyColumns())),
                 d.create(CLASSNAME, "IliName " + t1024 + d.primary() + ", SqlName " + t1024 + " NOT NULL"),
                 d.create(ATTRNAME, "IliName " + t1024 + " NOT NULL, SqlName " + t1024 + " NOT NULL, ColOwner " + t1024
                         + " NOT NULL, Target " + t1024 + d.uniqueConstraint(ATTRNAME_KEY, "ColOwner, SqlName")
-                        + ", PRIMARY KEY (ColOwner, SqlName)"),
+                        + d.compositePrimary("ColOwner, SqlName")),
                 d.create(COLUMN_PROP, "tablename " + t255 + " NOT NULL, subtype " + t255 + ", columnname " + t255
                         + " NOT NULL, tag " + t1024 + " NOT NULL, setting " + t8000 + " NOT NULL"),
                 d.create(TABLE_PROP, "tablename " + t255 + " NOT NULL, tag " + t1024 + " NOT NULL, setting "
@@ -419,7 +424,7 @@ final class SchemaSql {
 
     private static String enumTable(DbEnumLookup lookup, SchemaDialect dialect, String rowId) {
         String code = "iliCode " + dialect.text(1024) + " NOT NULL";
-        String sequence = "seq INTEGER, inactive BOOLEAN NOT NULL";
+        String sequence = "seq INTEGER, inactive " + dialect.booleanType() + " NOT NULL";
         String label = ", dispName " + dialect.text(250) + " NOT NULL, description TEXT";
         String definition = "thisClass " + dialect.text(1024) + " NOT NULL, baseClass " + dialect.text(1024);
         String columns = switch (dialect.enumOptions().lookup()) {
@@ -439,11 +444,14 @@ final class SchemaSql {
             if (!lookup.create() && !shared) continue;
             String table = dialect.table(lookup.table());
             boolean add = shared && !newSchema && !lookup.create();
-            String sql = "INSERT INTO " + table + " (iliCode, itfCode, seq, dispName, description, inactive"
+            String id = plan.enumOptions().lookup() == DbEnumOptions.Lookup.WITH_ID ? dialect.enumIdExpression() : "";
+            String column = id.isEmpty() ? "" : quote(plan.names().rowId()) + ", ";
+            String value = id.isEmpty() ? "" : id + ", ";
+            String sql = "INSERT INTO " + table + " (" + column + "iliCode, itfCode, seq, dispName, description, inactive"
                     + (shared ? ", thisClass, baseClass)" : ")")
-                    + (add ? " SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM " + table
+                    + (add ? " SELECT " + value + "?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM " + table
                             + " WHERE thisClass = ? AND iliCode = ?)"
-                            : shared ? " VALUES (?, ?, ?, ?, ?, ?, ?, ?)" : " VALUES (?, ?, ?, ?, ?, ?)");
+                            : shared ? " VALUES (" + value + "?, ?, ?, ?, ?, ?, ?, ?)" : " VALUES (?, ?, ?, ?, ?, ?)");
             try (var statement = connection.prepareStatement(sql)) {
                 for (var row : lookup.rows()) {
                     token.throwIfCancellationRequested();

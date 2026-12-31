@@ -1,0 +1,345 @@
+Case,Input,GeoPackage,FileGDB,PostGIS,Result
+Standard-xtf-000,test/data/Array/Array23a.xtf,OK,OK,OK,equal
+Profil-xtf-000,test/data/Array/Array23a.xtf,OK,OK,OK,equal
+Standard-xtf-001,test/data/Array/Array24a.xtf,OK,OK,OK,equal
+Profil-xtf-001,test/data/Array/Array24a.xtf,OK,OK,OK,equal
+Standard-xtf-002,test/data/Assoc23/Assoc1a.xtf,OK,OK,OK,equal
+Profil-xtf-002,test/data/Assoc23/Assoc1a.xtf,OK,OK,OK,equal
+Standard-xtf-003,test/data/Assoc23/Assoc1b.xtf,OK,OK,OK,equal
+Profil-xtf-003,test/data/Assoc23/Assoc1b.xtf,OK,OK,OK,equal
+Standard-xtf-004,test/data/Assoc23/Assoc1z.xtf,import,import,import,both rejected
+Profil-xtf-004,test/data/Assoc23/Assoc1z.xtf,import,import,import,both rejected
+Standard-xtf-005,test/data/Assoc23/Assoc1toN_OR.xtf,OK,OK,OK,equal
+Profil-xtf-005,test/data/Assoc23/Assoc1toN_OR.xtf,OK,OK,OK,equal
+Standard-xtf-006,test/data/Assoc23/Assoc4a.xtf,OK,OK,OK,equal
+Profil-xtf-006,test/data/Assoc23/Assoc4a.xtf,OK,OK,OK,equal
+Standard-xtf-007,test/data/Assoc23/AssocNto1_OR.xtf,OK,OK,OK,equal
+Profil-xtf-007,test/data/Assoc23/AssocNto1_OR.xtf,OK,OK,OK,equal
+Standard-xtf-008,test/data/Assoc23/AssocNtoN_OR.xtf,OK,OK,OK,equal
+Profil-xtf-008,test/data/Assoc23/AssocNtoN_OR.xtf,OK,OK,OK,equal
+Standard-xtf-009,test/data/Assoc23/AssocUpdate1a.xtf,OK,OK,OK,equal
+Profil-xtf-009,test/data/Assoc23/AssocUpdate1a.xtf,OK,OK,OK,equal
+Standard-xtf-010,test/data/Assoc23/AssocUpdate1b.xtf,OK,OK,OK,equal
+Profil-xtf-010,test/data/Assoc23/AssocUpdate1b.xtf,OK,OK,OK,equal
+Standard-xtf-011,test/data/BatchSize/BatchSize.xtf,OK,OK,OK,equal
+Profil-xtf-011,test/data/BatchSize/BatchSize.xtf,OK,OK,OK,equal
+Standard-xtf-012,test/data/BlackBoxTypes23/BlackBoxTypes23a.xtf,OK,OK,OK,equal
+Profil-xtf-012,test/data/BlackBoxTypes23/BlackBoxTypes23a.xtf,OK,OK,OK,equal
+Standard-xtf-013,test/data/CreateFK23/model1a.xtf,OK,OK,OK,equal
+Profil-xtf-013,test/data/CreateFK23/model1a.xtf,OK,OK,OK,equal
+Standard-xtf-014,test/data/Crs/CrsCoord23a.xtf,schema,schema,schema,both rejected
+Profil-xtf-014,test/data/Crs/CrsCoord23a.xtf,OK,OK,OK,equal
+Standard-xtf-015,test/data/Crs/CrsNoCoord23a.xtf,OK,OK,OK,equal
+Profil-xtf-015,test/data/Crs/CrsNoCoord23a.xtf,OK,OK,OK,equal
+Standard-xtf-016,test/data/Dataset23NoSmart/Dataset1a1.xtf,OK,OK,OK,equal
+Profil-xtf-016,test/data/Dataset23NoSmart/Dataset1a1.xtf,OK,OK,OK,equal
+Standard-xtf-017,test/data/Dataset23NoSmart/Dataset1a2.xtf,OK,OK,OK,equal
+Profil-xtf-017,test/data/Dataset23NoSmart/Dataset1a2.xtf,OK,OK,OK,equal
+Standard-xtf-018,test/data/Dataset23NoSmart/Dataset1b1.xtf,OK,OK,OK,equal
+Profil-xtf-018,test/data/Dataset23NoSmart/Dataset1b1.xtf,OK,OK,OK,equal
+Standard-xtf-019,test/data/Dataset23Smart1/Dataset1a1.xtf,OK,OK,OK,equal
+Profil-xtf-019,test/data/Dataset23Smart1/Dataset1a1.xtf,OK,OK,OK,equal
+Standard-xtf-020,test/data/Dataset23Smart1/Dataset1a2.xtf,OK,OK,OK,equal
+Profil-xtf-020,test/data/Dataset23Smart1/Dataset1a2.xtf,OK,OK,OK,equal
+Standard-xtf-021,test/data/Dataset23Smart1/Dataset1b1.xtf,OK,OK,OK,equal
+Profil-xtf-021,test/data/Dataset23Smart1/Dataset1b1.xtf,OK,OK,OK,equal
+Standard-xtf-022,test/data/Dataset23Smart1/Dataset1c1.xtf,OK,OK,OK,equal
+Profil-xtf-022,test/data/Dataset23Smart1/Dataset1c1.xtf,OK,OK,OK,equal
+Standard-xtf-023,test/data/Dataset23Smart1/Dataset1c2.xtf,OK,OK,OK,equal
+Profil-xtf-023,test/data/Dataset23Smart1/Dataset1c2.xtf,OK,OK,OK,equal
+Standard-xtf-024,test/data/Datatypes23/Datatypes23Attr.xtf,OK,OK,OK,equal
+Standard-xtf-024-off,test/data/Datatypes23/Datatypes23Attr.xtf,OK,OK,OK,equal
+Profil-xtf-024,test/data/Datatypes23/Datatypes23Attr.xtf,OK,OK,OK,equal
+Profil-xtf-024-off,test/data/Datatypes23/Datatypes23Attr.xtf,OK,OK,OK,equal
+Standard-xtf-025,test/data/Datatypes23/Datatypes23Attr_invalidSimpleTypes.xtf,import,import,import,both rejected
+Profil-xtf-025,test/data/Datatypes23/Datatypes23Attr_invalidSimpleTypes.xtf,import,import,import,both rejected
+Standard-xtf-026,test/data/Datatypes23/Datatypes23Line.xtf,OK,OK,OK,equal
+Profil-xtf-026,test/data/Datatypes23/Datatypes23Line.xtf,OK,OK,OK,equal
+Standard-xtf-027,test/data/Datatypes23/Datatypes23Surface.xtf,OK,OK,OK,equal
+Profil-xtf-027,test/data/Datatypes23/Datatypes23Surface.xtf,OK,OK,OK,equal
+Standard-xtf-028,test/data/Datatypes23/Datatypes23Surface_asLines.xtf,import,import,import,both rejected
+Profil-xtf-028,test/data/Datatypes23/Datatypes23Surface_asLines.xtf,import,import,import,both rejected
+Standard-xtf-029,test/data/Enum23/Enum23b.xtf,OK,OK,OK,equal
+Profil-xtf-029,test/data/Enum23/Enum23b.xtf,OK,OK,OK,equal
+Standard-xtf-030,test/data/Enum23/Enum23c.xtf,OK,OK,OK,equal
+Profil-xtf-030,test/data/Enum23/Enum23c.xtf,OK,OK,OK,equal
+Standard-xtf-031,test/data/Enum23/EnumAll23.xtf,OK,OK,OK,equal
+Profil-xtf-031,test/data/Enum23/EnumAll23.xtf,OK,OK,OK,equal
+Standard-xtf-032,test/data/ExpandStruct/ExpandStruct24a.xtf,OK,OK,OK,equal
+Profil-xtf-032,test/data/ExpandStruct/ExpandStruct24a.xtf,OK,OK,OK,equal
+Standard-xtf-033,test/data/FilterImport/FilterImport1a.xtf,OK,OK,OK,equal
+Profil-xtf-033,test/data/FilterImport/FilterImport1a.xtf,OK,OK,OK,equal
+Standard-xtf-034,test/data/FilterImport/SkipBasket.xtf,import,import,import,both rejected
+Profil-xtf-034,test/data/FilterImport/SkipBasket.xtf,import,import,import,both rejected
+Standard-xtf-035,test/data/GeomIndex/GeomIndex23.xtf,schema,schema,schema,both rejected
+Profil-xtf-035,test/data/GeomIndex/GeomIndex23.xtf,OK,OK,OK,equal
+Standard-xtf-036,test/data/Inheritance/Inheritance1a.xtf,OK,OK,OK,equal
+Profil-xtf-036,test/data/Inheritance/Inheritance1a.xtf,OK,OK,OK,equal
+Standard-xtf-037,test/data/Inheritance/Inheritance2a.xtf,OK,OK,OK,equal
+Profil-xtf-037,test/data/Inheritance/Inheritance2a.xtf,OK,OK,OK,equal
+Standard-xtf-038,test/data/Inheritance/Inheritance2aUpdate.xtf,OK,OK,OK,equal
+Profil-xtf-038,test/data/Inheritance/Inheritance2aUpdate.xtf,OK,OK,OK,equal
+Standard-xtf-039,test/data/Inheritance/Inheritance2b.xtf,import,import,import,both rejected
+Profil-xtf-039,test/data/Inheritance/Inheritance2b.xtf,import,import,import,both rejected
+Standard-xtf-040,test/data/Inheritance/RefAttr1a.xtf,OK,OK,OK,equal
+Profil-xtf-040,test/data/Inheritance/RefAttr1a.xtf,OK,OK,OK,equal
+Standard-xtf-041,test/data/Inheritance/StructAttr1a.xtf,OK,OK,OK,equal
+Profil-xtf-041,test/data/Inheritance/StructAttr1a.xtf,OK,OK,OK,equal
+Standard-xtf-042,test/data/Inheritance/SubtypeFKa.xtf,OK,OK,OK,equal
+Profil-xtf-042,test/data/Inheritance/SubtypeFKa.xtf,OK,OK,OK,equal
+Standard-xtf-043,test/data/Json/Json24a.xtf,OK,OK,OK,equal
+Profil-xtf-043,test/data/Json/Json24a.xtf,OK,OK,OK,equal
+Standard-xtf-044,test/data/ListOfBagOfPrimTypes24/BagOfPrimTypes24.xtf,import,import,import,both rejected
+Profil-xtf-044,test/data/ListOfBagOfPrimTypes24/BagOfPrimTypes24.xtf,import,import,import,both rejected
+Standard-xtf-045,test/data/ListOfBagOfPrimTypes24/ListOfPrimTypes24.xtf,import,import,import,both rejected
+Profil-xtf-045,test/data/ListOfBagOfPrimTypes24/ListOfPrimTypes24.xtf,import,import,import,both rejected
+Standard-xtf-046,test/data/Logging/Logging-a.xtf,OK,OK,OK,equal
+Profil-xtf-046,test/data/Logging/Logging-a.xtf,OK,OK,OK,equal
+Standard-xtf-047,test/data/Logging/Logging-b.xtf,OK,OK,OK,equal
+Profil-xtf-047,test/data/Logging/Logging-b.xtf,OK,OK,OK,equal
+Standard-xtf-048,test/data/MandatoryChecks/Assoc23a.xtf,OK,OK,OK,equal
+Profil-xtf-048,test/data/MandatoryChecks/Assoc23a.xtf,OK,OK,OK,equal
+Standard-xtf-049,test/data/MandatoryChecks/RefAttr23a.xtf,OK,OK,OK,equal
+Profil-xtf-049,test/data/MandatoryChecks/RefAttr23a.xtf,OK,OK,OK,equal
+Standard-xtf-050,test/data/MetaAttributes/MetaAttributes.xtf,OK,OK,OK,equal
+Profil-xtf-050,test/data/MetaAttributes/MetaAttributes.xtf,OK,OK,OK,equal
+Standard-xtf-051,test/data/MultiCoord24/MultiCoord24.xtf,OK,OK,OK,equal
+Profil-xtf-051,test/data/MultiCoord24/MultiCoord24.xtf,OK,OK,OK,equal
+Standard-xtf-052,test/data/MultiLine/MultiLine2a.xtf,OK,OK,OK,equal
+Profil-xtf-052,test/data/MultiLine/MultiLine2a.xtf,OK,OK,OK,equal
+Standard-xtf-053,test/data/MultiLine/MultiLine2b.xtf,OK,OK,OK,equal
+Profil-xtf-053,test/data/MultiLine/MultiLine2b.xtf,OK,OK,OK,equal
+Standard-xtf-054,test/data/MultiPoint/MultiPoint2a.xtf,OK,OK,OK,equal
+Profil-xtf-054,test/data/MultiPoint/MultiPoint2a.xtf,OK,OK,OK,equal
+Standard-xtf-055,test/data/MultiPolyline24/MultiPolyline24.xtf,OK,OK,OK,equal
+Profil-xtf-055,test/data/MultiPolyline24/MultiPolyline24.xtf,OK,OK,OK,equal
+Standard-xtf-056,test/data/MultiSurface/MultiSurface2a.xtf,OK,OK,OK,equal
+Profil-xtf-056,test/data/MultiSurface/MultiSurface2a.xtf,OK,OK,OK,equal
+Standard-xtf-057,test/data/MultiSurfaceArea24/MultiSurfaceArea24.xtf,OK,OK,OK,equal
+Standard-xtf-057-off,test/data/MultiSurfaceArea24/MultiSurfaceArea24.xtf,OK,OK,OK,equal
+Profil-xtf-057,test/data/MultiSurfaceArea24/MultiSurfaceArea24.xtf,OK,OK,OK,equal
+Profil-xtf-057-off,test/data/MultiSurfaceArea24/MultiSurfaceArea24.xtf,OK,OK,OK,equal
+Standard-xtf-058,test/data/MultipleGeomAttrs/MultipleGeomAttrs1a.xtf,OK,OK,OK,equal
+Profil-xtf-058,test/data/MultipleGeomAttrs/MultipleGeomAttrs1a.xtf,OK,OK,OK,equal
+Standard-xtf-059,test/data/MultipleGeomAttrs/MultipleGeomAttrsExtendedClass_a.xtf,OK,OK,OK,equal
+Profil-xtf-059,test/data/MultipleGeomAttrs/MultipleGeomAttrsExtendedClass_a.xtf,OK,OK,OK,equal
+Standard-xtf-060,test/data/Naming1smart1/Naming1a.xtf,OK,OK,OK,equal
+Profil-xtf-060,test/data/Naming1smart1/Naming1a.xtf,OK,OK,OK,equal
+Standard-xtf-061,test/data/Oid23/Oid1a.xtf,OK,OK,OK,equal
+Profil-xtf-061,test/data/Oid23/Oid1a.xtf,OK,OK,OK,equal
+Standard-xtf-062,test/data/Oid23/Oid1c.xtf,import,import,import,both rejected
+Profil-xtf-062,test/data/Oid23/Oid1c.xtf,import,import,import,both rejected
+Standard-xtf-063,test/data/Oid23/Oid3a.xtf,OK,OK,OK,equal
+Profil-xtf-063,test/data/Oid23/Oid3a.xtf,OK,OK,OK,equal
+Standard-xtf-064,test/data/Oid23/Oid3c.xtf,import,import,import,both rejected
+Profil-xtf-064,test/data/Oid23/Oid3c.xtf,import,import,import,both rejected
+Standard-xtf-065,test/data/Oid23/Oid5a.xtf,OK,OK,OK,equal
+Profil-xtf-065,test/data/Oid23/Oid5a.xtf,OK,OK,OK,equal
+Standard-xtf-066,test/data/Oid23/Oid5b.xtf,OK,OK,OK,equal
+Profil-xtf-066,test/data/Oid23/Oid5b.xtf,OK,OK,OK,equal
+Standard-xtf-067,test/data/Oid23/Oid6a.xtf,OK,OK,OK,equal
+Profil-xtf-067,test/data/Oid23/Oid6a.xtf,OK,OK,OK,equal
+Standard-xtf-068,test/data/PreAndPostScript/MainImport.xtf,OK,OK,OK,equal
+Profil-xtf-068,test/data/PreAndPostScript/MainImport.xtf,OK,OK,OK,equal
+Standard-xtf-069,test/data/PreAndPostScript/MainReplace.xtf,import,import,import,both rejected
+Profil-xtf-069,test/data/PreAndPostScript/MainReplace.xtf,import,import,import,both rejected
+Standard-xtf-070,test/data/PreAndPostScript/MainUpdate.xtf,OK,OK,OK,equal
+Profil-xtf-070,test/data/PreAndPostScript/MainUpdate.xtf,OK,OK,OK,equal
+Standard-xtf-071,test/data/ReferenceType/ReferenceExt24a.xtf,OK,OK,OK,equal
+Profil-xtf-071,test/data/ReferenceType/ReferenceExt24a.xtf,OK,OK,OK,equal
+Standard-xtf-072,test/data/ReferenceType/ReferenceExternal24a.xtf,OK,OK,OK,equal
+Profil-xtf-072,test/data/ReferenceType/ReferenceExternal24a.xtf,OK,OK,OK,equal
+Standard-xtf-073,test/data/ReferenceType/ReferenceExternal24b.xtf,import,import,import,both rejected
+Profil-xtf-073,test/data/ReferenceType/ReferenceExternal24b.xtf,import,import,import,both rejected
+Standard-xtf-074,test/data/ReferenceType/ReferenceSimple24a.xtf,OK,OK,OK,equal
+Profil-xtf-074,test/data/ReferenceType/ReferenceSimple24a.xtf,OK,OK,OK,equal
+Standard-xtf-075,test/data/Rounder/Rounding1a.xtf,OK,OK,OK,equal
+Profil-xtf-075,test/data/Rounder/Rounding1a.xtf,OK,OK,OK,equal
+Standard-xtf-076,test/data/Rounder/Rounding24.xtf,OK,OK,OK,equal
+Profil-xtf-076,test/data/Rounder/Rounding24.xtf,OK,OK,OK,equal
+Standard-xtf-077,test/data/Simple/Simple23a.xtf,OK,OK,OK,equal
+Profil-xtf-077,test/data/Simple/Simple23a.xtf,OK,OK,OK,equal
+Standard-xtf-078,test/data/Simple/Simple23b.xtf,OK,OK,OK,equal
+Profil-xtf-078,test/data/Simple/Simple23b.xtf,OK,OK,OK,equal
+Standard-xtf-079,test/data/Simple/SimpleCoord23a.xtf,OK,OK,OK,equal
+Profil-xtf-079,test/data/Simple/SimpleCoord23a.xtf,OK,OK,OK,equal
+Standard-xtf-080,test/data/Simple/SimpleInheritance23a.xtf,OK,OK,OK,equal
+Profil-xtf-080,test/data/Simple/SimpleInheritance23a.xtf,OK,OK,OK,equal
+Standard-xtf-081,test/data/Simple/SimpleStruct23a.xtf,OK,OK,OK,equal
+Profil-xtf-081,test/data/Simple/SimpleStruct23a.xtf,OK,OK,OK,equal
+Standard-xtf-082,test/data/Simple/SimpleStruct23b.xtf,OK,OK,OK,equal
+Profil-xtf-082,test/data/Simple/SimpleStruct23b.xtf,OK,OK,OK,equal
+Standard-xtf-083,test/data/Update/Init.xtf,OK,OK,OK,equal
+Profil-xtf-083,test/data/Update/Init.xtf,OK,OK,OK,equal
+Standard-xtf-084,test/data/Update/InitExternalRef.xtf,import,import,import,both rejected
+Profil-xtf-084,test/data/Update/InitExternalRef.xtf,import,import,import,both rejected
+Standard-xtf-085,test/data/Update/Update.xtf,OK,OK,OK,equal
+Profil-xtf-085,test/data/Update/Update.xtf,OK,OK,OK,equal
+Standard-xtf-086,test/data/Update/UpdateExternalRef.xtf,import,import,import,both rejected
+Profil-xtf-086,test/data/Update/UpdateExternalRef.xtf,import,import,import,both rejected
+Standard-xtf-087,test/data/Update/UpdateWithRef.xtf,OK,OK,OK,equal
+Profil-xtf-087,test/data/Update/UpdateWithRef.xtf,OK,OK,OK,equal
+Standard-xtf-088,test/data/Validation/Simple23a.xtf,OK,OK,OK,equal
+Profil-xtf-088,test/data/Validation/Simple23a.xtf,OK,OK,OK,equal
+Standard-schema-000,test/data/Array/Array23.ili,OK,OK,OK,equal
+Profil-schema-000,test/data/Array/Array23.ili,OK,OK,OK,equal
+Standard-schema-001,test/data/Array/Array24.ili,OK,OK,OK,equal
+Profil-schema-001,test/data/Array/Array24.ili,OK,OK,OK,equal
+Standard-schema-002,test/data/Assoc23/Assoc1.ili,OK,OK,OK,equal
+Profil-schema-002,test/data/Assoc23/Assoc1.ili,OK,OK,OK,equal
+Standard-schema-003,test/data/Assoc23/Assoc1toN_OR.ili,OK,OK,OK,equal
+Profil-schema-003,test/data/Assoc23/Assoc1toN_OR.ili,OK,OK,OK,equal
+Standard-schema-004,test/data/Assoc23/Assoc4.ili,OK,OK,OK,equal
+Profil-schema-004,test/data/Assoc23/Assoc4.ili,OK,OK,OK,equal
+Standard-schema-005,test/data/Assoc23/AssocNto1_OR.ili,OK,OK,OK,equal
+Profil-schema-005,test/data/Assoc23/AssocNto1_OR.ili,OK,OK,OK,equal
+Standard-schema-006,test/data/Assoc23/AssocNtoN_Extended.ili,schema,schema,schema,both rejected
+Profil-schema-006,test/data/Assoc23/AssocNtoN_Extended.ili,schema,schema,schema,both rejected
+Standard-schema-007,test/data/Assoc23/AssocNtoN_OR.ili,OK,OK,OK,equal
+Profil-schema-007,test/data/Assoc23/AssocNtoN_OR.ili,OK,OK,OK,equal
+Standard-schema-008,test/data/Assoc23/AssocUpdate1.ili,OK,OK,OK,equal
+Profil-schema-008,test/data/Assoc23/AssocUpdate1.ili,OK,OK,OK,equal
+Standard-schema-009,test/data/BatchSize/BatchSize.ili,OK,OK,OK,equal
+Profil-schema-009,test/data/BatchSize/BatchSize.ili,OK,OK,OK,equal
+Standard-schema-010,test/data/BlackBoxTypes23/BlackBoxTypes23.ili,OK,OK,OK,equal
+Profil-schema-010,test/data/BlackBoxTypes23/BlackBoxTypes23.ili,OK,OK,OK,equal
+Standard-schema-011,test/data/CreateFK23/model1.ili,OK,OK,OK,equal
+Profil-schema-011,test/data/CreateFK23/model1.ili,OK,OK,OK,equal
+Standard-schema-012,test/data/CreateFK23/modelrecursive.ili,OK,OK,OK,equal
+Profil-schema-012,test/data/CreateFK23/modelrecursive.ili,OK,OK,OK,equal
+Standard-schema-013,test/data/Crs/CrsCoord23.ili,schema,schema,schema,both rejected
+Profil-schema-013,test/data/Crs/CrsCoord23.ili,OK,OK,OK,equal
+Standard-schema-014,test/data/Crs/CrsNoCoord23.ili,OK,OK,OK,equal
+Profil-schema-014,test/data/Crs/CrsNoCoord23.ili,OK,OK,OK,equal
+Standard-schema-015,test/data/Crs/MultiCrs24.ili,schema,schema,schema,both rejected
+Profil-schema-015,test/data/Crs/MultiCrs24.ili,schema,schema,schema,both rejected
+Standard-schema-016,test/data/Dataset23NoSmart/Dataset1.ili,OK,OK,OK,equal
+Profil-schema-016,test/data/Dataset23NoSmart/Dataset1.ili,OK,OK,OK,equal
+Standard-schema-017,test/data/Dataset23Smart1/Dataset1.ili,OK,OK,OK,equal
+Profil-schema-017,test/data/Dataset23Smart1/Dataset1.ili,OK,OK,OK,equal
+Standard-schema-018,test/data/Dataset23Smart1/Dataset2.ili,schema,schema,schema,both rejected
+Profil-schema-018,test/data/Dataset23Smart1/Dataset2.ili,schema,schema,schema,both rejected
+Standard-schema-019,test/data/Datatypes23/Datatypes23.ili,OK,OK,OK,equal
+Profil-schema-019,test/data/Datatypes23/Datatypes23.ili,OK,OK,OK,equal
+Standard-schema-020,test/data/Documentation/Docu23.ili,OK,OK,OK,equal
+Profil-schema-020,test/data/Documentation/Docu23.ili,OK,OK,OK,equal
+Standard-schema-021,test/data/Enum23/Enum23b.ili,OK,OK,OK,equal
+Profil-schema-021,test/data/Enum23/Enum23b.ili,OK,OK,OK,equal
+Standard-schema-022,test/data/Enum23/Enum23c.ili,OK,OK,OK,equal
+Profil-schema-022,test/data/Enum23/Enum23c.ili,OK,OK,OK,equal
+Standard-schema-023,test/data/Enum23/EnumAll23.ili,OK,OK,OK,equal
+Profil-schema-023,test/data/Enum23/EnumAll23.ili,OK,OK,OK,equal
+Standard-schema-024,test/data/ExpandStruct/ExpandStruct24.ili,OK,OK,OK,equal
+Profil-schema-024,test/data/ExpandStruct/ExpandStruct24.ili,OK,OK,OK,equal
+Standard-schema-025,test/data/FetchSize/FetchSize.ili,OK,OK,OK,equal
+Profil-schema-025,test/data/FetchSize/FetchSize.ili,OK,OK,OK,equal
+Standard-schema-026,test/data/FilterImport/FilterImport.ili,OK,OK,OK,equal
+Profil-schema-026,test/data/FilterImport/FilterImport.ili,OK,OK,OK,equal
+Standard-schema-027,test/data/FilterImport/SkipBasket.ili,OK,OK,OK,equal
+Profil-schema-027,test/data/FilterImport/SkipBasket.ili,OK,OK,OK,equal
+Standard-schema-028,test/data/GeomIndex/GeomIndex23.ili,schema,schema,schema,both rejected
+Profil-schema-028,test/data/GeomIndex/GeomIndex23.ili,OK,OK,OK,equal
+Standard-schema-029,test/data/Inheritance/Inheritance1.ili,OK,OK,OK,equal
+Profil-schema-029,test/data/Inheritance/Inheritance1.ili,OK,OK,OK,equal
+Standard-schema-030,test/data/Inheritance/Inheritance2.ili,OK,OK,OK,equal
+Profil-schema-030,test/data/Inheritance/Inheritance2.ili,OK,OK,OK,equal
+Standard-schema-031,test/data/Inheritance/RefAttr1.ili,OK,OK,OK,equal
+Profil-schema-031,test/data/Inheritance/RefAttr1.ili,OK,OK,OK,equal
+Standard-schema-032,test/data/Inheritance/StructAttr1.ili,OK,OK,OK,equal
+Profil-schema-032,test/data/Inheritance/StructAttr1.ili,OK,OK,OK,equal
+Standard-schema-033,test/data/Inheritance/SubtypeFK.ili,OK,OK,OK,equal
+Profil-schema-033,test/data/Inheritance/SubtypeFK.ili,OK,OK,OK,equal
+Standard-schema-034,test/data/Json/Json24.ili,OK,OK,OK,equal
+Profil-schema-034,test/data/Json/Json24.ili,OK,OK,OK,equal
+Standard-schema-035,test/data/ListOfBagOfPrimTypes24/BagOfPrimTypes24.ili,OK,OK,OK,equal
+Profil-schema-035,test/data/ListOfBagOfPrimTypes24/BagOfPrimTypes24.ili,OK,OK,OK,equal
+Standard-schema-036,test/data/ListOfBagOfPrimTypes24/BagOfTopicInheritance.ili,schema,schema,schema,both rejected
+Profil-schema-036,test/data/ListOfBagOfPrimTypes24/BagOfTopicInheritance.ili,schema,schema,schema,both rejected
+Standard-schema-037,test/data/ListOfBagOfPrimTypes24/ListOfPrimTypes24.ili,OK,OK,OK,equal
+Profil-schema-037,test/data/ListOfBagOfPrimTypes24/ListOfPrimTypes24.ili,OK,OK,OK,equal
+Standard-schema-038,test/data/Logging/Abl22.ili,OK,OK,OK,equal
+Profil-schema-038,test/data/Logging/Abl22.ili,OK,OK,OK,equal
+Standard-schema-039,test/data/MandatoryChecks/Assoc23.ili,OK,OK,OK,equal
+Profil-schema-039,test/data/MandatoryChecks/Assoc23.ili,OK,OK,OK,equal
+Standard-schema-040,test/data/MandatoryChecks/RefAttr23.ili,OK,OK,OK,equal
+Profil-schema-040,test/data/MandatoryChecks/RefAttr23.ili,OK,OK,OK,equal
+Standard-schema-041,test/data/MetaAttributes/MetaAttributes.ili,OK,OK,OK,equal
+Profil-schema-041,test/data/MetaAttributes/MetaAttributes.ili,OK,OK,OK,equal
+Standard-schema-042,test/data/MetaConfig/repos/ExtRef23.ili,schema,schema,schema,both rejected
+Profil-schema-042,test/data/MetaConfig/repos/ExtRef23.ili,schema,schema,schema,both rejected
+Standard-schema-043,test/data/MetaInfo/Assoc23.ili,OK,OK,OK,equal
+Profil-schema-043,test/data/MetaInfo/Assoc23.ili,OK,OK,OK,equal
+Standard-schema-044,test/data/MetaInfo/Bag23.ili,OK,OK,OK,equal
+Profil-schema-044,test/data/MetaInfo/Bag23.ili,OK,OK,OK,equal
+Standard-schema-045,test/data/MetaInfo/BidDomain23.ili,schema,schema,schema,both rejected
+Profil-schema-045,test/data/MetaInfo/BidDomain23.ili,schema,schema,schema,both rejected
+Standard-schema-046,test/data/MetaInfo/ClassesInTopics23.ili,schema,schema,schema,both rejected
+Profil-schema-046,test/data/MetaInfo/ClassesInTopics23.ili,schema,schema,schema,both rejected
+Standard-schema-047,test/data/MetaInfo/T_Type23.ili,OK,OK,OK,equal
+Profil-schema-047,test/data/MetaInfo/T_Type23.ili,OK,OK,OK,equal
+Standard-schema-048,test/data/MetaInfo/View23.ili,OK,OK,OK,equal
+Profil-schema-048,test/data/MetaInfo/View23.ili,OK,OK,OK,equal
+Standard-schema-049,test/data/MultiCoord24/MultiCoord24.ili,OK,OK,OK,equal
+Profil-schema-049,test/data/MultiCoord24/MultiCoord24.ili,OK,OK,OK,equal
+Standard-schema-050,test/data/MultiLine/MultiLine2.ili,OK,OK,OK,equal
+Profil-schema-050,test/data/MultiLine/MultiLine2.ili,OK,OK,OK,equal
+Standard-schema-051,test/data/MultiPoint/MultiPoint2.ili,OK,OK,OK,equal
+Profil-schema-051,test/data/MultiPoint/MultiPoint2.ili,OK,OK,OK,equal
+Standard-schema-052,test/data/MultiPolyline24/MultiPolyline24.ili,OK,OK,OK,equal
+Profil-schema-052,test/data/MultiPolyline24/MultiPolyline24.ili,OK,OK,OK,equal
+Standard-schema-053,test/data/MultiSurface/MultiSurface2.ili,OK,OK,OK,equal
+Profil-schema-053,test/data/MultiSurface/MultiSurface2.ili,OK,OK,OK,equal
+Standard-schema-054,test/data/MultiSurfaceArea24/MultiSurfaceArea24.ili,OK,OK,OK,equal
+Profil-schema-054,test/data/MultiSurfaceArea24/MultiSurfaceArea24.ili,OK,OK,OK,equal
+Standard-schema-055,test/data/MultipleGeomAttrs/MultipleGeomAttrs1.ili,OK,OK,OK,equal
+Profil-schema-055,test/data/MultipleGeomAttrs/MultipleGeomAttrs1.ili,OK,OK,OK,equal
+Standard-schema-056,test/data/MultipleGeomAttrs/MultipleGeomAttrsExtendedClass.ili,OK,OK,OK,equal
+Profil-schema-056,test/data/MultipleGeomAttrs/MultipleGeomAttrsExtendedClass.ili,OK,OK,OK,equal
+Standard-schema-057,test/data/Naming1smart1/Naming1.ili,OK,OK,OK,equal
+Profil-schema-057,test/data/Naming1smart1/Naming1.ili,OK,OK,OK,equal
+Standard-schema-058,test/data/Oid23/Bid5.ili,schema,schema,schema,both rejected
+Profil-schema-058,test/data/Oid23/Bid5.ili,schema,schema,schema,both rejected
+Standard-schema-059,test/data/Oid23/Oid1.ili,OK,OK,OK,equal
+Profil-schema-059,test/data/Oid23/Oid1.ili,OK,OK,OK,equal
+Standard-schema-060,test/data/Oid23/Oid2.ili,schema,schema,schema,both rejected
+Profil-schema-060,test/data/Oid23/Oid2.ili,schema,schema,schema,both rejected
+Standard-schema-061,test/data/Oid23/Oid3.ili,OK,OK,OK,equal
+Profil-schema-061,test/data/Oid23/Oid3.ili,OK,OK,OK,equal
+Standard-schema-062,test/data/Oid23/Oid5.ili,OK,OK,OK,equal
+Profil-schema-062,test/data/Oid23/Oid5.ili,OK,OK,OK,equal
+Standard-schema-063,test/data/Oid23/Oid6.ili,OK,OK,OK,equal
+Profil-schema-063,test/data/Oid23/Oid6.ili,OK,OK,OK,equal
+Standard-schema-064,test/data/PreAndPostScript/ModelA.ili,OK,OK,OK,equal
+Profil-schema-064,test/data/PreAndPostScript/ModelA.ili,OK,OK,OK,equal
+Standard-schema-065,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,equal
+Profil-schema-065,test/data/ReferenceType/ReferenceExt24.ili,OK,OK,OK,equal
+Standard-schema-066,test/data/ReferenceType/ReferenceExternal24.ili,OK,OK,OK,equal
+Profil-schema-066,test/data/ReferenceType/ReferenceExternal24.ili,OK,OK,OK,equal
+Standard-schema-067,test/data/ReferenceType/ReferenceSimple24.ili,OK,OK,OK,equal
+Profil-schema-067,test/data/ReferenceType/ReferenceSimple24.ili,OK,OK,OK,equal
+Standard-schema-068,test/data/Rounder/Rounding23.ili,OK,OK,OK,equal
+Profil-schema-068,test/data/Rounder/Rounding23.ili,OK,OK,OK,equal
+Standard-schema-069,test/data/Rounder/Rounding24.ili,OK,OK,OK,equal
+Profil-schema-069,test/data/Rounder/Rounding24.ili,OK,OK,OK,equal
+Standard-schema-070,test/data/SRSVerification/ModelA.ili,OK,OK,OK,equal
+Profil-schema-070,test/data/SRSVerification/ModelA.ili,OK,OK,OK,equal
+Standard-schema-071,test/data/Simple/Simple23.ili,OK,OK,OK,equal
+Profil-schema-071,test/data/Simple/Simple23.ili,OK,OK,OK,equal
+Standard-schema-072,test/data/Simple/SimpleCoord23.ili,OK,OK,OK,equal
+Profil-schema-072,test/data/Simple/SimpleCoord23.ili,OK,OK,OK,equal
+Standard-schema-073,test/data/Simple/SimpleInheritance23.ili,OK,OK,OK,equal
+Profil-schema-073,test/data/Simple/SimpleInheritance23.ili,OK,OK,OK,equal
+Standard-schema-074,test/data/Simple/SimpleStruct23.ili,OK,OK,OK,equal
+Profil-schema-074,test/data/Simple/SimpleStruct23.ili,OK,OK,OK,equal
+Standard-schema-075,test/data/UniqueIndex/UniqueIndex24.ili,schema,schema,schema,both rejected
+Profil-schema-075,test/data/UniqueIndex/UniqueIndex24.ili,schema,schema,schema,both rejected
+Standard-schema-076,test/data/Update/Update.ili,OK,OK,OK,equal
+Profil-schema-076,test/data/Update/Update.ili,OK,OK,OK,equal
+Standard-schema-077,test/data/Validation/Simple23.ili,OK,OK,OK,equal
+Profil-schema-077,test/data/Validation/Simple23.ili,OK,OK,OK,equal
+Standard-schema-078,test/data/View/View23.ili,schema,schema,schema,both rejected
+Profil-schema-078,test/data/View/View23.ili,OK,OK,OK,equal
+Standard-schema-079,test/data/XtfVersion/repos/Basis23-20200323.ili,OK,OK,OK,equal
+Profil-schema-079,test/data/XtfVersion/repos/Basis23-20200323.ili,OK,OK,OK,equal
+Standard-schema-080,test/data/XtfVersion/repos/Basis24-20200324.ili,OK,OK,OK,equal
+Profil-schema-080,test/data/XtfVersion/repos/Basis24-20200324.ili,OK,OK,OK,equal

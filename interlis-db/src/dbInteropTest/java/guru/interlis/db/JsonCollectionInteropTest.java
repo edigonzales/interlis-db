@@ -65,7 +65,7 @@ final class JsonCollectionInteropTest {
         assertNested(referenceOutput, fixture.model(), version);
     }
 
-    private static void assertNested(Path output, String model, int version) throws Exception {
+    static void assertNested(Path output, String model, int version) throws Exception {
         var data = readDataSection(output, version);
         var basket = child(data, version == 23 ? model + ".Data" : "Data");
         var owners = orderedOwners(basket, version == 23 ? model + ".Data.Asset" : "Asset", version);
@@ -112,7 +112,7 @@ final class JsonCollectionInteropTest {
         assertValues(referenceOutput, references);
     }
 
-    private static void assertValues(Path output, boolean references) throws Exception {
+    static void assertValues(Path output, boolean references) throws Exception {
         var owners = orderedOwners(child(readDataSection(output, 24), "Data"), "Asset", 24);
         var asset = owners.get("values");
         if (references) {

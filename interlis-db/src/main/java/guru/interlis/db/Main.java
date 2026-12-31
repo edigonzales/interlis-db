@@ -24,17 +24,17 @@ public final class Main {
     private static final String USAGE = """
             Usage: interlis-db export --model NAME [--model NAME]... [--export-model NAME]...
                     [--dataset NAME [--dataset NAME]... | --basket BID [--basket BID]... | --topic MODEL.TOPIC [--topic MODEL.TOPIC]...]
-                    (--gpkg FILE | --pg-url JDBC_URL --schema NAME --user NAME) FILE.xtf
+                    (--gpkg FILE | --filegdb DIRECTORY.gdb | --pg-url JDBC_URL --schema NAME --user NAME) FILE.xtf
                    interlis-db import --model NAME [--model NAME]... [--dataset NAME] [--raw-scalar-text]
                     [--basket BID]... [--topic MODEL.TOPIC]...
-                    (--gpkg FILE | --pg-url JDBC_URL --schema NAME --user NAME) FILE.xtf [FILE.xtf]...
+                    (--gpkg FILE | --filegdb DIRECTORY.gdb | --pg-url JDBC_URL --schema NAME --user NAME) FILE.xtf [FILE.xtf]...
                    interlis-db update --model NAME [--model NAME]... --dataset NAME
                     [--basket BID]... [--topic MODEL.TOPIC]...
-                    (--gpkg FILE | --pg-url JDBC_URL --schema NAME --user NAME) FILE.xtf [FILE.xtf]...
+                    (--gpkg FILE | --filegdb DIRECTORY.gdb | --pg-url JDBC_URL --schema NAME --user NAME) FILE.xtf [FILE.xtf]...
                    interlis-db replace --model NAME [--model NAME]... --dataset NAME
-                    (--gpkg FILE | --pg-url JDBC_URL --schema NAME --user NAME) FILE.xtf [FILE.xtf]...
+                    (--gpkg FILE | --filegdb DIRECTORY.gdb | --pg-url JDBC_URL --schema NAME --user NAME) FILE.xtf [FILE.xtf]...
                    interlis-db delete --model NAME [--model NAME]... --dataset NAME
-                    (--gpkg FILE | --pg-url JDBC_URL --schema NAME --user NAME)
+                    (--gpkg FILE | --filegdb DIRECTORY.gdb | --pg-url JDBC_URL --schema NAME --user NAME)
                    interlis-db schemaimport --model NAME [--model NAME]...
                     [--add-models] [--create-basket-col] [--create-tid-col]
                     [--default-epsg CODE] [--multi-srs [--alt-srs-model ORIGINAL=ALTERNATE]]
@@ -48,7 +48,7 @@ public final class Main {
                     [--create-unique] [--create-num-checks] [--create-text-checks] [--create-date-time-checks]
                     [--sql-not-null] [--create-mandatory-checks] [--create-meta-info]
                     [--stroke-arcs] [--create-geom-index] [--one-geom-per-table | --gpkg-multi-geom-per-table]
-                    (--gpkg FILE | --pg-url JDBC_URL --schema NAME --user NAME) MODEL.ili
+                    (--gpkg FILE | --filegdb DIRECTORY.gdb | --pg-url JDBC_URL --schema NAME --user NAME) MODEL.ili
             Use --config FILE on import, update, replace or export to enable validation with a local validator INI.
             Import names a dataset from the input file when --dataset is omitted in a schema with T_basket.
             Export selects whole models by default, or the given datasets, baskets or topics.
@@ -108,7 +108,7 @@ public final class Main {
     private enum Command { IMPORT, REPLACE, UPDATE, DELETE, EXPORT, SCHEMAIMPORT }
 
     private static final class NativeOptions {
-        private static final Set<String> NAMES = Set.of("--config", "--gpkg", "--pg-url", "--schema", "--user",
+        private static final Set<String> NAMES = Set.of("--config", "--gpkg", "--filegdb", "--pg-url", "--schema", "--user",
                 "--default-epsg", "--alt-srs-model", "--inheritance");
 
         private static final Set<String> ENUM_OPTIONS = Set.of("--create-enum-col-as-itf-code",
@@ -246,13 +246,18 @@ public final class Main {
                 throw new IllegalArgumentException("update and replace require --dataset");
             }
             String gpkgPath = flags.get("--gpkg");
+            String fileGdbPath = flags.get("--filegdb");
+            if (gpkgPath != null && fileGdbPath != null) {
+                throw new IllegalArgumentException("Choose a single database with --gpkg, --filegdb or --pg-url");
+            }
             String pgUrl = flags.get("--pg-url");
             String schema = flags.get("--schema");
             String user = flags.get("--user");
             Path gpkg = gpkgPath == null ? null : Path.of(gpkgPath).toAbsolutePath().normalize();
-            if (gpkg != null) {
+            Path database = fileGdbPath == null ? gpkg : Path.of(fileGdbPath).toAbsolutePath().normalize();
+            if (database != null) {
                 if (pgUrl != null || schema != null || user != null) {
-                    throw new IllegalArgumentException("Choose a single database with --gpkg or --pg-url");
+                    throw new IllegalArgumentException("Choose a single database with --gpkg, --filegdb or --pg-url");
                 }
             } else if (pgUrl == null || !pgUrl.startsWith("jdbc:postgresql:") || schema == null || user == null) {
                 throw new IllegalArgumentException("PostgreSQL needs a JDBC PostgreSQL URL, --schema and --user");
@@ -327,15 +332,16 @@ public final class Main {
                     schemaFlags.contains("--create-enum-txt-col"), schemaFlags.contains("--beautify-enum-disp-name"),
                     enumLookup);
             var srsModels = Optional.ofNullable(alternateSrsModel).map(value -> DbCrsPair.Models.parse(value, models.getFirst()));
-            var target = BackendRegistry.STANDARD.bind(gpkg == null ? "postgis" : "gpkg",
-                    new BackendRegistry.ConnectionOptions(gpkg, pgUrl, schema, user));
+            String backend = fileGdbPath != null ? "filegdb" : gpkg == null ? "postgis" : "gpkg";
+            var target = BackendRegistry.STANDARD.bind(backend,
+                    new BackendRegistry.ConnectionOptions(database, pgUrl, schema, user));
             var dataset = datasets.isEmpty() ? null : datasets.getFirst();
             DatabaseCommand operation = switch (command) {
                 case EXPORT -> new ExportData(new Query(datasets, baskets, topics, exportModels, IdPolicy.NATIVE, validate, null, null), file);
                 case DELETE -> new DeleteDataset(dataset);
                 case SCHEMAIMPORT -> {
                     var schemaOptionsForPlan = new Schema(file, modelFiles, schemaFlags.contains("--create-geom-index"),
-                            oneGeometryPerTable || (gpkg != null && !multipleGeoPackageGeometries), defaultEpsg, multiSrs, schemaOptions, SchemaPlan.SequenceBounds.DEFAULT);
+                            oneGeometryPerTable || (database != null && !multipleGeoPackageGeometries), defaultEpsg, multiSrs, schemaOptions, SchemaPlan.SequenceBounds.DEFAULT);
                     yield addModels ? new ExtendSchema(schemaOptionsForPlan, epsg != null,
                             oneGeometryPerTable || multipleGeoPackageGeometries)
                             : new CreateSchema(schemaOptionsForPlan, srsModels, inheritance, transformations, strokeArcs, enumOptions, sqlNotNull, SqlNames.Options.DEFAULT, List.of(),

@@ -16,7 +16,7 @@ final class DuckDbSql extends SqlDialect {
         return "CASE WHEN octet_length(" + field + ") > " + JdbcValues.BLACKBOX_BINARY_LIMIT
                 + " THEN error('Oversized binary') ELSE " + field + " END";
     }
-    @Override String referenceArrayJoin(String field) { throw new DbException("DuckDB arrays are unsupported"); }
+    @Override String referenceArrayJoin(String field, String target, String rowId) { throw new DbException("DuckDB arrays are unsupported"); }
     @Override String referenceArrayElement() { throw new DbException("DuckDB arrays are unsupported"); }
     @Override void fetchInPages(PreparedStatement statement) { }
 

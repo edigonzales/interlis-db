@@ -96,7 +96,7 @@ testing.suites {
         targets.configureEach {
             testTask.configure {
                 // Optional qualification jobs use external input and produce per-run reports.
-                def qualification = ['ILI2DB_JOB_REPORT', 'ILI2DB_U_SOURCES', 'ILI2DB_SCHEMA_REPLAY'].any {
+                def qualification = ['ILI2DB_JOB_REPORT', 'ILI2DB_U_SOURCES', 'ILI2DB_SCHEMA_REPLAY', 'FILEGDB_CORPUS'].any {
                     providers.environmentVariable(it).isPresent()
                 }
                 inputs.property('qualification', qualification)
@@ -162,9 +162,24 @@ publishing.publications.mavenJava {
 }
 
 // Preserve the archive layout expected by existing java -jar jobs.
-['ili2gpkg', 'ili2pg', 'ili2duckdb'].each { tool ->
+def starters = ['ili2gpkg', 'ili2pg', 'ili2duckdb']
+if (providers.gradleProperty('filegdb4jDir').isPresent()) {
+    configurations.create('fileGdbDriver')
+    dependencies.add('fileGdbDriver', 'ch.so.agi:filegdb4j-jdbc:0.1.0-SNAPSHOT')
+    configurations.dbTestRuntimeOnly.extendsFrom(configurations.fileGdbDriver)
+    configurations.dbInteropTestRuntimeOnly.extendsFrom(configurations.fileGdbDriver)
+    ['dbTest', 'dbInteropTest'].each { suite ->
+        tasks.named(suite) { systemProperty 'filegdb', 'true' }
+    }
+    distributions.main.contents.into('lib') { from configurations.fileGdbDriver }
+    tasks.named('startScripts') { classpath += configurations.fileGdbDriver }
+    tasks.named('run') { classpath += configurations.fileGdbDriver }
+    starters.add('ili2filegdb')
+}
+starters.each { tool ->
     def name = "${tool}-${ili2dbReferenceVersion}"
     def dependencies = configurations.runtimeClasspath.filter { tool == 'ili2duckdb' || !it.name.startsWith('duckdb_jdbc-') }
+    if (tool == 'ili2filegdb') dependencies = dependencies + configurations.fileGdbDriver
     def launcher = tasks.register("${tool}Launcher", Jar) {
         dependsOn tasks.jar, configurations.runtimeClasspath
         archiveFileName = "${name}.jar"
@@ -189,6 +204,19 @@ publishing.publications.mavenJava {
         into('licenses') {
             from rootProject.file('packaging/licenses')
             from rootProject.file('testdata/reference/unicode/17.0.0/UNICODE-LICENSE.txt')
+        }
+    }
+    if (tool == 'ili2filegdb') {
+        // All FileGDB process tests use this read-only installation and private work directories.
+        def installed = layout.buildDirectory.dir('filegdb-test-install')
+        def unpack = tasks.register('installFileGdbTestCli', Sync) {
+            dependsOn distribution
+            from { zipTree(distribution.get().archiveFile.get().asFile) }
+            into installed
+        }
+        tasks.named('dbInteropTest') {
+            dependsOn unpack
+            systemProperty 'filegdb.install', installed.get().asFile.absolutePath
         }
     }
     tasks.assemble.dependsOn(distribution)

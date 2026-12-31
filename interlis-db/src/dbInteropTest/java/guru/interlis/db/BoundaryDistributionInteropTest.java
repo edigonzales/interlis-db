@@ -76,7 +76,7 @@ final class BoundaryDistributionInteropTest extends DistributionJob {
         }
     }
 
-    private static List<BigDecimal> coordinates(String xml) throws Exception {
+    static List<BigDecimal> coordinates(String xml) throws Exception {
         var values = new ArrayList<BigDecimal>();
         var parser = XMLInputFactory.newFactory().createXMLStreamReader(new StringReader(xml));
         try {

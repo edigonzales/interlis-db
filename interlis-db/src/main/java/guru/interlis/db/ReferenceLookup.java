@@ -79,7 +79,7 @@ final class ReferenceLookup {
         // Scope the CTE to the derived table so it cannot shadow a GeoPackage class named Requested.
         String sql = "SELECT ref." + db.rowId() + ", " + (mapping.hasBasketColumn() ? "basket." + T_ILI_TID : "NULL")
                 + discriminator + basketTopic + ", req.slot FROM " + db.table(root.name()) + " ref" + baskets
-                + " JOIN (WITH requested(slot, tid, bid) AS (VALUES " + requests + ") SELECT * FROM requested) req"
+                + db.sql().referenceRequests(requests.toString())
                 + " ON " + tidExpression(root, "ref") + " = req.tid"
                 + " WHERE " + topic + scope + fragment;
         int slotIndex = 3 + (root.hasDiscriminator() ? 1 : 0) + (mapping.hasBasketColumn() ? 1 : 0);
