@@ -1,0 +1,107 @@
+Starter,Fall,Anlage,Schreiben,Lesen,Rückwechsel,Ergebnis,Grund,Prozesstest
+ili2gpkg,m1,OK,OK,OK,OK,geprüft,,ImportProfileExchangeTest.geoPackage
+ili2gpkg,m2,beide abgelehnt,entfällt,entfällt,entfällt,Negativkontrolle,"epsg mit Geometrie scheitert bereits bei Anlage, EPSG separat geprüft",SizeAndArchiveExchangeTest.geoPackage
+ili2gpkg,m3,nur Original,beide abgelehnt,entfällt,entfällt,gesperrt,kein befüllter Bestand nach Importfehler,ControlExchangeTest.geoPackage
+ili2gpkg,m4,OK,OK,OK,OK,geprüft,,ControlExchangeTest.geoPackage
+ili2gpkg,m5,nur Original,beide abgelehnt,entfällt,entfällt,gesperrt,kein befüllter Bestand nach Importfehler,ControlExchangeTest.geoPackage
+ili2gpkg,m6,OK,OK,OK,OK,geprüft,,ArrayTextExchangeTest.geoPackage
+ili2gpkg,m7,OK,Ersatz abgelehnt,entfällt,entfällt,gesperrt,"Mehrfachwerte als Text, Wertverlust im Original",ArrayTextExchangeTest.geoPackage
+ili2gpkg,m8,nur Original,beide abgelehnt,entfällt,entfällt,gesperrt,kein befüllter Bestand nach Importfehler,ControlExchangeTest.geoPackage
+ili2gpkg,m9,OK,beide abgelehnt,entfällt,entfällt,gesperrt,kein befüllter Bestand nach Importfehler,ControlExchangeTest.geoPackage
+ili2gpkg,m10,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m11,OK,OK,OK,OK,geprüft,,ControlExchangeTest.geoPackage
+ili2gpkg,m12,OK,OK,OK,OK,geprüft,,ImportProfileExchangeTest.geoPackage
+ili2gpkg,m13,OK,OK,OK,OK,geprüft,,ImportProfileExchangeTest.geoPackage
+ili2gpkg,m14,OK,OK,OK,OK,geprüft,,ImportProfileExchangeTest.geoPackage
+ili2gpkg,m15,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m16,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m17,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m18,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m19,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m20,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m21,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m22,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m23,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2gpkg,m24,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.geoPackage
+ili2pg,m1,OK,OK,OK,OK,geprüft,,ImportProfileExchangeTest.postgis
+ili2pg,m2,beide abgelehnt,entfällt,entfällt,entfällt,Negativkontrolle,"epsg mit Geometrie scheitert bereits bei Anlage, EPSG separat geprüft",SizeAndArchiveExchangeTest.postgis
+ili2pg,m3,nur Original,beide abgelehnt,entfällt,entfällt,gesperrt,kein befüllter Bestand nach Importfehler,ControlExchangeTest.postgis
+ili2pg,m4,OK,OK,OK,OK,geprüft,,ControlExchangeTest.postgis
+ili2pg,m5,nur Original,beide abgelehnt,entfällt,entfällt,gesperrt,kein befüllter Bestand nach Importfehler,ControlExchangeTest.postgis
+ili2pg,m6,OK,OK,OK,OK,geprüft,,ArrayTextExchangeTest.postgis
+ili2pg,m7,OK,beide abgelehnt,entfällt,entfällt,gesperrt,"Mehrfachwerte als Text, Importfehler im Original",ArrayTextExchangeTest.postgis
+ili2pg,m8,nur Original,beide abgelehnt,entfällt,entfällt,gesperrt,kein befüllter Bestand nach Importfehler,ControlExchangeTest.postgis
+ili2pg,m9,OK,beide abgelehnt,entfällt,entfällt,gesperrt,kein befüllter Bestand nach Importfehler,ControlExchangeTest.postgis
+ili2pg,m10,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m11,OK,OK,OK,OK,geprüft,,ControlExchangeTest.postgis
+ili2pg,m12,OK,OK,OK,OK,geprüft,,ImportProfileExchangeTest.postgis
+ili2pg,m13,OK,OK,OK,OK,geprüft,,ImportProfileExchangeTest.postgis
+ili2pg,m14,OK,OK,OK,OK,geprüft,,ImportProfileExchangeTest.postgis
+ili2pg,m15,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m16,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m17,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m18,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m19,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m20,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m21,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m22,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m23,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2pg,m24,OK,OK,OK,OK,geprüft,,DiscriminatorExchangeTest.postgis
+ili2gpkg,read0,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ControlExchangeTest.geoPackage
+ili2gpkg,read1,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ProfileReplayExchangeTest.geoPackage
+ili2gpkg,read2,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.geoPackage
+ili2gpkg,read3,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,SizeAndArchiveExchangeTest.geoPackage
+ili2gpkg,read4,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.geoPackage
+ili2gpkg,read5,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.geoPackage
+ili2gpkg,read6,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,SizeAndArchiveExchangeTest.geoPackage
+ili2gpkg,read7,OK,OK,nur Original,entfällt,bewusst abweichend,"Dataset würde Basketfilter übergehen, bisherige Datei bleibt erhalten",SizeAndArchiveExchangeTest.geoPackage
+ili2gpkg,read8,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.geoPackage
+ili2gpkg,read9,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.geoPackage
+ili2gpkg,read10,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.geoPackage
+ili2gpkg,read11,OK,OK,beide abgelehnt,entfällt,Negativkontrolle,"kein gültiger Modellauftrag, keine Ausgabedatei",ControlExchangeTest.geoPackage
+ili2gpkg,readBare,OK,OK,beide abgelehnt,entfällt,Negativkontrolle,"kein gültiger Modellauftrag, keine Ausgabedatei",ControlExchangeTest.geoPackage
+ili2gpkg,validate,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ProfileReplayExchangeTest.geoPackage
+ili2gpkg,validateFalse,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ProfileReplayExchangeTest.geoPackage
+ili2gpkg,schema0,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2gpkg,schema1,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2gpkg,schema2,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2gpkg,schema3,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2gpkg,schema4,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2gpkg,schema5,OK,OK,OK,OK,geprüft,,SizeAndArchiveExchangeTest.geoPackage
+ili2gpkg,schema6,OK,OK,OK,OK,geprüft,,ControlExchangeTest.geoPackage
+ili2gpkg,write0,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2gpkg,write1,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2gpkg,write2,OK,OK,OK,OK,geprüft,,SizeAndArchiveExchangeTest.geoPackage
+ili2gpkg,write3,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2gpkg,write4,OK,OK,OK,INI-Wechsel,geprüft,"INI aus Gegeninstallation, Prüfung und Export auf demselben Bestand",ProfileReplayExchangeTest.geoPackage
+ili2gpkg,write5,OK,OK,OK,OK,geprüft,,SizeAndArchiveExchangeTest.geoPackage
+ili2gpkg,write6,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.geoPackage
+ili2pg,read0,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ControlExchangeTest.postgis
+ili2pg,read1,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ProfileReplayExchangeTest.postgis
+ili2pg,read2,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.postgis
+ili2pg,read3,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,SizeAndArchiveExchangeTest.postgis
+ili2pg,read4,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.postgis
+ili2pg,read5,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.postgis
+ili2pg,read6,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,SizeAndArchiveExchangeTest.postgis
+ili2pg,read7,OK,OK,nur Original,entfällt,bewusst abweichend,"Dataset würde Basketfilter übergehen, bisherige Datei bleibt erhalten",SizeAndArchiveExchangeTest.postgis
+ili2pg,read8,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.postgis
+ili2pg,read9,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.postgis
+ili2pg,read10,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ArgumentExchangeTest.postgis
+ili2pg,read11,OK,OK,beide abgelehnt,entfällt,Negativkontrolle,"kein gültiger Modellauftrag, keine Ausgabedatei",ControlExchangeTest.postgis
+ili2pg,readBare,OK,OK,beide abgelehnt,entfällt,Negativkontrolle,"kein gültiger Modellauftrag, keine Ausgabedatei",ControlExchangeTest.postgis
+ili2pg,validate,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ProfileReplayExchangeTest.postgis
+ili2pg,validateFalse,OK,OK,OK,entfällt,geprüft,reiner Leseauftrag ohne Datenbankänderung,ProfileReplayExchangeTest.postgis
+ili2pg,schema0,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis
+ili2pg,schema1,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis
+ili2pg,schema2,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis
+ili2pg,schema3,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis
+ili2pg,schema4,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis
+ili2pg,schema5,OK,OK,OK,OK,geprüft,,SizeAndArchiveExchangeTest.postgis
+ili2pg,schema6,OK,OK,OK,OK,geprüft,,ControlExchangeTest.postgis
+ili2pg,write0,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis
+ili2pg,write1,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis
+ili2pg,write2,OK,OK,OK,OK,geprüft,,SizeAndArchiveExchangeTest.postgis
+ili2pg,write3,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis
+ili2pg,write4,OK,OK,OK,INI-Wechsel,geprüft,"INI aus Gegeninstallation, Prüfung und Export auf demselben Bestand",ProfileReplayExchangeTest.postgis
+ili2pg,write5,OK,OK,OK,OK,geprüft,,SizeAndArchiveExchangeTest.postgis
+ili2pg,write6,OK,OK,OK,OK,geprüft,,ArgumentExchangeTest.postgis

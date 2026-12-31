@@ -126,8 +126,9 @@ testing.suites {
                 systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
                 systemProperty 'junit.jupiter.execution.parallel.mode.default', 'concurrent'
                 systemProperty 'junit.jupiter.execution.parallel.config.strategy', 'fixed'
-                systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', '2'
-                systemProperty 'junit.jupiter.execution.parallel.config.fixed.max-pool-size', '2'
+                def workers = name == 'dbInteropTest' ? providers.gradleProperty('interopWorkers').getOrElse('2') : '2'
+                systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', workers
+                systemProperty 'junit.jupiter.execution.parallel.config.fixed.max-pool-size', workers
                 systemProperty 'duckdbSpatial', duckdbSpatial
                 jvmArgs '--enable-native-access=duckdb.jdbc,org.xerial.sqlitejdbc'
                 jvmArgs '--add-reads=guru.interlis.db=ALL-UNNAMED'

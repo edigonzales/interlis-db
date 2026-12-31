@@ -1230,3 +1230,7 @@ Der gezielte Abschlusslauf mit JDK 25 und installiertem spatial bestand 66 JVM-T
 `FilterExchangeTest` vergleicht auf beiden Hauptanbietern zwei Datensätze mit je zwei Topics in beiden Argumentreihenfolgen. Es prüft BIDs, TIDs, den Erhalt der Ausgabedatei bei zu weiter Auswahl, die Ablehnung gefilterter Löschungen und den Rollback bei leerer Ersatzlieferung. Der vollständige Ersatz mit gefiltertem **Eingang** bleibt durch `MutationDistributionInteropTest` abgedeckt.
 
 `SizeAndArchiveExchangeTest` prüft JDBC-Hinweise, ZIP-Import samt Schlüssel, unzulässige Einträge, späten SQL-Fehler, SETTINGS, INI und Rückexport mit und ohne Koordinaten. Bewusste Grenzen sind negative Grössen und der erweiternde Filter in read7. Bei m2 lehnen beide Werkzeuge die Anlage mit kleingeschriebener Autorität ab.
+
+## Etappe AL
+
+Der [Freigabebericht](parity-al/README.md) verknüpft 106 Fälle mit den laufenden Tests. `ControlExchangeTest` benötigt die aus dem Referenz-Commit extrahierten Eingaben. `WorkflowExchangeTest` prüft Modellergänzung, zwei Updates mit externem Verweis und einen ZIP-Auftrag mit Fehlerwiederholung. `--workers` steuert in der Qualifikation auch die Zahl paralleler Interop-Tests. Der normale dienstfreie JVM-Lauf bleibt unverändert.

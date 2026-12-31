@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import static guru.interlis.db.DbTestSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,19 +42,25 @@ abstract class DistributionJob {
         var dist = original ? "reference" : "replacement";
         var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-XX:TieredStopAtLevel=1", "--enable-native-access=ALL-UNNAMED", "-Duser.home=" + work,
-                "-jar", dist + "/" + name + ".jar", "--modeldir", String.join(";", search)));
+                "-jar", "installed/" + name + ".jar", "--modeldir", String.join(";", search)));
         command.addAll(connectionOptions());
         command.addAll(List.of(args));
         var log = work.resolve(++sequence + ".log");
         var stdout = work.resolve(sequence + ".stdout");
-        var process = new ProcessBuilder(command).directory(work.toFile())
-                .redirectError(log.toFile()).redirectOutput(stdout.toFile()).start();
+        int code;
+        Path installed = Files.move(work.resolve(dist), work.resolve("installed"));
         try {
-            assertTrue(process.waitFor(timeoutSeconds(), java.util.concurrent.TimeUnit.SECONDS), log.toString());
+            var process = new ProcessBuilder(command).directory(work.toFile())
+                    .redirectError(log.toFile()).redirectOutput(stdout.toFile()).start();
+            try {
+                assertTrue(process.waitFor(timeoutSeconds(), java.util.concurrent.TimeUnit.SECONDS), log.toString());
+                code = process.exitValue();
+            } finally {
+                if (process.isAlive()) process.destroyForcibly().waitFor();
+            }
         } finally {
-            if (process.isAlive()) process.destroyForcibly();
+            Files.move(installed, work.resolve(dist));
         }
-        int code = process.exitValue();
         assertTrue(Files.readString(stdout).isBlank(), () -> "Unexpected stdout from " + dist + " " + List.of(args));
         var text = logText(log, db.password);
         // 5.5.2 leaves an invalid sequence argument to Long.parseLong in the launcher.
@@ -63,6 +71,22 @@ abstract class DistributionJob {
     }
 
     int timeoutSeconds() { return 90; }
+
+    /** Compare all user and metadata table counts before and after failed writes. */
+    Map<String, String> rowCounts() throws Exception {
+        if (!db.postgis() && !Files.exists(db.file)) return Map.of();
+        try (var sql = db.connect()) {
+            var counts = new TreeMap<String, String>();
+            var tables = catalogKeys(sql, db.postgis()
+                    ? "SELECT tablename FROM pg_tables WHERE schemaname='" + db.schema() + "'"
+                    : "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+            for (String table : tables) {
+                var name = Database.qualified(db.postgis() ? db.schema() : "main", table);
+                counts.put(table, scalar(sql, "SELECT count(*) FROM " + name));
+            }
+            return counts;
+        }
+    }
 
     DbSchemaCatalog catalog() throws Exception {
         try (var sql = db.connect()) { return DbSchemaCatalog.physical(sql, db.postgis(), db.schema()); }

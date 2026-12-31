@@ -34,6 +34,8 @@ REQUIRED = {
     "ProfileReplayExchangeTest": BACKENDS,
     "ArgumentExchangeTest": BACKENDS,
     "FilterExchangeTest": BACKENDS,
+    "ControlExchangeTest": BACKENDS,
+    "WorkflowExchangeTest": BACKENDS,
     "SizeAndArchiveExchangeTest": BACKENDS,
     "MandatoryDistributionInteropTest": BACKENDS | {"extendPostgis", "extendGeoPackage"},
     "OperationsDistributionInteropTest": BACKENDS,
@@ -153,6 +155,8 @@ def check_probes(work, probes, executed):
         for job in ("scripts", "attachments"):
             verified(tool, job, "OperationsDistributionInteropTest", {backend})
         verified(tool, "volume", "JobExchangeTest", {backend + "Defaults", backend + "Aligned"})
+    if len(result) != 87 or len({row[:2] for row in result}) != 87:
+        raise SystemExit("Incomplete or duplicated AD profiles")
     with (work / "profiles.csv").open("x", encoding="utf-8", newline="") as stream:
         csv.writer(stream, lineterminator="\n").writerows([("Starter", "Auftrag", "Status"), *result])
 
@@ -237,6 +241,87 @@ def check_reports(work):
     return interop
 
 
+def check_transfers(work):
+    def variants(path):
+        rows = read(path)
+        keys = {(r["Backend"], r["Profil"], r["XTF"]): r for r in rows}
+        if len(rows) != 364 or len(keys) != len(rows):
+            raise SystemExit(f"Incomplete or duplicate transfer variants in {path}")
+        valid = {key for key, row in keys.items() if not key[1].endswith("-off") and
+                 all(row[field] == "gleich" for field in ("VergleichRef", "VergleichDB", "ImporteViaRef", "ImporteViaDB"))}
+        return keys.keys(), valid
+
+    baseline, required = variants(DOCS / "parity-s/transfer.csv")
+    actual, equal = variants(work / "transfer/transfer.csv")
+    if len(required) != 297 or actual != baseline or required != equal:
+        raise SystemExit(f"Changed transfer matrix or changed validated variants: {sorted(required ^ equal)}")
+    return len(equal)
+
+
+# The columns describe the process assertions exercised by the named suite.
+# A rejected job and a successful job must never be counted as the same outcome.
+def check_cases(work, executed):
+    groups = {
+        "DiscriminatorExchangeTest": "m10 m15 m16 m17 m18 m19 m20 m21 m22 m23 m24",
+        "ImportProfileExchangeTest": "m1 m12 m13 m14",
+        "ArrayTextExchangeTest": "m6 m7",
+        "ProfileReplayExchangeTest": "read1 validate validateFalse write4",
+        "ArgumentExchangeTest": "read2 read4 read5 read8 read9 read10 schema0 schema1 schema2 schema3 schema4 write0 write1 write3 write6",
+        "SizeAndArchiveExchangeTest": "m2 read3 read6 read7 schema5 write2 write5",
+        "ControlExchangeTest": "m3 m4 m5 m8 m9 m11 read0 read11 readBare schema6",
+    }
+    evidence = {}
+    for suite, names in groups.items():
+        for job in names.split():
+            if job in evidence:
+                raise SystemExit(f"Duplicate evidence for {job}")
+            evidence[job] = suite
+    inputs = DOCS / "parity-after-ae"
+    rows = read(inputs / "mapping.csv") + read(inputs / "cli.csv")
+    expected = {(tool, key) for tool in TOOLS[:2] for key in evidence}
+    if len(rows) != 106 or len(expected) != 106 or {(r["Starter"], r["Fall"]) for r in rows} != expected:
+        raise SystemExit("Missing or duplicate post-AE cases")
+    if sum(r["Befund"] == "Kontrolle" for r in rows) != 26:
+        raise SystemExit("Unexpected number of control cases")
+    with (work / "after-ae.csv").open("x", encoding="utf-8", newline="") as stream:
+        out = csv.writer(stream, lineterminator="\n")
+        out.writerow(["Starter", "Fall", "Anlage", "Schreiben", "Lesen", "Rückwechsel", "Ergebnis", "Grund", "Prozesstest"])
+        for row in rows:
+            tool, job = row["Starter"], row["Fall"]
+            method = "geoPackage" if tool == "ili2gpkg" else "postgis"
+            suite = evidence[job]
+            if method not in executed.get(suite, set()):
+                raise SystemExit(f"No process evidence for {tool} {job}")
+            create = write = read_job = back = "OK"
+            outcome, reason = "geprüft", ""
+            if job in {"read11", "readBare"}:
+                read_job, back, outcome = "beide abgelehnt", "entfällt", "Negativkontrolle"
+                reason = "kein gültiger Modellauftrag, keine Ausgabedatei"
+            elif job == "m2":
+                create, write, read_job, back = "beide abgelehnt", "entfällt", "entfällt", "entfällt"
+                outcome, reason = "Negativkontrolle", "epsg mit Geometrie scheitert bereits bei Anlage, EPSG separat geprüft"
+            elif job in {"m3", "m5", "m8", "m9"}:
+                if job != "m9":
+                    create = "nur Original"
+                write, read_job, back = "beide abgelehnt", "entfällt", "entfällt"
+                outcome, reason = "gesperrt", "kein befüllter Bestand nach Importfehler"
+            elif job == "m7":
+                write = "beide abgelehnt" if tool == "ili2pg" else "Ersatz abgelehnt"
+                read_job, back = "entfällt", "entfällt"
+                outcome = "gesperrt"
+                reason = "Mehrfachwerte als Text, " + ("Wertverlust im Original" if tool == "ili2gpkg" else "Importfehler im Original")
+            elif job == "read7":
+                read_job, back = "nur Original", "entfällt"
+                outcome, reason = "bewusst abweichend", "Dataset würde Basketfilter übergehen, bisherige Datei bleibt erhalten"
+            elif job.startswith("read") or job.startswith("validate"):
+                back = "entfällt"
+                reason = "reiner Leseauftrag ohne Datenbankänderung"
+            elif job == "write4":
+                reason = "INI aus Gegeninstallation, Prüfung und Export auf demselben Bestand"
+                back = "INI-Wechsel"
+            out.writerow([tool, job, create, write, read_job, back, outcome, reason, suite + "." + method])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path, help="ili2db Git repository containing the 5.5.2 commit")
@@ -265,22 +350,22 @@ def main():
     run([*gradle, ":interlis-db:downloadIli2dbReferences", *[f":interlis-db:{tool}Zip" for tool in TOOLS]])
     baseline = hashes()
     (work / "archives.sha256").write_text("".join(f"{v}  {k}\n" for k, v in baseline.items()), encoding="utf-8")
-    run([*gradle, "-x", ":interlis-db:downloadIli2dbReferences", ":interlis-db:test", "--rerun", ":interlis-db:check", ":interlis-db:dbTest", "--rerun",
+    run([*gradle, f"-PinteropWorkers={args.workers}", "-x", ":interlis-db:downloadIli2dbReferences", ":interlis-db:test", "--rerun", ":interlis-db:check", ":interlis-db:dbTest", "--rerun",
          ":interlis-db:dbInteropTest", "--rerun"], ILI2DB_JOB_REPORT=str(work / "jobs"),
         ILI2DB_U_SOURCES=str(work / "test/data"), ILI2DB_PROBES=str(work / "probes"))
     executed = check_reports(work)
     check_duckdb(work)
+    check_cases(work, executed)
     for stage, flags in (("schema", ["--schema-matrix", "--verify-physical"]), ("transfer", ["--transfer-matrix"])):
         if hashes() != baseline:
             raise SystemExit(f"ZIP changed before {stage}")
         run([*replay, *flags, work, work / stage])
     if hashes() != baseline:
         raise SystemExit("ZIP changed during transfer replay")
-    tests = read(work / "transfer/transfer.csv")
-    equal = sum(not r["Profil"].endswith("-off") and all(r[key] == "gleich" for key in
-                ("VergleichRef", "VergleichDB", "ImporteViaRef", "ImporteViaDB")) for r in tests)
-    if equal < 297:
-        raise SystemExit(f"Only {equal} validated two-way transfers")
+    schemas = read(work / "schema/comparison.csv")
+    if len(schemas) != 348 or len({(r["Backend"], r["Profil"], r["ILI"]) for r in schemas}) != 348:
+        raise SystemExit("Incomplete or duplicated schema matrix")
+    equal = check_transfers(work)
     check_probes(work, probes, executed)
     (work / "qualified").write_text(f"{equal} transfers\n", encoding="utf-8")
 
