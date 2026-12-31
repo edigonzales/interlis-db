@@ -26,9 +26,10 @@ final class DbTransfer {
     }
 
     static void importData(Database db, DbMapping mapping, String dataset, DatabaseCommand.Delivery data,
-                           WriteMode mode, boolean boundModels, boolean explicitModels, java.io.PrintWriter diagnostics, ValidationPolicy policy, CancellationToken token)
+                           WriteMode mode, Set<TransferRule> rules, boolean explicitModels, java.io.PrintWriter diagnostics, ValidationPolicy policy, CancellationToken token)
             throws IOException, SQLException {
         token.throwIfCancellationRequested();
+        boolean boundModels = rules.contains(TransferRule.BOUND_MODELS);
         var files = data.files();
         boolean rawScalarText = data.rawScalarText();
         var options = new ImportSession.Options(dataset, files.getLast().path().getFileName().toString(), mode,
@@ -38,7 +39,7 @@ final class DbTransfer {
                 ? explicitModels ? Set.copyOf(ModelSelection.header(files, token).names())
                 : StoredLayout.siblingModels(db, mapping.plan()) : Set.<String>of();
         try (var validation = new DbValidation(db, mapping, data.validate(), data.round(), data.selection().filtered(), token,
-                boundModels, false, diagnostics, policy);
+                rules, false, diagnostics, policy);
              var delivery = new ImportSession(db, mapping, options, token)) {
             // SQL resolves all selected files as one delivery. In the validation view
             // the same identities must be visible even for references into later files.

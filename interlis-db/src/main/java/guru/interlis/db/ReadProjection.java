@@ -41,7 +41,7 @@ final class ReadProjection {
 
     static ReadProjection prepare(Database db, DbMapping mapping, CancellationToken token,
                                   DatabaseCommand.IdPolicy ids) throws SQLException {
-        if (ids != DatabaseCommand.IdPolicy.NATIVE) return new ReadProjection(db, mapping, null, ids);
+        if (ids != DatabaseCommand.IdPolicy.AUTO) return new ReadProjection(db, mapping, null, ids);
         var reserved = new HashSet<String>();
         var tables = new ArrayList<String>();
         if (mapping.hasBasketColumn()) tables.add(db.technicalTable(BASKET));
@@ -72,7 +72,7 @@ final class ReadProjection {
     }
 
     IdOrigin origin(String id) {
-        if (ids != DatabaseCommand.IdPolicy.NATIVE) return IdOrigin.SOURCE;
+        if (ids != DatabaseCommand.IdPolicy.AUTO) return IdOrigin.SOURCE;
         return id != null && id.startsWith(prefix) ? IdOrigin.SYNTHETIC : IdOrigin.SOURCE;
     }
 

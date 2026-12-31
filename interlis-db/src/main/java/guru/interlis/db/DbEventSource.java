@@ -64,19 +64,19 @@ final class DbEventSource {
     private final TransferReceiver receiver;
     private final ReadProjection layout;
     private final RowValues decoder;
-    private final DatabaseCommand.Profile profile;
+    private final java.util.Set<TransferRule> rules;
 
     DbEventSource(Database db, DbMapping mapping, TransferReceiver receiver, CancellationToken token) throws SQLException {
-        this(db, mapping, receiver, token, DatabaseCommand.Profile.NATIVE, DatabaseCommand.IdPolicy.NATIVE);
+        this(db, mapping, receiver, token, TransferRule.DEFAULT, DatabaseCommand.IdPolicy.AUTO);
     }
 
     DbEventSource(Database db, DbMapping mapping, TransferReceiver receiver, CancellationToken token,
-                  DatabaseCommand.Profile profile, DatabaseCommand.IdPolicy ids) throws SQLException {
+                  java.util.Set<TransferRule> rules, DatabaseCommand.IdPolicy ids) throws SQLException {
         token.throwIfCancellationRequested();
         this.db = db;
         this.mapping = mapping;
         this.receiver = receiver;
-        this.profile = profile;
+        this.rules = rules;
         this.token = token;
         layout = ReadProjection.prepare(db, mapping, token, ids);
         decoder = new RowValues(db, mapping, layout, token);
@@ -205,7 +205,7 @@ final class DbEventSource {
     }
 
     private void startTransfer(List<SymbolRef> output, Set<SymbolRef> exported) throws SQLException {
-        boolean allModels = mapping.version() == LanguageVersion.ILI23 && profile != DatabaseCommand.Profile.NATIVE;
+        boolean allModels = mapping.version() == LanguageVersion.ILI23 && rules.contains(TransferRule.COMPLETE_HEADER);
         var header = output.isEmpty() ? mapping.models().stream()
                 .filter(ref -> allModels || exported.isEmpty() || exported.contains(ref)) : output.stream();
         receiver.accept(header(mapping, header));
@@ -261,7 +261,7 @@ final class DbEventSource {
         }
         receiver.accept(new TransferEvent.StartBasket(bid, topic.output().symbol(), List.of(), BasketKind.FULL,
                 Consistency.COMPLETE, Optional.empty(), Optional.empty(), stableOid,
-                profile == DatabaseCommand.Profile.NATIVE ? bindings : DbDomains.transferBindings(topic.stored(), bindings)));
+                !rules.contains(TransferRule.TRANSFER_DOMAINS) ? bindings : DbDomains.transferBindings(topic.stored(), bindings)));
         var selection = new GeometrySelection(bindings,
                 mapping.crsPair().map(pair -> pair.epsgCodes(topic.rowTopic())).orElse(Map.of()));
         var projection = topic.projected() ? new DbBaseProjection(mapping, topic.output()) : null;

@@ -7,13 +7,16 @@ Die Etappennamen setzen die [bisherige Paritätsarbeit](feature-parity-plan.md) 
 Der Wechsel betrifft die öffentliche Prozessschnittstelle. Bestehende Datenbanken,
 SDK-Verträge und die INI-Dateiformate brauchen keine neue Version.
 
-## Stand nach AP
+## Stand nach AQ
 
-AN bis AP sind intern umgesetzt. [Tests und Gegenproben](testing.md#cli-umbau-ab-an)
+AN bis AQ sind intern umgesetzt. [Tests und Gegenproben](testing.md#cli-umbau-ab-an)
 beschreiben den geprüften Stand. Die bisherigen Starter und die native CLI bleiben
 öffentlich unverändert. Die neue Grammatik ist ausschliesslich aus dem Modul heraus
 erreichbar. \`CommandLineParser\` und \`CommandResolver\` erzeugen bereits alle Auftragsarten
-ohne Datenbankzugriff. Die Ausführung der neuen Aufträge ist Gegenstand von AQ.
+ohne Datenbankzugriff. Die Ausführung verwendet dieselbe Anwendungsschicht.
+`extend` erfordert einen verwalteten Bestand, `ensure` kann ihn anlegen.
+`UnifiedCommandStorageTest` prüft beide Anbieter, Profilwiederholung, bestehende IDs,
+Basketbezüge, abgelehnte Nachskripte und die atomare Veröffentlichung.
 
 Die Kennung des bisherigen Starters bleibt bis zur Vereinheitlichung der Ausführung
 ein eigener Parameter der bisherigen Aufrufwege. Der neue Auftrag trägt keine

@@ -71,7 +71,7 @@ sealed interface DatabaseCommand {
     record ReplaceDataset(String dataset, Delivery delivery) implements DatabaseCommand { }
     record DeleteDataset(String dataset) implements DatabaseCommand { }
 
-    enum IdPolicy { NATIVE, ROW_ID, TRANSFER }
+    enum IdPolicy { AUTO, ROW_ID, TRANSFER }
     record Query(List<String> datasets, List<String> baskets, List<String> topics, List<String> exportModels,
                  IdPolicy ids, boolean validate, String domains, String crsModel) {
         public Query {

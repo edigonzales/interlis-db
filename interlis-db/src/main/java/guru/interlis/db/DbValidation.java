@@ -19,22 +19,24 @@ final class DbValidation implements AutoCloseable {
     private final boolean round;
     private final InMemoryValidationStorage storage;
     private final DatasetValidationSession session;
-    private final boolean ili2db;
+    private final boolean roundArcSupports;
+    private final boolean externalModelPaths;
     private final java.io.PrintWriter diagnostics;
     private final ValidationPolicy.Findings findings;
     private final ValidationReferences stored;
     private int inputs;
 
     DbValidation(Database db, DbMapping mapping, boolean validate, boolean round, boolean partial, CancellationToken token,
-                 boolean compatible, boolean standaloneCheck, java.io.PrintWriter diagnostics, ValidationPolicy policy) {
-        stored = validate && compatible ? new ValidationReferences(db, mapping, token) : null;
-        this.ili2db = compatible && !standaloneCheck;
+                 java.util.Set<TransferRule> rules, boolean standaloneCheck, java.io.PrintWriter diagnostics, ValidationPolicy policy) {
+        stored = validate && rules.contains(TransferRule.STORED_REFERENCES) ? new ValidationReferences(db, mapping, token) : null;
+        roundArcSupports = rules.contains(TransferRule.ARC_ROUNDING);
+        externalModelPaths = rules.contains(TransferRule.EXTERNAL_MODEL_PATHS) && !standaloneCheck;
         this.diagnostics = diagnostics;
         this.mapping = mapping;
         this.token = token;
         this.round = round;
         if (validate || round) {
-            var bindings = RuntimeBindings.empty().withGeometry(compatible ? new BoundaryGeometry() : JtsGeometryEngine.standard());
+            var bindings = RuntimeBindings.empty().withGeometry(rules.contains(TransferRule.BOUNDARY_CONTACTS) ? new BoundaryGeometry() : JtsGeometryEngine.standard());
             ValidationPlanningResult result;
             try {
                 result = policy.config().isPresent() ? ValidatorConfig.plan(mapping, bindings, policy.config().get())
@@ -47,7 +49,7 @@ final class DbValidation implements AutoCloseable {
             }
             plan = ready.plan();
         } else plan = null;
-        boolean openReferences = compatible && mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.EXTERNAL_REFERENCE_TEXT);
+        boolean openReferences = rules.contains(TransferRule.STORED_REFERENCES) && mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.EXTERNAL_REFERENCE_TEXT);
         var options = new DatasetOptions(ValidationOptions.defaults().withNumericRounding(round),
                 partial ? DatasetScope.PARTIAL_DATASET : DatasetScope.SUPPLIED_DATASET);
         try {
@@ -83,7 +85,7 @@ final class DbValidation implements AutoCloseable {
                 if (event instanceof TransferEvent.StartBasket basket) {
                     current = selection.includes(mapping.plan(), basket) ? basket : null;
                 } else if (event instanceof TransferEvent.ObjectEvent object && current != null) {
-                    event = !ili2db ? plan.roundNumbers(current, object, token)
+                    event = !roundArcSupports ? plan.roundNumbers(current, object, token)
                             : plan.roundNumbersIncludingArcSupports(current, object, token);
                 }
             }
@@ -186,7 +188,7 @@ final class DbValidation implements AutoCloseable {
     // Unrestricted CLASS and ATTRIBUTE values may name a model outside the installed schema.
     // The codec checks the path syntax. Keep unavailable semantic checks visible to the caller.
     private boolean externalModelPath(ValidationCoverage.RuleCount rule) {
-        if (!ili2db || rule.family() != ValidationCoverage.RuleFamily.VALUE_RANGE) return false;
+        if (!externalModelPaths || rule.family() != ValidationCoverage.RuleFamily.VALUE_RANGE) return false;
         var slot = mapping.plan().object(rule.objectType()).orElseThrow().slots().stream()
                 .filter(field -> field.symbol().equals(rule.slot())).findFirst().orElse(null);
         if (!(slot instanceof guru.interlis.transfer.AttributeSlot attribute)) return false;

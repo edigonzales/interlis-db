@@ -87,7 +87,7 @@ public final class Main {
 
     static int execute(Profile starter, Request request, PrintWriter err, String password, CancellationToken cancellation) {
         try {
-            new DatabaseApplication(starter, request, password, cancellation, err).execute();
+            new DatabaseApplication(starter == Profile.NATIVE ? Set.of() : TransferRule.DEFAULT, request, password, cancellation, err).execute();
             return 0;
         } catch (OperationCancelledException failure) {
             err.println(failure.getMessage());
@@ -369,7 +369,7 @@ public final class Main {
                     new BackendRegistry.ConnectionOptions(database, pgUrl, schema, user));
             var dataset = datasets.isEmpty() ? null : datasets.getFirst();
             DatabaseCommand operation = switch (command) {
-                case EXPORT -> new ExportData(new Query(datasets, baskets, topics, exportModels, IdPolicy.NATIVE, validate, null, null), file);
+                case EXPORT -> new ExportData(new Query(datasets, baskets, topics, exportModels, IdPolicy.AUTO, validate, null, null), file);
                 case DELETE -> new DeleteDataset(dataset);
                 case SCHEMAIMPORT -> {
                     var schemaOptionsForPlan = new Schema(file, modelFiles, schemaFlags.contains("--create-geom-index"),

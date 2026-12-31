@@ -31,7 +31,7 @@ class DatabaseCommandTest {
         assertEquals(IdPolicy.ROW_ID, query.ids());
         assertTrue(query.validate());
         assertFalse(original.validate());
-        assertEquals(IdPolicy.NATIVE, original.ids());
+        assertEquals(IdPolicy.AUTO, original.ids());
         assertThrows(IllegalArgumentException.class, () -> Main.resolve("export", "--gpkg", "x", "--model", "M",
                 "--topic", "M.Data", "--basket", "b", "out"));
         var combined = Ili2dbCli.parse(Profile.ILI2GPKG,

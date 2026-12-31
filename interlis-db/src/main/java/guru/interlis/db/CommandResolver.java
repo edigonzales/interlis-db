@@ -17,6 +17,10 @@ import static guru.interlis.db.JobOption.*;
 final class CommandResolver {
     record Resolved(Request request, String password, List<String> warnings, JobResources resources)
             implements AutoCloseable {
+        void execute(java.io.PrintWriter diagnostics, CancellationToken token) throws IOException, java.sql.SQLException {
+            new DatabaseApplication(TransferRule.DEFAULT, request, password, token, diagnostics).execute();
+        }
+
         @Override public void close() throws IOException { resources.close(); }
         @Override public String toString() { return request.toString(); }
     }
@@ -129,7 +133,7 @@ final class CommandResolver {
                 if (checking && Query.conflicting(dataset != null, baskets, topics))
                     throw new DbException("Conflicting validation filters");
                 var ids = switch (args.get("export-id")) {
-                    case "auto" -> IdPolicy.NATIVE;
+                    case "auto" -> IdPolicy.AUTO;
                     case "transfer" -> IdPolicy.TRANSFER;
                     case "row" -> IdPolicy.ROW_ID;
                     case null, default -> !checking && settings.enabled(EXPORT_TID) ? IdPolicy.TRANSFER : IdPolicy.ROW_ID;
