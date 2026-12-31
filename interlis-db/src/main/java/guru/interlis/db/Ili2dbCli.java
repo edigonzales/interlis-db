@@ -21,14 +21,14 @@ import java.util.Set;
 /** XTF subset of the ili2db 5.5.2 process interface. Reject unsupported options before opening a target. */
 final class Ili2dbCli {
     private static final Set<String> OPERATIONS = Set.of("--schemaimport", "--import", "--export", "--update", "--validate", "--replace", "--delete", "--exportMetaConfig");
-    private static final Set<String> CONNECTION = Set.of("--dbhost", "--dbport", "--dbdatabase", "--dbschema", "--dbusr", "--dbpwd");
+    private static final Set<String> CONNECTION = Set.of("--dbhost", "--dbport", "--dbdatabase", "--dbschema", "--dbusr", "--dbpwd", "--setupPgExt");
     private static final Set<String> SCHEMA = Set.of("--modelSrsCode", "--altSrsModel", "--nameByTopic", "--disableNameOptimization", "--maxNameLength", "--nameLang",
             "--createNlsTab", "--iliMetaAttrs", "--t_id_Name", "--defaultSrsCode", "--defaultSrsAuth", "--noSmartMapping",
             "--strokeArcs", "--sqlEnableNull", "--smart1Inheritance", "--smart2Inheritance", "--multiSrs",
             "--createGeomIdx", "--gpkgMultiGeomPerTable", "--oneGeomPerTable", "--createSingleEnumTab",
             "--createEnumTabs", "--createEnumTabsWithId", "--createEnumTxtCol", "--createEnumColAsItfCode",
             "--beautifyEnumDispName");
-    private static final Set<String> SWITCHES = Set.of("--importTid", "--importBid", "--exportTid",
+    private static final Set<String> SWITCHES = Set.of("--setupPgExt", "--importTid", "--importBid", "--exportTid",
             "--disableValidation", "--disableRounding", "--doSchemaImport", "--deleteData", "--logtime", "--verbose",
             "--ver4-noSchemaImport", "--ver4-translation", "--trace", "--disableAreaValidation",
             "--forceTypeValidation", "--skipGeometryErrors", "--disableBoundaryRecoding", "--skipReferenceErrors");
@@ -62,7 +62,7 @@ final class Ili2dbCli {
             err.println(tool + " 5.5.2 compatibility profile (interlis-db)");
             if (args[0].equals("--help")) {
                 err.println("Usage: " + tool + " --schemaimport | --import | --update | --replace | --delete | --export | --validate");
-                err.println(profile == Profile.ILI2PG ? "--dbhost HOST --dbport PORT --dbdatabase DB --dbschema SCHEMA --dbusr USER --dbpwd PASSWORD" : "--dbfile FILE");
+                err.println(profile == Profile.ILI2PG ? "--dbhost HOST --dbport PORT --dbdatabase DB --dbschema SCHEMA --dbusr USER --dbpwd PASSWORD [--setupPgExt[=B]]" : "--dbfile FILE");
                 err.println("--models A;B --modeldir DIR --dataset NAME --baskets BIDS --topics TOPICS --log FILE");
                 boolean duck = profile == Profile.ILI2DUCKDB;
                 if (duck) {
@@ -175,6 +175,9 @@ final class Ili2dbCli {
                 String name = separator < 0 ? arg : arg.substring(0, separator);
                 String value;
                 if (name.equals("--skipPolygonBuildingErrors")) name = "--skipGeometryErrors";
+                if (name.equals("--setupPgExt") && profile != Profile.ILI2PG) {
+                    throw new DbException(name + ": unknown option");
+                }
                 if (isSwitch(name)) {
                     value = separator < 0 ? "true" : arg.substring(separator + 1).toLowerCase(java.util.Locale.ROOT);
                     if (!value.equals("true") && !value.equals("false")) throw new DbException("Invalid switch " + name);
@@ -223,7 +226,7 @@ final class Ili2dbCli {
         if (!host.matches("[a-zA-Z0-9._-]+") || !database.matches("[a-zA-Z0-9._-]+") || !port.matches("[0-9]{1,5}")
                 || Integer.parseInt(port) < 1 || Integer.parseInt(port) > 65535) throw new DbException("Invalid PostgreSQL target");
         return BackendRegistry.STANDARD.bind("postgis", new BackendRegistry.ConnectionOptions(null,
-                "jdbc:postgresql://" + host + ":" + port + "/" + database, required("--dbschema"), required("--dbusr"), parameters));
+                "jdbc:postgresql://" + host + ":" + port + "/" + database, required("--dbschema"), required("--dbusr"), parameters, enabled("--setupPgExt")));
     }
 
     private static Path path(String argument) { return Path.of(argument).toAbsolutePath().normalize(); }
@@ -238,7 +241,7 @@ final class Ili2dbCli {
     }
 
     static boolean configurable(String key, String value) {
-        if (Set.of("--deleteData", "--trace", "--logtime", "--verbose").contains(key)) return false;
+        if (CONNECTION.contains(key) || Set.of("--deleteData", "--trace", "--logtime", "--verbose").contains(key)) return false;
         if (isSwitch(key)) return Set.of("true", "false", "NULL").contains(value);
         return Set.of("--modelSrsCode", "--altSrsModel", "--domains", "--exportCrsModels", "--models", "--modeldir", "--defaultSrsCode", "--defaultSrsAuth", "--dataset", "--baskets",
                 "--topics", "--exportModels", "--maxNameLength", "--nameLang", "--iliMetaAttrs", "--idSeqMin", "--idSeqMax", "--validConfig", "--exportFetchSize", "--importBatchSize").contains(key);

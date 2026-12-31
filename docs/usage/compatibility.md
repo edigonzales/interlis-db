@@ -20,7 +20,13 @@ java -jar ili2gpkg-5.5.2.jar --import --dbfile demo.gpkg Assoc1b.xtf
 java -jar ili2gpkg-5.5.2.jar --export --dbfile demo.gpkg --models Assoc1 result.xtf
 ```
 
-Die Vorwärtsreferenzen der beiden Links führen in der Ausgabe zu zwei verschiedenen Objekten der A-Hierarchie und zum selben B-Objekt. Für PostgreSQL das ZIP `ili2pg-5.5.2.zip` verwenden, den Starter `ili2pg-5.5.2.jar` aufrufen und `--dbfile demo.gpkg` durch die Verbindung ersetzen. Zum Beispiel mit `--dbhost localhost --dbport 5432 --dbdatabase gis --dbschema demo --dbusr editor --dbpwd "$PGPASSWORD"`. Passwörter in Prozessargumenten können lokal sichtbar sein. PostGIS muss eingerichtet sein. Für die reguläre Schemaanlage ein neues Zielschema verwenden. Bei `--import --doSchemaImport` darf der PostgreSQL-Namensraum schon bestehen.
+Die Vorwärtsreferenzen der beiden Links führen in der Ausgabe zu zwei verschiedenen Objekten der A-Hierarchie und zum selben B-Objekt. Für PostgreSQL das ZIP `ili2pg-5.5.2.zip` verwenden, den Starter `ili2pg-5.5.2.jar` aufrufen und `--dbfile demo.gpkg` durch die Verbindung ersetzen. Zum Beispiel mit `--dbhost localhost --dbport 5432 --dbdatabase gis --dbschema demo --dbusr editor --dbpwd "$PGPASSWORD"`. Passwörter in Prozessargumenten können lokal sichtbar sein. Ohne `--setupPgExt` muss PostGIS eingerichtet sein. Für die reguläre Schemaanlage ein neues Zielschema verwenden. Bei `--import --doSchemaImport` darf der PostgreSQL-Namensraum schon bestehen.
+
+## PostgreSQL-Erweiterungen
+
+Nur `ili2pg` kennt `--setupPgExt`. Der Schalter oder `--setupPgExt=true` aktiviert in der Zieldatenbank zuerst `postgis` und danach `uuid-ossp` mit `CREATE EXTENSION IF NOT EXISTS`. Die Erweiterungen müssen auf dem Server verfügbar sein und das angemeldete Konto benötigt die passenden Rechte. Der Starter installiert keine Systempakete. Ohne Schalter und bei `--setupPgExt=false` findet keine Einrichtung statt. Die Option muss direkt beim Aufruf stehen.
+
+**Die Einrichtung bleibt auch bei einem späteren Fehler erhalten.** Jede Anweisung wird einzeln vor der Auftragstransaktion bestätigt. Scheitert die zweite Erweiterung, bleibt PostGIS aktiv. Scheitert das Nachskript, bleiben beide Erweiterungen aktiv, während die Fachänderungen zurückgerollt werden. Auch `--export` und `--validate` können mit dem Schalter die Datenbank verändern. Ohne Einrichtungsbedarf den Schalter weglassen.
 
 ## Bestehende Schemata ergänzen
 

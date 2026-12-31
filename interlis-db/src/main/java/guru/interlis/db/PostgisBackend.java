@@ -37,6 +37,19 @@ final class PostgisBackend implements BackendProvider {
         properties.putAll(options.parameters());
         var connection = DriverManager.getConnection(options.url(), properties);
         try {
+            // ili2pg commits each extension independently, even before read-only jobs.
+            if (options.setupPgExt()) {
+                try (var statement = connection.createStatement()) {
+                    for (String extension : java.util.List.of("postgis", "uuid-ossp")) {
+                        try {
+                            statement.execute("CREATE EXTENSION IF NOT EXISTS " + Database.quote(extension));
+                        } catch (SQLException failure) {
+                            throw new DbException("Cannot enable PostgreSQL extension " + extension
+                                    + " (SQL state " + failure.getSQLState() + ")", failure);
+                        }
+                    }
+                }
+            }
             connection.setTransactionIsolation(isolation);
             connection.setReadOnly(access == Access.EXPORT);
             connection.setAutoCommit(false);

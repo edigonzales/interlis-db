@@ -1,14 +1,14 @@
-# Featureparität mit ili2db 5.5.2 nach Etappe V
+# Featureparität mit ili2db 5.5.2 ab Etappe W
 
-**Stand vom 31. Dezember 2026 · interlis-db `1b9c01c`** · [Abgeschlossener Plan O bis V](feature-parity-plan-o-v.md) · [Neue Gegenproben](parity-after-v/README.md)
+**Ausgangsmessung vom 31. Dezember 2026 · interlis-db `1b9c01c`** · [Abgeschlossener Plan O bis V](feature-parity-plan-o-v.md) · [Neue Gegenproben](parity-after-v/README.md)
 
-**Zuerst die Standardabbildung in W und X korrigieren.** Der Ersatz kann bereits die [geprüften Auftragsfolgen](parity-u/README.md) auf GeoPackage und PostGIS übernehmen. Für einen allgemeinen Austausch gibt es noch reproduzierbare Blocker. Schon `--sqlColsAsText` beim einfachen Modell Simple23 verhindert mit den Smart-Vorgaben die Anlage, den Import und das Lesen eines Originalbestands. Das betrifft zwei Anbieter und drei Operationen. W und X behandeln zusammen 23 der 57 neu gemessenen Abweichungen. Anschliessend schliesst Y die letzte Lücke bei den Optionsnamen.
+**W bis Y sind umgesetzt.** [W](testing.md#etappe-w) prüft Textspalten und Aufzählungen, [X](testing.md#etappe-x) Pflichtprüfungen und Schemaergänzungen. Mit [Y](testing.md#etappe-y) sind alle 112 vereinbarten Optionsnamen durch Aufrufe belegt, 104 von 104 für GeoPackage und 110 von 110 für PostGIS. Die Tests belegen ausgewählte Kombinationen. [Referenzfehler beim Textmapping](../usage/compatibility.md#textspalten-und-aufzählungen) begrenzen den Rückwechsel. Als Nächstes folgt Z mit der Modellwahl aus der Lieferung und den gespeicherten Quellen.
 
-## Was der heutige Stand belegt
+## Ausgangslage nach V
 
 | Messung | GeoPackage | PostGIS | Bedeutung |
 |---|---:|---:|---|
-| [Optionsnamen im vereinbarten Umfang](../usage/ili2db-process.md) | 104/104 | 109/110 | Mindestens ein Prozessvergleich je Name. Es fehlt `--setupPgExt`. |
+| [Optionsnamen im vereinbarten Umfang](../usage/ili2db-process.md) | 104/104 | 109/110 | Mindestens ein Prozessvergleich je Name. Bei V fehlte `--setupPgExt`. |
 | [Schemaanlage](parity-i/schema.csv) | 151/151 | 151/151 | Erfolgreiche Originalanlagen, die auch dem Ersatz gelingen |
 | [Identische Katalogmerkmale](parity-i/README.md) | 32/151 | 60/151 | Alle verglichenen physischen Merkmale stimmen überein |
 | [Export des Originalimports](parity-s/transfer.csv) | 153/153 | 153/153 | Erfolgreicher Prozess mit dem Ersatz, unabhängig vom Inhalt |
@@ -24,7 +24,7 @@
 
 ## Umfang und gemeinsames Abnahmekriterium
 
-**Java 25 ist die bewusst gewählte Laufzeit.** Die Java-Version zählt weder als Paritätslücke noch als künftige Arbeit. Vergleichsgegenstand sind die ausgelieferten Starter 5.5.2 mit INTERLIS 2.3/2.4 und XTF. INTERLIS 1, ILIGML, die Abbildungsregeln von ili2db 3.x, GUI und externe Plugins bleiben ausgeschlossen. Das betrifft `--translation`, `--skipPolygonBuilding`, `--keepAreaRef`, `--ILIGML20`, `--export3`, `--ver3-translation`, `--gui` und `--plugins`. Modellierte Übersetzungen mit `TRANSLATION OF` bleiben im Umfang. Für die zwei primären Anbieter sind damit 111 von 112 unterschiedlichen Optionsnamen belegt, bei 120 Namen insgesamt.
+**Java 25 ist die bewusst gewählte Laufzeit.** Die Java-Version zählt weder als Paritätslücke noch als künftige Arbeit. Vergleichsgegenstand sind die ausgelieferten Starter 5.5.2 mit INTERLIS 2.3/2.4 und XTF. INTERLIS 1, ILIGML, die Abbildungsregeln von ili2db 3.x, GUI und externe Plugins bleiben ausgeschlossen. Das betrifft `--translation`, `--skipPolygonBuilding`, `--keepAreaRef`, `--ILIGML20`, `--export3`, `--ver3-translation`, `--gui` und `--plugins`. Modellierte Übersetzungen mit `TRANSLATION OF` bleiben im Umfang. Für die zwei primären Anbieter verbleiben damit 112 unterschiedliche Optionsnamen von insgesamt 120.
 
 Ein Auftrag ist austauschbar, wenn der Wechsel der entpackten Distribution am selben Pfad genügt. Argumente, Dateien, Konfiguration, Arbeitsverzeichnis und Datenbank bleiben gleich. Ein zusätzlicher Schalter, eine korrigierte Eingabe oder eine abgeschaltete Validierung zählt nur als Diagnosehilfe. Jede Etappe enthält ihre Tests und die Aktualisierung der Nachweise.
 

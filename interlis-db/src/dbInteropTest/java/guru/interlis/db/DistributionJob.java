@@ -34,12 +34,14 @@ abstract class DistributionJob {
         }
     }
 
+    List<String> connectionOptions() { return db.referenceOptions(); }
+
     String run(boolean original, int expected, String... args) throws Exception {
         var dist = original ? "reference" : "replacement";
         var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-XX:TieredStopAtLevel=1", "--enable-native-access=ALL-UNNAMED", "-Duser.home=" + work,
                 "-jar", dist + "/" + name + ".jar", "--modeldir", String.join(";", search)));
-        command.addAll(db.referenceOptions());
+        command.addAll(connectionOptions());
         command.addAll(List.of(args));
         var log = work.resolve(++sequence + ".log");
         var stdout = work.resolve(sequence + ".stdout");

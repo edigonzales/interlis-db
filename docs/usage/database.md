@@ -109,8 +109,10 @@ ID-Vergabe. Namenskollisionen werden anhand des deklarierenden Modells
 aufgelöst.
 Vor dem ersten Schreibzugriff prüft es das Modell und bestimmt die
 Tabellen, Spalten und Metadaten gemäss der Standard-Namensvergabe von 5.5.2.
-PostgreSQL benötigt eine vorhandene PostGIS-Erweiterung und einen
+Die native CLI benötigt für PostgreSQL eine vorhandene PostGIS-Erweiterung
+und einen
 kleingeschriebenen Schemanamen, den ili2pg unquotiert verwenden kann.
+Der kompatible Starter `ili2pg` kann die [Erweiterungen einrichten](compatibility.md#postgresql-erweiterungen).
 
 Ab `interlis-db 0.3.0-SNAPSHOT` entstehen neue Schemata standardmässig
 ohne `T_basket` und ohne Spalte für gewöhnliche Transferkennungen.

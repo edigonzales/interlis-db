@@ -30,7 +30,11 @@ final class BackendRegistry {
         return new Target(provider, options);
     }
 
-    record ConnectionOptions(Path file, String url, String schema, String user, Map<String, String> parameters) {
+    record ConnectionOptions(Path file, String url, String schema, String user, Map<String, String> parameters,
+                             boolean setupPgExt) {
+        ConnectionOptions(Path file, String url, String schema, String user, Map<String, String> parameters) {
+            this(file, url, schema, user, parameters, false);
+        }
         ConnectionOptions(Path file, String url, String schema, String user) {
             this(file, url, schema, user, Map.of());
         }

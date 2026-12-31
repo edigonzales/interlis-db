@@ -24,13 +24,31 @@ final class OptionContractTest {
         }
     }
 
+    @Test void extensionSetupIsAnExplicitPostgresConnectionOption() {
+        assertFalse(Ili2dbCli.configurable("--setupPgExt", "true"));
+        for (var profile : List.of(Profile.ILI2GPKG, Profile.ILI2DUCKDB)) {
+            for (String flag : List.of("--setupPgExt", "--setupPgExt=false")) {
+                assertThrows(DbException.class, () -> Ili2dbCli.parse(profile, "--schemaimport", flag));
+            }
+        }
+        for (var profile : List.of(Profile.ILI2PG, Profile.ILI2GPKG, Profile.ILI2DUCKDB)) {
+            var help = new StringWriter();
+            assertEquals(0, Ili2dbCli.run(profile, new String[]{"--help"}, new PrintWriter(help), CancellationToken.none()));
+            assertEquals(profile == Profile.ILI2PG, help.toString().contains("--setupPgExt"));
+        }
+    }
+
     @Test void eachReferenceNameHasAnExplicitDecisionAndParameterForm() throws Exception {
         var reference = new LinkedHashMap<String, String>();
         for (var row : inventory("ili2db-5.5.2.md")) {
             if (row[2].matches("[AGP][0-9]+")) assertNull(reference.put(row[1], row[2]));
         }
         assertEquals(120, reference.size());
-        for (var row : inventory("ili2db-process.md")) {
+        var processes = inventory("ili2db-process.md");
+        assertEquals(104, processes.stream().filter(row -> row[2].startsWith("[")).count());
+        assertEquals(110, processes.stream().filter(row -> row[3].startsWith("[")).count());
+        assertEquals(112, processes.stream().filter(row -> row[2].startsWith("[") || row[3].startsWith("[")).count());
+        for (var row : processes) {
             String form = row[1];
             var origin = reference.remove(form);
             assertNotNull(origin, form);

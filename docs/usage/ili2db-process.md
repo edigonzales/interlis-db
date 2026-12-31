@@ -2,7 +2,7 @@
 
 Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db-5.5.2.md). Hier gelten die [kompatiblen Starter](compatibility.md) für INTERLIS 2.3 und 2.4. Der [Vergleich vollständiger Aufträge](../development/parity-m/README.md) zeigt die getesteten Kombinationen und Laufzeitvoraussetzungen. Für DuckDB gelten das [separate Inventar mit 112 Namen](ili2duckdb-5.5.2.md) und die [Freigabe für ausgewählte Jobs](../development/parity-n/README.md).
 
-**111 Namen sind in mindestens einem Profil verwendbar, 9 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 104 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 109 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus.
+**112 Namen sind in mindestens einem Profil verwendbar, 8 sind ausgenommen.** GeoPackage hat 112 zutreffende Namen, davon 104 mit Vergleich. PostgreSQL/PostGIS hat 118 zutreffende Namen, davon 110 mit Vergleich. Die Zählung sagt nichts über den Anteil abgedeckter Jobs aus.
 
 * Die Spalten G und P stehen für ili2gpkg und ili2pg. Ein Link bezeichnet den Prozessvergleich mit mindestens einem geprüften Aufruf. „Aus“ ist eine bewusste Ausnahme mit Fehlerstatus 1, „–“ gehört nicht zum Parser des jeweiligen Originals. Der ausführliche [Versuchsbericht](../development/parity-l/README.md) nennt die geprüften Kombinationen und Gegenbeispiele.
 * Die Vorgabe beschreibt die Referenz ohne den Schalter. Die letzte Spalte nennt die Wirkung im geprüften Profil bzw. die Referenzwirkung und den Grund der Ausnahme. Für alle ausgeschlossenen Schreibweisen gilt, dass interlis-db die Arbeit vor dem Öffnen der Datenbank abbricht.
@@ -34,7 +34,7 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 | `--dbpwd PASSWORT` | – | [Austausch][proc] | kein Passwort | JDBC-Passwort. Expliziter Wert hat Vorrang vor password in der Property-Datei. |
 | `--dbschema SCHEMA` | – | [Austausch][proc] | nicht gesetzt | Wählt den PostgreSQL-Namensraum. Der Ersatz verlangt ihn ausdrücklich. |
 | `--oneGeomPerTable[=B]` | – | [L][ops] | aus | Lagert weitere Geometriespalten in eigene Tabellen aus. |
-| `--setupPgExt[=B]` | – | Aus | aus | Das Original aktiviert PostGIS und uuid-ossp in der Zieldatenbank. Benötigte Erweiterungen müssen beim Ersatz bereits verfügbar sein. Die [automatische Einrichtung](../development/feature-parity-plan.md#eingeplant-für-postgresql) ist eingeplant. |
+| `--setupPgExt[=B]` | – | [Y][Ytests] | aus | Aktiviert `postgis` und `uuid-ossp` vor der Auftragstransaktion. [Rechte und Teilfehler](compatibility.md#postgresql-erweiterungen). |
 | `--dbparams DATEI` | [L][ops] | [L][ops] | keine Datei | UTF-8-Properties für JDBC. Nur die dokumentierten Treiberoptionen werden zugelassen. |
 | `--modeldir PFADLISTE` | [L][ops] | [L][ops] | Suchpfad laut L | Lokale Verzeichnisse, Platzhalter und explizite HTTP(S)-Indizes für Modelle. DatasetIdx16 für ilidata. |
 | `--models MODELLLISTE` | [L][ops] | [L][ops] | aus Quelle | Setzt die Modellwurzeln aus der Liste, sonst aus ILI, XTF-Header oder ausgewähltem Bestand. |
@@ -141,3 +141,4 @@ Grundlage sind die 120 Namen und Parserstellen im [Inventar der Referenz](ili2db
 [Rtests]: ../development/testing.md#etappe-r
 [Stests]: ../development/testing.md#etappe-s
 [Ttests]: ../development/testing.md#etappe-t
+[Ytests]: ../../interlis-db/src/dbInteropTest/java/guru/interlis/db/PgExtensionDistributionInteropTest.java

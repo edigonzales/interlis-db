@@ -1147,3 +1147,7 @@ Die [DuckDB-Aufträge](parity-v/README.md) setzen JDK 25 und das lokal installie
 ## Etappe X
 
 [`MandatoryDistributionInteropTest`](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/MandatoryDistributionInteropTest.java) prüft die beiden Starterschreibweisen für die Schemaergänzung mit Simple23 und Enum23b. Der Test kontrolliert den bisherigen Schlüssel, die neue Primärschlüsselspalte und den Katalog nach einem späten Fehlschlag. Bei Assoc1 wechseln beide Distributionen zwischen Lesen und Schreiben unter Smart1, Smart2 und newClass. Separate Negativproben betreffen ungültige Ziele, fehlende Prüfmetadaten und leere Gruppen von PostGIS-Zielspalten.
+
+## Etappe Y
+
+[`PgExtensionDistributionInteropTest`](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/PgExtensionDistributionInteropTest.java) legt je Versuch eine Datenbank aus `template0` im Testcontainer an. Eine unabhängige Verbindung kontrolliert `pg_extension` und `to_regclass`. Eine gleichnamige Funktion erzwingt den Abbruch bei der zweiten Erweiterung. Für Import, Validierung und Export wird `uuid-ossp` im isolierten Ziel jeweils vorher entfernt. So erkennt der Test auch einen Schalter, der nur bei der Schemaanlage wirkt. Ein Konto ohne Installationsrechte scheitert auf dem leeren Ziel und kann bei vorbereiteten Erweiterungen mit Leserechten exportieren.
