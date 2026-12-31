@@ -43,7 +43,7 @@ final class DuckDbOptionsDistributionInteropTest extends DuckDbJob {
                 "UPDATE survey.testa_classa1 SET attr1 = attr1 || current_setting('threads')::VARCHAR;\n");
         for (String invalid : List.of("allow_unsigned_extensions=true", "threads=2147483648", "threads=0")) {
             Files.writeString(work.resolve("bad.properties"), invalid);
-            String error = job("replacement", 1, "survey", "Simple23", "--schemaimport", "--strokeArcs",
+            String error = job("replacement", 2, "survey", "Simple23", "--schemaimport", "--strokeArcs",
                     "--dbparams", "bad.properties", "Simple23.ili");
             assertTrue(error.contains("Unsupported or invalid JDBC property"), error);
             assertFalse(Files.exists(work.resolve(FILE)));

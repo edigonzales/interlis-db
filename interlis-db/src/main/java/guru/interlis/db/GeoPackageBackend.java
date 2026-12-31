@@ -22,6 +22,15 @@ import static guru.interlis.db.Ili2dbLayout.KEY_OBJECT;
 
 /** Native file transactions exclude concurrent writers from BEGIN IMMEDIATE until completion. */
 final class GeoPackageBackend implements BackendProvider {
+    @Override public boolean dataRejection(SQLException error) {
+        if (!(error instanceof org.sqlite.SQLiteException sqlite)) return false;
+        return switch (sqlite.getResultCode()) {
+            case SQLITE_CONSTRAINT_CHECK, SQLITE_CONSTRAINT_FOREIGNKEY, SQLITE_CONSTRAINT_NOTNULL,
+                    SQLITE_CONSTRAINT_PRIMARYKEY, SQLITE_CONSTRAINT_UNIQUE -> true;
+            default -> false;
+        };
+    }
+
     static final BackendProfile PROFILE = new BackendProfile("gpkg",
             new IdentifierRules(false, true, Integer.MAX_VALUE, Ili2dbLayout.GPKG_TABLES, "sqlite_", "identifier limit"),
             BackendProfile.ArrayStorage.JSON_TEXT, false, EnumSet.allOf(Access.class), BackendProfile.FULL_GEOMETRY, 3, true);

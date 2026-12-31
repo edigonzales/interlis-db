@@ -591,7 +591,7 @@ final class BasketSession {
             case DATE -> db.values().bindDate(statement, index, (Text) value, column.slot().name().declared().toString());
             case TIME -> db.values().bindTime(statement, index, (Text) value, column.slot().name().declared().toString());
             case DATETIME -> db.values().bindTimestamp(statement, index, (Text) value,
-                    column.slot().name().declared().toString(), delivery.options.ili2db());
+                    column.slot().name().declared().toString(), delivery.options.legacyTimestamp());
             case REFERENCE_TEXT -> statement.setString(index, writeExternalTextReference(mapping,
                     column.target().orElseThrow(), (Reference) value, column.slot().name().declared().toString()));
             case POINT, POLYLINE, SURFACE, MULTIPOINT, MULTICURVE, MULTISURFACE, REFERENCE ->

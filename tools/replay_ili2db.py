@@ -19,7 +19,7 @@ parser.add_argument("--cross-export", action="store_true", help="export each sch
 parser.add_argument("--transfer-matrix", action="store_true", help="verify both creators, writers and readers on the XTF corpus")
 parser.add_argument("--schema-matrix", action="store_true", help="measure both installed ZIP pairs via Gradle and Testcontainers")
 parser.add_argument("reference", nargs="?", type=Path, help="unpacked reference jar")
-parser.add_argument("candidate", nargs="?", type=Path, help="unpacked replacement jar")
+parser.add_argument("candidate", nargs="?", type=Path, help="installed interlis-db script")
 parser.add_argument("work", type=Path, help="new, private directory for this run")
 parser.add_argument("--workers", type=int, default=3)
 parser.add_argument("--published-sdks", action="store_true", help="resolve SDK artifacts instead of sibling builds")
@@ -53,6 +53,19 @@ def run(folder, name, jar, operation, db, model, path, *flags):
                "-Duser.home=" + str(folder), "-jar", str(jar), "--" + operation, "--dbfile", db,
                "--modeldir", str(path.parent) if operation == "schemaimport" else "%ILI_FROM_DB",
                "--models", model, *flags, str(path)]
+    if jar == new:
+        command = [str(new), operation, "--backend", "gpkg", "--db-file", db,
+                   "--repository", str(path.parent) if operation == "schemaimport" else "%ILI_FROM_DB"]
+        for part in model.split(";"):
+            command.extend(["--model", part])
+        if flags:
+            if list(flags) != profiles["Profil"]:
+                raise ValueError("Unknown schema fixture")
+            command.extend(["--mapping", "none", "--sql-nullability", "nullable",
+                            "--default-srs-auth", "EPSG", "--default-epsg", "2056"])
+        if operation == "export":
+            command.append("--output")
+        command.append(str(path))
     process = subprocess.run(command, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              timeout=90, text=True)
     (folder / (name + ".log")).write_text(process.stdout)

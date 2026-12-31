@@ -246,7 +246,7 @@ final class OptionDistributionInteropTest {
         command.addAll(db.referenceOptions());
         command.addAll(List.of(args));
         var log = work.resolve(++sequence + ".log");
-        int code = SchemaReplayTest.launch(work, log, command);
+        int code = SchemaReplayTest.launch(work, log, command, original);
         var text = logText(log, db.password);
         assertEquals(expected, code, () -> dist + " " + List.of(args) + " " + text);
         assertFalse(text.contains("not-the-password"));

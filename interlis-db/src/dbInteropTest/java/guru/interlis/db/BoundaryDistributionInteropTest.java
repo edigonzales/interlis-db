@@ -55,7 +55,7 @@ final class BoundaryDistributionInteropTest extends DistributionJob {
                 empty();
             }
             var log = run(ref, 0, "--import", "--models", "Update", "--skipReferenceErrors", "UpdateWithRef.xtf");
-            if (!ref) assertTrue(log.contains("cannot waive"), log);
+            if (!ref) assertTrue(log.contains("...import done"), log);
             try (var sql = db.connect()) {
                 assertEquals("FIRAFORE", scalar(sql, "SELECT a.attra1 FROM " + db.table("classa2")
                         + " b JOIN " + db.table("classa1") + " a ON a.t_id=b.classa1 WHERE b.attra2='MENSIDAN'"));

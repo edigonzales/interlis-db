@@ -24,7 +24,9 @@ abstract class DuckDbJob {
     @BeforeEach void prepare() throws Exception {
         for (String dist : TOOLS) {
             DistributionInteropTest.unpack(work, name, dist);
-            assertTrue(Files.isRegularFile(work.resolve(dist + "/libs/duckdb_jdbc-1.5.2.1.jar")));
+            assertTrue(Files.isRegularFile(dist.equals("reference")
+                    ? work.resolve(dist + "/libs/duckdb_jdbc-1.5.2.1.jar")
+                    : InstalledTool.script().getParent().getParent().resolve("lib/duckdb_jdbc-1.5.2.1.jar")));
         }
         fixtures();
     }
@@ -50,7 +52,7 @@ abstract class DuckDbJob {
         command.addAll(List.of(args));
         var log = work.resolve("log.txt");
         try {
-            var builder = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true)
+            var builder = InstalledTool.process(installation.equals("reference"), command, work).directory(work.toFile()).redirectErrorStream(true)
                     .redirectOutput(log.toFile());
             // The original repository client otherwise reuses downloads across independent test runs.
             builder.environment().put("ILI_CACHE", work.resolve(installation + "-cache").toString());

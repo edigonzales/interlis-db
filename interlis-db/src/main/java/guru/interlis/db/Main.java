@@ -87,7 +87,7 @@ public final class Main {
 
     static int execute(Profile starter, Request request, PrintWriter err, String password, CancellationToken cancellation) {
         try {
-            new DatabaseApplication(starter == Profile.NATIVE ? Set.of() : TransferRule.DEFAULT, request, password, cancellation, err).execute();
+            new DatabaseApplication(starter == Profile.NATIVE ? Set.of() : TransferRule.LEGACY, request, password, cancellation, err).execute();
             return 0;
         } catch (OperationCancelledException failure) {
             err.println(failure.getMessage());

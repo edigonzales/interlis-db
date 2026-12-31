@@ -53,7 +53,7 @@ record TransferReplay(Path directory, TestDatabase db, Path installation, String
         command.addAll(List.of("--modeldir", modeldir, "--models", model));
         command.addAll(flags);
         var log = directory.resolve(operation + "-" + tool + ".log");
-        return SchemaReplayTest.launch(directory, log, command) == 0 ? "OK" : "Fehler";
+        return SchemaReplayTest.launch(directory, log, command, tool.equals("reference")) == 0 ? "OK" : "Fehler";
     }
 
     // Only rows in newly created tables with technical keys can justify remapping numeric IDs.

@@ -71,12 +71,15 @@ final class ReferenceTool {
         command.addAll(db.referenceOptions());
         command.addAll(List.of(args));
         Path log = work.resolve("reference-" + ++runs + ".log");
-        Process process = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true)
+        Process process = InstalledTool.process(true, command, work).directory(work.toFile()).redirectErrorStream(true)
                 .redirectOutput(log.toFile()).start();
         try {
             assertTrue(process.waitFor(60, TimeUnit.SECONDS), () -> "Reference timed out: " + args[0]);
             if (expectedError == null) {
                 assertEquals(0, process.exitValue(), () -> logText(log, db.password));
+                var options = List.of(args);
+                if (options.contains("--schemaimport") || options.contains("--doSchemaImport"))
+                    db.importTid = options.contains("--createTidCol");
             } else {
                 String output = logText(log, db.password);
                 assertNotEquals(0, process.exitValue(), output);

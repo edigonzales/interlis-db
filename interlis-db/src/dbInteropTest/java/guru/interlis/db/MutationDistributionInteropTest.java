@@ -115,7 +115,7 @@ final class MutationDistributionInteropTest {
             run(!original, "--import", "--doSchemaImport", "--createBasketCol", "--createTidCol", "--dataset", "old",
                     "--importBid", "--importTid", "live.xtf");
             switch (operation) {
-                case "delete" -> invoke(original, status, "--delete", "--dataset", "old", "--baskets", "missing");
+                case "delete" -> invoke(original, original ? 0 : 2, "--delete", "--dataset", "old", "--baskets", "missing");
                 case "replace" -> invoke(original, status, "--replace", "--dataset", "old", "--topics", "Lifecycle.Missing", "next.xtf");
                 case "import" -> invoke(original, status, "--import", "--deleteData", "--dataset", "new", "--baskets", "missing", "next.xtf");
                 case "update" -> invoke(original, status, "--update", "--dataset", "old", "live.xtf");
@@ -273,7 +273,7 @@ final class MutationDistributionInteropTest {
         command.addAll(db.referenceOptions());
         command.addAll(List.of(args));
         var log = work.resolve(++sequence + ".log");
-        int code = SchemaReplayTest.launch(work, log, command);
+        int code = SchemaReplayTest.launch(work, log, command, original);
         assertEquals(expected, code, tool + " " + List.of(args) + " " + logText(log, db.password));
     }
 }

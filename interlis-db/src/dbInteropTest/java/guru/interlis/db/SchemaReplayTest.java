@@ -84,7 +84,7 @@ final class SchemaReplayTest {
             command.addAll(List.of("--modeldir", Path.of(job[3]).getParent().toString(), "--models", job[2]));
             command.addAll(List.of(job).subList(4, job.length));
             command.add(job[3]);
-            int exit = launch(directory, log, command);
+            int exit = launch(directory, log, command, dist.equals("reference"));
             row.add(exit == 0 ? "OK" : "Fehler");
             if (crossExport && results.size() != 1) {
                 for (var reader : List.of("reference", "replacement")) {
@@ -98,7 +98,7 @@ final class SchemaReplayTest {
                     export.add("--export");
                     export.addAll(db.referenceOptions());
                     export.addAll(List.of("--models", job[2], "--modeldir", "%ILI_FROM_DB", output + ".xtf"));
-                    int status = launch(directory, directory.resolve(output + ".log"), export);
+                    int status = launch(directory, directory.resolve(output + ".log"), export, reader.equals("reference"));
                     if (status == 0) assertTrue(Files.size(directory.resolve(output + ".xtf")) > 0);
                     exports.add(status == 0 ? "OK" : "Fehler");
                 }
@@ -118,13 +118,13 @@ final class SchemaReplayTest {
         return String.join(",", row) + "\n";
     }
 
-    static int launch(Path directory, Path log, List<String> command) throws Exception {
-        var process = new ProcessBuilder(command).directory(directory.toFile())
+    static int launch(Path directory, Path log, List<String> command, boolean original) throws Exception {
+        var process = InstalledTool.process(original, command, directory).directory(directory.toFile())
                 .redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
             assertTrue(process.waitFor(90, TimeUnit.SECONDS), log.toString());
             int code = process.exitValue();
-            assertTrue(code == 0 || code == 1 && !Files.readString(log).contains("Exception in thread"), log.toString());
+            assertTrue(code == 0 || (code == 1 || !original && (code == 2 || code == 3 || code == 5)) && !Files.readString(log).contains("Exception in thread"), log.toString());
             return code;
         } finally {
             process.destroyForcibly();

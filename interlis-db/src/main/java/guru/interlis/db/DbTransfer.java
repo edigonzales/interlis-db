@@ -33,7 +33,8 @@ final class DbTransfer {
         var files = data.files();
         boolean rawScalarText = data.rawScalarText();
         var options = new ImportSession.Options(dataset, files.getLast().path().getFileName().toString(), mode,
-                rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid(), boundModels);
+                rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid(), boundModels,
+                rules.contains(TransferRule.LEGACY_TIMESTAMP_CONVERSION));
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
         var siblings = boundModels && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
                 ? explicitModels ? Set.copyOf(ModelSelection.header(files, token).names())

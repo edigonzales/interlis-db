@@ -14,7 +14,7 @@ Die lokale Validator-API und die passende Version des Transfer-SDK werden gemein
   :interlis-db:dbInteropTest --tests '*DistributionInteropTest'
 ```
 
-Der Test entpackt je Anbieter beide ZIPs unter demselben relativen Installationspfad. Er prüft Programmstatus, Kanäle, Daten, Logs und Werkzeugwechsel. Die Fixtures mit Lizenz liegen unter `interlis-db/src/dbInteropTest/resources/ili2db-5.5.2`. Die Referenzarchive bleiben getrennt von den gleichnamigen Build-Ergebnissen in `build/distributions`. Mehrere Gradle-Aufrufe im selben Projekt nacheinander ausführen, damit sie sich die JARs und Ergebnisdateien nicht während des Tests ersetzen.
+Gradle entpackt das Produktarchiv, der Test entpackt die unveränderte Referenz je Anbieter. Er prüft Programmstatus, Kanäle, Daten, Logs und Werkzeugwechsel. Die Fixtures mit Lizenz liegen unter `interlis-db/src/dbInteropTest/resources/ili2db-5.5.2`. Die Referenzarchive bleiben getrennt vom Produktarchiv. Mehrere Gradle-Aufrufe im selben Projekt nacheinander ausführen, damit sie sich die JARs und Ergebnisdateien nicht während des Tests ersetzen.
 
 Der [Schemavergleich aus Etappe G](parity-g/README.md) prüft beide installierten Distributionen mit 81 Modellen pro Profil auf GeoPackage und PostGIS.
 [Etappe H](parity-h/README.md) ergänzt mit `--cross-export` die gegenseitige Leseprüfung auf frisch angelegten Schemata.
@@ -61,7 +61,7 @@ den nächsten Schreibzugriff auf GeoPackage und PostGIS. Beide Exportsitzungen
 müssen echte Schreibversuche ablehnen. Bei einem fehlenden GeoPackage dürfen
 Export, Import und Erweiterung keine leere Datei anlegen.
 
-Beide DB-Suiten rufen die eigene CLI über `Main.run` im JUnit-Prozess auf.
+`dbTest` prüft die Anwendung über `Main.run` im JUnit-Prozess. `dbInteropTest` startet für CLI-Aufträge das installierte Programm.
 Die Mischläufe prüfen beispielsweise den Import mit ili2db und den Export
 mit `interlis-db` in derselben Datenbank. DB-Tests legen GeoPackage-Dateien in
 `@TempDir` an. Für PostgreSQL 16 mit PostGIS 3.4 startet Testcontainers
@@ -70,9 +70,7 @@ Tests, die den datenbankweiten Katalog verändern, verwenden einen separaten
 Container. JUnit führt je Suite bis zu zwei Fälle parallel aus.
 
 Der [Linux-Push-Workflow](../../.github/workflows/database-tests.yml) führt
-`dbTest` bei jedem Push aus. Bei Mapping-Änderungen laufen die betroffenen
-Mischläufe gezielt. Die vollständige Referenzsuite ist für DB-Freigaben
-und für einen Wechsel der ili2db-Referenzversion vorgesehen.
+`dbTest` und `dbInteropTest` ohne Namensfilter aus. Externe Korpora und optionale Treiber benötigen die unten beschriebenen Voraussetzungen.
 
 ```sh
 ./gradlew :interlis-db:check
@@ -1329,3 +1327,37 @@ bleiben als geordnete Listen verfügbar. Die Pfadprüfung berücksichtigt auch d
 Anhangsverzeichnis. Die Gegenprobe kombiniert jeden der acht Aufträge mit jedem
 der vier Anbieter und prüft jeweils eine gültige und eine fremde Zieloption.
 Die Nachprüfung meldete keine weiteren Blocker.
+
+## CLI 2 mit dem installierten Archiv vergleichen
+
+`:interlis-db:testInstall` entpackt einmal pro Build das Prüfarchiv. Die
+Prozesstests starten `bin/interlis-db` oder `bin/interlis-db.bat` und öffnen
+dieselben Testbestände abwechselnd mit den unveränderten Referenz-JARs.
+Das optionale `-Pfilegdb4jDir=../filegdb4j` ergänzt den Treiber. Für DuckDB
+Spatial gilt weiterhin `-PduckdbSpatial=true`. Die Testfälle geben jeweils
+Ausgangsdaten, Wechselreihenfolge, SQL- und XTF-Assertions sowie Abweichungen vor.
+`FixtureArguments` ordnet ausschliesslich in den Tests die bisherigen
+Referenzfixtures den Produktaufrufen zu. Beim Wechsel entfällt die alte
+CLI-Reihenfolge als Steuerung der Transformationen. In der Produktsyntax
+fordert der Test explizit den effektiven Zustand an.
+
+`interlis-db/build/reports/interop-calls.tsv` ordnet die Aufrufe über Testmethode,
+Backend und temporäre Arbeitsverzeichnisse dem JUnit-Bericht unter
+`interlis-db/build/reports/tests/dbInteropTest` zu. `python3 tools/cli_report.py` erzeugt aus beiden Quellen `reports/cli-comparison.tsv`. Die Aufrufliste enthält
+Optionsnamen und ausgewählte nicht vertrauliche Werte. Der Quellverweis führt
+zu den jeweiligen Assertions. Wiederholte identische Modell- und Datensatzauswahlen
+sowie wirkungslose Schreiboptionen bei Leseaufrufen entfallen im Produktaufruf.
+Die Referenz erhält die unveränderten Argumente. Positive und negative Fälle verwenden eigene
+Erwartungen für Prozessstatus. Eine Abweichung beim erwarteten Ergebnis schlägt
+im JUnit-Bericht fehl. Die Referenz bleibt 5.5.2.
+
+Für den Rückwechsel vor dem Umbau eine Kopie von `ili2gpkg-5.5.2.zip` aus der
+**vorigen interlis-db-Distribution** aufbewahren. `python3 tools/verify_cli_switch.py
+PFAD_ZU_BIN/interlis-db PFAD_ZUR_KOPIE/ili2gpkg-5.5.2.zip` prüft Anlage, Import,
+abgewiesene alte Syntax und den Rückwechsel auf einer temporären GeoPackage-Kopie.
+
+Beim Vergleich von `SqlColsAsText` bleiben bereits gespeicherte UUID-Texte unverändert.
+Der gebundene XTF-2.3-Reader normalisiert UUID-OID-Attribute beim Einlesen auf
+Kleinbuchstaben. `ScalarInteropTest` prüft beide Richtungen in SQL und XTF.
+Bei GeoPackage bleibt die lokale Uhrzeit erhalten. Der Referenzprozess wird
+für Zeitvergleiche mit `-Duser.timezone=UTC` gestartet.

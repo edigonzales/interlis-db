@@ -90,6 +90,8 @@ public final class CommandHost {
                 if (result.validation.equals("pending")) result.validation = "passed";
             } catch (Exception failure) {
                 error = failure(result, failure);
+                if (failure instanceof SQLException sql && job.request().target().provider().dataRejection(sql))
+                    result.status = REJECTED;
             }
             for (var text : buffer.toString().lines().toList()) line(result, log, text, job.password());
             if (error != null) line(result, log, "Error: " + error, job.password());
@@ -113,6 +115,7 @@ public final class CommandHost {
         var status = switch (failure) {
             case OperationCancelledException ignored -> CANCELLED;
             case DbException.Incomplete ignored -> INCOMPLETE;
+            case DbException.InvalidInput ignored -> REJECTED;
             case DbException.Validation ignored -> REJECTED;
             case DbException.Operational ignored -> OPERATIONAL_ERROR;
             case DbException ignored -> usage ? USAGE_ERROR : REJECTED;

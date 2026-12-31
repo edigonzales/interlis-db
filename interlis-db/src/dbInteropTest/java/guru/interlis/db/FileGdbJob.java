@@ -9,8 +9,6 @@ import java.util.concurrent.TimeUnit;
 
 /** Each operation reopens a real directory with the packaged CLI in a separate JVM. */
 final class FileGdbJob {
-    private static final String NAME =
-            "ili2filegdb-" + System.getProperty("ili2db.reference.version");
     final Path work;
     String search = ".;%ILI_FROM_DB";
     int timeoutSeconds = 90;
@@ -45,24 +43,11 @@ final class FileGdbJob {
     }
 
     String run(int status, String... args) throws Exception {
-        var cmd =
-                new ArrayList<>(
-                        List.of(
-                                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                                "-XX:TieredStopAtLevel=1",
-                                "-Xmx160m",
-                                "-Duser.home=" + work,
-                                "-jar",
-                                Path.of(System.getProperty("filegdb.install"), NAME + ".jar")
-                                        .toString(),
-                                "--dbfile",
-                                "data.gdb",
-                                "--modeldir",
-                                search));
+        var cmd = new ArrayList<>(List.of("--dbfile", "data.gdb", "--modeldir", search));
         cmd.addAll(List.of(args));
         var log = work.resolve(++sequence + ".log");
         var process =
-                new ProcessBuilder(cmd)
+                InstalledTool.product(work, "filegdb", FixtureArguments.product("filegdb", cmd))
                         .directory(work.toFile())
                         .redirectErrorStream(true)
                         .redirectOutput(log.toFile())

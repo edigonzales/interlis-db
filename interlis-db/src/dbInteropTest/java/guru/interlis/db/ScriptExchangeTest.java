@@ -74,7 +74,12 @@ final class ScriptExchangeTest extends DistributionJob {
         Files.writeString(work.resolve("jdbc.properties"), pg ? "ApplicationName=script-test\n" : "busy_timeout=7500\n");
         for (boolean creator : List.of(true, false)) {
             db = db.peer("job" + sequence);
-            run(creator, 0, "--schemaimport", "--dbparams", "jdbc.properties", "--metaConfig", "settings.ini",
+            // ili2db retains enabled switches even when followed by an explicit false.
+            // Request the resulting settings once in the CLI 2 fixture.
+            if (!creator) run(false, 0, "--schemaimport", "--dbparams", "jdbc.properties", "--metaConfig", "settings.ini",
+                    "--createTidCol", "--noSmartMapping", "--smart1Inheritance", "--coalesceJson", "--expandStruct",
+                    "--createUnique", "Simple23.ili");
+            else run(true, 0, "--schemaimport", "--dbparams", "jdbc.properties", "--metaConfig", "settings.ini",
                     "--createTidCol", "--createTidCol=false", "--noSmartMapping", "--smart1Inheritance",
                     "--smart1Inheritance", "--coalesceJson", "--coalesceJson=false", "--expandStruct",
                     "--expandStruct=false", "--createUnique", "--createUnique=false", "Simple23.ili");
@@ -105,14 +110,15 @@ final class ScriptExchangeTest extends DistributionJob {
                 }
                 db = saved;
                 String out = "out" + sequence + ".xtf";
-                run(reader, 0, "--export", "--models", "Simple23", "--exportTid", "--exportTid=false", "--exportTid", out);
+                if (reader) run(true, 0, "--export", "--models", "Simple23", "--exportTid", "--exportTid=false", "--exportTid", out);
+                else run(false, 0, "--export", "--models", "Simple23", "--exportTid", out);
                 var basket = children(readDataSection(work.resolve(out), 23)).getFirst();
                 var item = children(basket).getFirst();
                 assertEquals("o1", id(item, 23, "tid"));
                 assertEquals("gugus", text(item, "attr1"));
             }
             String before = Files.readString(work.resolve("valid.ini"));
-            run(false, 1, "--exportMetaConfig", "--models", "Simple23", "--validConfig", "valid.ini", "--metaConfig", "valid.ini");
+            run(false, 2, "--exportMetaConfig", "--models", "Simple23", "--validConfig", "valid.ini", "--metaConfig", "valid.ini");
             assertEquals(before, Files.readString(work.resolve("valid.ini")));
         }
     }

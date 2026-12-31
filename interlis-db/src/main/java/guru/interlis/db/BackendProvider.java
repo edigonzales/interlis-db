@@ -16,6 +16,11 @@ import java.util.Collection;
 interface BackendProvider {
     BackendProfile profile();
 
+    /** Invalid data or a violated integrity constraint. Other SQL failures are operational. */
+    default boolean dataRejection(SQLException error) {
+        return error.getSQLState() != null && (error.getSQLState().startsWith("22") || error.getSQLState().startsWith("23"));
+    }
+
     default String displayName() { return profile().id(); }
     default boolean existingDatabase(Path path) { return Files.isRegularFile(path); }
     /** A null default means that a file target has no selectable schema. */

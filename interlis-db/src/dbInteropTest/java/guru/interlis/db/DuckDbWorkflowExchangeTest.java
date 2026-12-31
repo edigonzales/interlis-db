@@ -56,7 +56,7 @@ final class DuckDbWorkflowExchangeTest extends DuckDbJob {
                         + "JOIN survey.classa2 a ON a.t_id=s.refa2 WHERE s.t_type IS NOT NULL"));
             }
             var before = snapshot();
-            var failure = job("replacement", 1, "survey", "Assoc1", "--update", "--dataset", "main", "--importBid", "--importTid",
+            var failure = job("replacement", 3, "survey", "Assoc1", "--update", "--dataset", "main", "--importBid", "--importTid",
                     "--postScript", "fail.sql", "changed.xtf");
             assertTrue(failure.contains("SQL code"), failure);
             assertEquals(before, snapshot());
@@ -122,7 +122,7 @@ final class DuckDbWorkflowExchangeTest extends DuckDbJob {
             var before = snapshot();
             assertLocked(writer, "Simple23", "--import", "--dataset", "main", "data.zip");
             assertEquals(before, snapshot());
-            var error = job("replacement", 1, "survey", "Simple23", "--import", "--dataset", "main", "--importTid",
+            var error = job("replacement", 3, "survey", "Simple23", "--import", "--dataset", "main", "--importTid",
                     "--importBid", "--metaConfig", ini, "--postScript", "fail.sql", "data.zip");
             assertTrue(error.contains("SQL code"), error);
             assertEquals(before, snapshot());

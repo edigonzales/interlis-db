@@ -34,7 +34,12 @@ final class FileGdbParityTest {
                 if (row[2].equals("ili2pg")) other.put(row[3], script);
                 else {
                     assertNull(commands.put(row[3], script));
-                    tests.add(DynamicTest.dynamicTest(row[3], () -> action.run(row)));
+                    String key = getClass().getName() + "." + row[3];
+                    tests.add(DynamicTest.dynamicTest(row[3], () ->
+                            ScopedValue.where(InstalledTool.DYNAMIC_CASE, key).call(() -> {
+                                action.run(row);
+                                return null;
+                            })));
                 }
             }
         }
@@ -161,7 +166,7 @@ final class FileGdbParityTest {
                     Path out = job.work.resolve("out.xtf");
                     if (Set.of("read7", "read11", "readBare").contains(id)) {
                         Files.writeString(out, "preserve");
-                        job.run(1, script);
+                        job.run(id.equals("readBare") ? 2 : 1, script);
                         assertEquals("preserve", Files.readString(out));
                         Files.delete(out);
                     } else if (id.startsWith("read") || id.startsWith("validate"))

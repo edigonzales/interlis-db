@@ -49,7 +49,7 @@ final class FilterExchangeTest extends DistributionJob {
         check(Set.of("b1"), false, bids, "--topics Simple23.TestB");
         for (String filter : List.of("--topics", "--baskets")) {
             String value = filter.equals("--topics") ? "Simple23.TestA" : "b1";
-            run(false, 1, "--delete", "--dataset", "main", filter, value);
+            run(false, 2, "--delete", "--dataset", "main", filter, value);
             run(false, 1, "--replace", "--dataset", "main", filter, "absent", "first.xtf");
         }
         for (String extra : List.of("--baskets b1;b2;absent", "--topics Simple23.TestA;Simple23.TestB;Simple23.Unknown")) {

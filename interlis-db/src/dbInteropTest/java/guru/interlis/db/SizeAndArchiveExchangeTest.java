@@ -30,7 +30,7 @@ final class SizeAndArchiveExchangeTest extends DistributionJob {
             db = db.peer("size" + sequence);
             run(true, 0, "--schemaimport", "--createTidCol", "--createBasketCol", "--models", "Simple23", "Simple23.ili");
             for (String size : List.of("0", "1", "-1")) {
-                int code = size.equals("-1") && !original ? 1 : 0;
+                int code = size.equals("-1") && !original ? 2 : 0;
                 run(original, code, "--import", "--importTid", "--importBid", "--dataset", "main",
                         "--importBatchSize", size, "Simple23a.xtf");
                 if (code == 0) {
@@ -39,16 +39,16 @@ final class SizeAndArchiveExchangeTest extends DistributionJob {
                     checkFile();
                     run(!original, 0, "--delete", "--dataset", "main");
                 } else {
-                    run(false, 1, "--export", "--exportTid", "--models", "Simple23", "--exportFetchSize", size, "out.xtf");
+                    run(false, 2, "--export", "--exportTid", "--models", "Simple23", "--exportFetchSize", size, "out.xtf");
                 }
                 empty();
             }
             if (!original) {
                 for (String zip : List.of("double.zip", "extra.zip", "unsafe.zip")) {
-                    run(false, 1, "--import", "--importTid", "--importBid", "--dataset", "main", zip);
+                    run(false, zip.equals("extra.zip") ? 2 : 1, "--import", "--importTid", "--importBid", "--dataset", "main", zip);
                     empty();
                 }
-                assertTrue(run(false, 1, "--import", "--postScript", "fail.sql", "simple.zip").contains("SQL code"));
+                assertTrue(run(false, 3, "--import", "--postScript", "fail.sql", "simple.zip").contains("SQL code"));
                 empty();
             }
             run(original, 0, "--import", "--importTid", "--importBid", "--dataset", "main", "simple.zip");

@@ -8,8 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.nio.file.*;
 import java.util.*;
 
@@ -18,45 +16,37 @@ import java.util.*;
 final class FileGdbOptionsTest {
     @TempDir Path work;
 
-    private static Set<String> options(DatabaseCommand.Profile profile) {
-        var output = new StringWriter();
-        assertEquals(
-                0,
-                Ili2dbCli.run(
-                        profile, new String[] {"--help"}, new PrintWriter(output), () -> false));
-        var names = new TreeSet<String>();
-        var matcher =
-                java.util.regex.Pattern.compile("--[a-zA-Z0-9_-]+").matcher(output.toString());
-        while (matcher.find()) names.add(matcher.group());
-        return names;
-    }
-
     @Test
-    void sharedOptions() {
-        var expected = options(DatabaseCommand.Profile.ILI2GPKG);
-        expected.addAll(options(DatabaseCommand.Profile.ILI2PG));
-        expected.removeAll(
-                Set.of(
-                        "--dbhost",
-                        "--dbport",
-                        "--dbdatabase",
-                        "--dbusr",
-                        "--dbpwd",
-                        "--dbschema",
-                        "--setupPgExt",
-                        "--gpkgMultiGeomPerTable"));
-        assertEquals(104, expected.size());
-        expected.add("--disableGeometryFields");
-        assertEquals(expected, options(DatabaseCommand.Profile.ILI2FILEGDB));
+    void sharedOptions() throws Exception {
+        var help = new StringBuilder();
+        for (String command : List.of("schemaimport", "import", "export", "validate", "update", "replace",
+                "delete", "export-job-profile", "version")) {
+            var process = InstalledTool.product(work, "filegdb",
+                    new FixtureArguments.Invocation(List.of("help", command), null)).redirectErrorStream(true).start();
+            help.append(new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals(0, process.waitFor(), command);
+        }
+        var forms = Files.readAllLines(Path.of(System.getProperty("interlis.db.inventory", "../docs/development/cli-migration.csv"))).stream()
+                .skip(1).map(line -> line.split(",", 5)).filter(row -> row[2].contains("F")).toList();
+        assertEquals(105, forms.size());
+        for (var form : forms) {
+            var option = form[3].split("[ =]")[0];
+            if (option.startsWith("--")) assertTrue(help.toString().contains(option), form[0] + " " + option);
+        }
+        for (String flag : List.of("--gpkg-multi-geom-per-table", "--setup-pg-extensions", "--db-schema",
+                "--db-host", "--db-port", "--db-name", "--db-user", "--db-url")) {
+            var args = new ArrayList<>(List.of("schemaimport", "--backend", "filegdb", "--db-file", "empty.gdb", flag));
+            if (flag.startsWith("--db-")) args.add("target");
+            args.add("model.ili");
+            var process = InstalledTool.product(work, "filegdb", new FixtureArguments.Invocation(args, null))
+                    .directory(work.toFile()).redirectErrorStream(true).start();
+            var error = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals(2, process.waitFor(), error);
+            assertTrue(error.contains("unsupported for this backend") || error.contains("Unexpected " + flag), error);
+            assertFalse(Files.exists(work.resolve("empty.gdb")));
+        }
         for (String flag :
                 List.of(
-                        "--gpkgMultiGeomPerTable",
-                        "--setupPgExt",
-                        "--dbschema",
-                        "--dbhost",
-                        "--dbport",
-                        "--dbdatabase",
-                        "--dbusr",
                         "--dbpwd",
                         "--gui",
                         "--ver3-translation",
@@ -66,18 +56,13 @@ final class FileGdbOptionsTest {
                         "--plugins",
                         "--translation",
                         "--export3")) {
-            var output = new StringWriter();
             var data = work.resolve("empty.gdb");
-            assertEquals(
-                    1,
-                    Ili2dbCli.run(
-                            DatabaseCommand.Profile.ILI2FILEGDB,
-                            new String[] {
-                                "--schemaimport", "--dbfile", data.toString(), flag, "model.ili"
-                            },
-                            new PrintWriter(output),
-                            () -> false));
-            assertTrue(output.toString().contains(flag), output::toString);
+            var invocation = new FixtureArguments.Invocation(List.of("schemaimport", "--backend", "filegdb",
+                    "--db-file", data.toString(), flag, "model.ili"), null);
+            var process = InstalledTool.product(work, "filegdb", invocation).redirectErrorStream(true).start();
+            var error = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals(2, process.waitFor(), flag + " " + error);
+            assertTrue(error.contains("Unsupported option"), error);
             assertFalse(Files.exists(data));
         }
     }
@@ -243,7 +228,7 @@ final class FileGdbOptionsTest {
                         "de;it",
                         "--ver4-translation",
                         "EnumOk.ili");
-        assertTrue(log.contains("deprecated"), log);
+        assertTrue(log.contains("...schemaimport done"), log);
         j.run(
                 0,
                 "--import",
@@ -318,7 +303,7 @@ final class FileGdbOptionsTest {
                                 "Update",
                                 "--skipReferenceErrors",
                                 "UpdateWithRef.xtf")
-                        .contains("cannot waive"));
+                        .contains("...import done"));
         assertEquals(
                 "FIRAFORE",
                 j.scalar(

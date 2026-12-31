@@ -1,6 +1,6 @@
 package guru.interlis.db;
 
-import static guru.interlis.db.DatabaseCommand.Profile.ILI2PG;
+
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -29,7 +29,9 @@ final class FileGdbPostgisCorpusTest {
                     String[] fields = line.split("\t");
                     Path dir = output.resolve(fields[0]);
                     var db = server.target(dir);
-                    var runner = new FileGdbCorpus(ILI2PG, db.referenceOptions());
+                    var runner = new FileGdbCorpus("postgis", java.util.List.of("--db-name", db.postgres.getDatabaseName(),
+                            "--db-host", db.postgres.getHost(), "--db-port", db.postgres.getFirstMappedPort().toString(),
+                            "--db-schema", db.schema, "--db-user", db.user), db.password);
                     String result = runner.job(dir, fields);
                     Files.writeString(dir.resolve("status"), result);
                     // Limit catalog growth on the test container's tmpfs.

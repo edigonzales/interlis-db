@@ -77,7 +77,7 @@ final class CrsDistributionInteropTest extends DistributionJob {
                     } else {
                         assertTrue(catalog.stream().anyMatch(row -> row.contains("attrwgs84_4326") && row.contains("4326")));
                         var before = catalog();
-                        run(false, 1, "--schemaimport", "--modelSrsCode", "CrsCoord23=4326;CrsCoord23=2056", "CrsCoord23.ili");
+                        run(false, 2, "--schemaimport", "--modelSrsCode", "CrsCoord23=4326;CrsCoord23=2056", "CrsCoord23.ili");
                         assertEquals(before, catalog());
                     }
                 }

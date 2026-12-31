@@ -176,14 +176,13 @@ def check_probes(work, probes, executed):
 
 def hashes():
     result = {}
-    for directory in ("distributions", "ili2db-reference"):
-        for tool in TOOLS:
-            path = Path(directory) / f"{tool}-5.5.2.zip"
-            with (BUILD / path).open("rb") as stream:
-                digest = hashlib.sha256()
-                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                    digest.update(chunk)
-                result[str(path)] = digest.hexdigest()
+    product, = (BUILD / "verification").glob("*-candidate.zip")
+    for path in [product.relative_to(BUILD), *(Path("ili2db-reference") / f"{tool}-5.5.2.zip" for tool in TOOLS)]:
+        with (BUILD / path).open("rb") as stream:
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+            result[str(path)] = digest.hexdigest()
     return result
 
 
@@ -241,12 +240,16 @@ def check_reports(work):
                 required = set(REQUIRED) | {"SchemaExchangeDistributionInteropTest"}
                 if not required <= suites:
                     raise SystemExit(f"Missing jobs: {required - suites}")
+    product_version = next(line.split("=", 1)[1] for line in (PROJECT / "gradle.properties").read_text().splitlines()
+                           if line.startswith("version="))
     for tool in TOOLS[:2]:
         for profile in ("default", "aligned"):
             rows = read(work / "jobs" / f"{tool}-{profile}.csv")
             bulk = [r for r in rows if r["job"] == "bulk"]
             if (len(bulk) != 6 or any(int(r["max_rss_bytes"]) <= 0 or r["exit"] != "0" for r in bulk)
-                    or len(rows) != 46 or any(r["version"] != "5.5.2" or not r["arguments"] for r in rows)
+                    or len(rows) != 46 or any(
+                        r["version"] != ("5.5.2" if r["launcher"] == "reference" else product_version)
+                        or not r["arguments"] for r in rows)
                     or {r["creator"] for r in rows} != {"reference", "replacement"}):
                 raise SystemExit(f"Incomplete job log for {tool} {profile}")
     return interop
@@ -358,7 +361,7 @@ def main():
     def run(command, **variables):
         subprocess.run(command, cwd=PROJECT, env=dict(env, **variables), check=True)
 
-    run([*gradle, ":interlis-db:downloadIli2dbReferences", *[f":interlis-db:{tool}Zip" for tool in TOOLS]])
+    run([*gradle, ":interlis-db:downloadIli2dbReferences", ":interlis-db:testInstall"])
     baseline = hashes()
     (work / "archives.sha256").write_text("".join(f"{v}  {k}\n" for k, v in baseline.items()), encoding="utf-8")
     run([*gradle, f"-PinteropWorkers={args.workers}", "-x", ":interlis-db:downloadIli2dbReferences", ":interlis-db:test", "--rerun", ":interlis-db:check", ":interlis-db:dbTest", "--rerun",

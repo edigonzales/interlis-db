@@ -45,7 +45,7 @@ final class ImportSession implements AutoCloseable {
     }
 
     record Options(String dataset, String fallbackName, WriteMode mode, boolean rawScalarText,
-                   boolean multipleFiles, InputSelection selection, boolean importTid, boolean importBid, boolean ili2db) { }
+                   boolean multipleFiles, InputSelection selection, boolean importTid, boolean importBid, boolean ili2db, boolean legacyTimestamp) { }
 
     private record AuditStamp(Timestamp time, String user) { }
 

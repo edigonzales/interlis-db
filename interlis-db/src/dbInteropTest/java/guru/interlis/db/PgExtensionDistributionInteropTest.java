@@ -55,7 +55,7 @@ final class PgExtensionDistributionInteropTest extends DistributionJob {
                 state(sql, null, false);
                 run(original, 1, "--schemaimport", "--setupPgExt=false", "Simple23.ili");
                 state(sql, null, false);
-                run(original, 1, "--schemaimport", "--setupPgExt", "--postScript", "fail.sql", "Simple23.ili");
+                run(original, original ? 1 : 3, "--schemaimport", "--setupPgExt", "--postScript", "fail.sql", "Simple23.ili");
                 state(sql, "postgis,uuid-ossp", false);
                 run(original, 0, "--schemaimport", "--setupPgExt=true", "--createTidCol", "--createBasketCol", "Simple23.ili");
                 state(sql, "postgis,uuid-ossp", true);
@@ -86,13 +86,13 @@ final class PgExtensionDistributionInteropTest extends DistributionJob {
         for (boolean original : List.of(true, false)) {
             try (var sql = fresh("blocked" + original)) {
                 user = "restricted";
-                String denied = run(original, 1, "--schemaimport", "--setupPgExt", "Simple23.ili");
+                String denied = run(original, original ? 1 : 3, "--schemaimport", "--setupPgExt", "Simple23.ili");
                 assertTrue(denied.contains("postgis"), denied);
                 if (!original) assertTrue(denied.contains("42501"), denied);
                 state(sql, null, false);
                 user = db.user;
                 execute(sql, "CREATE FUNCTION public.uuid_generate_v4() RETURNS uuid LANGUAGE sql AS 'SELECT NULL::uuid'");
-                String conflict = run(original, 1, "--schemaimport", "--setupPgExt", "Simple23.ili");
+                String conflict = run(original, original ? 1 : 3, "--schemaimport", "--setupPgExt", "Simple23.ili");
                 assertTrue(conflict.contains("uuid-ossp"), conflict);
                 state(sql, "postgis", false);
                 execute(sql, "DROP FUNCTION public.uuid_generate_v4()");

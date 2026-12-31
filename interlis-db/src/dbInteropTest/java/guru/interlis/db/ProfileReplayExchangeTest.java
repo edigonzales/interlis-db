@@ -84,10 +84,10 @@ final class ProfileReplayExchangeTest extends DistributionJob {
             run(!original, 0, "--schemaimport", "--metaConfig", ini, "Simple23.ili");
             String log = run(!original, 0, "--import", "--importTid", "--importBid", "--dataset", "main",
                     "--metaConfig", ini, "Simple23a.xtf");
-            if (original) assertTrue(log.contains("disables validation"), log);
+            if (original) assertTrue(log.contains("Validation disabled by job profile"), log);
             String file = sequence + ".xtf";
             log = run(!original, 0, "--export", "--exportTid", "--models", "Simple23", "--metaConfig", ini, file);
-            if (original) assertTrue(log.contains("disables validation"), log);
+            if (original) assertTrue(log.contains("Validation disabled by job profile"), log);
             String xml = Files.readString(work.resolve(file));
             assertTrue(xml.contains("TID=\"o1\"") && xml.contains(">gugus<"), xml);
             run(original, 0, "--export", "--models", "Simple23", "--exportTid", "back.xtf");
@@ -113,10 +113,10 @@ final class ProfileReplayExchangeTest extends DistributionJob {
         }
         String previous = Files.readString(work.resolve(file));
         error = run(false, 1, "--export", "--models", "Simple23", "--metaConfig", ini, "--disableValidation=false", file);
-        assertTrue(error.contains("Validation failed") && !error.contains("disables validation"), error);
+        assertTrue(error.contains("Validation failed") && !error.contains("Validation disabled by job profile"), error);
         assertEquals(previous, Files.readString(work.resolve(file)));
         String log = run(false, 0, "--export", "--models", "Simple23", "--metaConfig", ini, file);
-        assertTrue(log.contains("disables validation"), log);
+        assertTrue(log.contains("Validation disabled by job profile"), log);
         assertTrue(Files.readString(work.resolve(file)).contains(tooLong));
     }
 }

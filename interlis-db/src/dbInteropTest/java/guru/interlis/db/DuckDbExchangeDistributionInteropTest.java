@@ -167,7 +167,7 @@ final class DuckDbExchangeDistributionInteropTest extends DuckDbJob {
             var saved = places();
             assertEquals("Bern", saved.getFirst().get(4));
             assertLocked(other, "Places", "--import", "--deleteData", "--importTid", "--importBid", "Places.xtf");
-            job(other, 1, "survey", "Places", "--import", "--preScript", "pre.sql", "--postScript", "abort.sql",
+            job(other, other.equals("reference") ? 1 : 3, "survey", "Places", "--import", "--preScript", "pre.sql", "--postScript", "abort.sql",
                     "--importTid", "--importBid", "next.xtf");
             assertEquals(saved, places());
             job(other, 0, "survey", "Places", "--import", "--preScript", "pre.sql", "--postScript", "post.sql",

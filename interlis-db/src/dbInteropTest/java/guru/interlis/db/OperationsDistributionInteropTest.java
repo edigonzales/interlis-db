@@ -37,18 +37,18 @@ final class OperationsDistributionInteropTest extends DistributionJob {
         Files.writeString(drop, "keep");
         var args = new String[]{"--schemaimport", "--defaultSrsCode", "2056", "--createGeomIdx",
                 "--createscript", "create.sql", "--dropscript", "drop.sql", "--log", "schema.log", "Places.ili"};
-        run(false, 1, args);
+        run(false, 3, args);
         assertEquals("keep", Files.readString(drop));
         assertFalse(Files.exists(create));
         Files.delete(drop);
         Files.writeString(work.resolve("abort.sql"), "UPDATE nonexistent_table SET value=0;\n");
-        run(false, 1, "--schemaimport", "--defaultSrsCode", "2056", "--createscript", "create.sql",
+        run(false, 3, "--schemaimport", "--defaultSrsCode", "2056", "--createscript", "create.sql",
                 "--dropscript", "drop.sql", "--postScript", "abort.sql", "Places.ili");
         assertFalse(Files.exists(create));
         assertFalse(Files.exists(drop));
         var log = run(false, 0, args);
-        assertTrue(log.contains("...done"), log);
-        assertTrue(Files.readString(work.resolve("schema.log")).contains("...done"));
+        assertTrue(log.contains("...schemaimport done"), log);
+        assertTrue(Files.readString(work.resolve("schema.log")).contains("...schemaimport done"));
         String install = Files.readString(create);
         String remove = Files.readString(drop);
         assertTrue(install.contains("MODEL Places"));
@@ -101,7 +101,7 @@ final class OperationsDistributionInteropTest extends DistributionJob {
                 run(false, 1, "--import", "--attachmentsPath", base, "broken.zip");
                 assertFalse(Files.exists(root));
                 Files.writeString(root, "preserve");
-                assertTrue(run(false, 1, "--import", "--attachmentsPath", base, "--log", "failure.log", "data.zip")
+                assertTrue(run(false, 3, "--import", "--attachmentsPath", base, "--log", "failure.log", "data.zip")
                         .contains("...import failed"));
                 assertTrue(Files.readString(work.resolve("failure.log")).contains("Error:"));
                 assertEquals("preserve", Files.readString(root));
@@ -159,7 +159,7 @@ final class OperationsDistributionInteropTest extends DistributionJob {
                 assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("classa1")));
             }
             var log = run(ref, 0, "--import", "--metaConfig", ini, "invalid.xtf");
-            if (!ref) assertTrue(log.contains("disables validation"), log);
+            if (!ref) assertTrue(log.contains("Validation disabled by job profile"), log);
             try (var sql = db.connect()) {
                 assertEquals("3", scalar(sql, "SELECT count(*) FROM " + db.table("classa1")));
                 assertEquals("1", scalar(sql, "SELECT count(*) FROM " + db.table("classa2") + " WHERE attra2 IS NULL"));
@@ -178,7 +178,7 @@ final class OperationsDistributionInteropTest extends DistributionJob {
         for (boolean ref : List.of(true, false)) {
             db = db.peer("bounds" + ref);
             for (String bad : List.of("abc", "9223372036854775808")) {
-                run(ref, 1, "--schemaimport", "--idSeqMin", bad, "Simple23.ili");
+                run(ref, ref ? 1 : 2, "--schemaimport", "--idSeqMin", bad, "Simple23.ili");
                 assertFalse(Files.exists(db.file));
             }
             String script = "combined" + ref + ".sql";

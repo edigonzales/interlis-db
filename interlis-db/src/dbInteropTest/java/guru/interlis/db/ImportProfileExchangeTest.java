@@ -33,8 +33,10 @@ final class ImportProfileExchangeTest extends DistributionJob {
         var model = Files.readString(work.resolve("Simple23.ili"));
         db = db.peer("collisions");
         Files.writeString(work.resolve("Simple23.ili"), model.replace("attr1", "RowKey"));
-        for (String name : List.of("rowkey", "t_basket", "bad-name", "select")) {
-            assertTrue(run(false, 1, "--schemaimport", "--t_id_Name", name, "Simple23.ili").contains(name));
+        // A valid name colliding with a model attribute is a mapping rejection.
+        assertTrue(run(false, 1, "--schemaimport", "--t_id_Name", "rowkey", "Simple23.ili").contains("rowkey"));
+        for (String name : List.of("t_basket", "bad-name", "select")) {
+            assertTrue(run(false, 2, "--schemaimport", "--t_id_Name", name, "Simple23.ili").contains(name));
         }
         Files.writeString(work.resolve("Simple23.ili"), model.replace("attr1", "ObjectId"));
         run(false, 0, "--schemaimport", "--t_id_Name", "objectid", "Simple23.ili");
@@ -56,14 +58,14 @@ final class ImportProfileExchangeTest extends DistributionJob {
                 String error = run(false, 1, operation, "--dataset", "main", "--importTid", "Simple23a.xtf");
                 assertTrue(error.contains("Dataset operations require"), error);
             }
-            String reset = run(false, 1, "--import", "--deleteData", "--postScript", "fail.sql", "Simple23a.xtf");
+            String reset = run(false, 3, "--import", "--deleteData", "--postScript", "fail.sql", "Simple23a.xtf");
             assertTrue(reset.contains("SQL code"), reset);
             assertEquals(id, checkStatistics(1));
         }
         run(!original, 0, "--schemaimport", "Enum23b.ili");
         assertEquals(id, checkStatistics(1));
         export(tid);
-        var failure = run(false, 1, "--import", "--postScript", "fail.sql", "Simple23a.xtf");
+        var failure = run(false, 3, "--import", "--postScript", "fail.sql", "Simple23a.xtf");
         assertTrue(failure.contains("SQL code"), failure);
         assertEquals(id, checkStatistics(1));
         run(false, 0, "--import", "Simple23a.xtf");

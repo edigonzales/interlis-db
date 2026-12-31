@@ -90,6 +90,8 @@ final class CommandSettings {
             nullability = enabled(SQL_ENABLE_NULL) ? DatabaseCommand.Nullability.NULLABLE : DatabaseCommand.Nullability.MODEL;
         }
         if (creating) {
+            if (enabled(CREATE_IMPORT_TABS) && explicit.contains(CREATE_BASKET_COL) && !enabled(CREATE_BASKET_COL))
+                throw new DbException("--create-import-tabs requires a basket column");
             checkBackend(GPKG_MULTI_GEOM_PER_TABLE, "gpkg");
             checkBackend(ONE_GEOM_PER_TABLE, "postgis", "filegdb");
             checkBackend(DISABLE_GEOMETRY_FIELDS, "filegdb");

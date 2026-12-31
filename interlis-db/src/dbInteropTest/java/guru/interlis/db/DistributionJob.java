@@ -54,7 +54,7 @@ abstract class DistributionJob {
         int code;
         Path installed = Files.move(work.resolve(dist), work.resolve("installed"));
         try {
-            var process = new ProcessBuilder(command).directory(work.toFile())
+            var process = InstalledTool.process(original, command, work).directory(work.toFile())
                     .redirectError(log.toFile()).redirectOutput(stdout.toFile()).start();
             try {
                 assertTrue(process.waitFor(timeoutSeconds(), java.util.concurrent.TimeUnit.SECONDS), log.toString());

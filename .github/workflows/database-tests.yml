@@ -28,7 +28,16 @@ jobs:
       - name: Verify modules and installed DuckDB distributions
         run: |
           ./gradlew -PduckdbSpatial=true check :interlis-db:dbTest :interlis-db:distZip \
-            :interlis-db:dbInteropTest --tests '*DistributionInteropTest'
+            :interlis-db:dbInteropTest
+      - name: Compare installed CLI invocations
+        if: always() && hashFiles('interlis-db/build/reports/interop-calls.tsv') != ''
+        run: python3 tools/cli_report.py
+      - name: Retain CLI comparison
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: cli-comparison
+          path: interlis-db/build/reports/cli-comparison.tsv
       - name: Retain test reports
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

@@ -221,10 +221,10 @@ final class FileGdbMappingTest {
         Path settings = work.resolve("driver.properties");
         Files.writeString(settings, "busy_timeout=-1\n");
         assertTrue(
-                j.run(1, "--schemaimport", "--dbparams", "driver.properties", "Simple23.ili")
+                j.run(2, "--schemaimport", "--dbparams", "driver.properties", "Simple23.ili")
                         .contains("JDBC property"));
         Files.writeString(settings, "busy_timeout=0\n");
-        j.run(1, "--import", "--doSchemaImport", "--ver4-noSchemaImport", "Simple23a.xtf");
+        j.run(3, "--import", "--doSchemaImport", "--ver4-noSchemaImport", "Simple23a.xtf");
         assertFalse(Files.exists(work.resolve("data.gdb")));
         j.run(
                 0,
@@ -241,7 +241,7 @@ final class FileGdbMappingTest {
                 var s = db.createStatement()) {
             db.setAutoCommit(false);
             assertEquals(1, s.executeUpdate("UPDATE classa1 SET attr1='uncommitted'"));
-            j.run(1, "--delete", "--dataset", "main", "--dbparams", "driver.properties");
+            j.run(3, "--delete", "--dataset", "main", "--dbparams", "driver.properties");
             db.rollback();
         }
         assertEquals("gugus", j.scalar("SELECT attr1 FROM classa1"));

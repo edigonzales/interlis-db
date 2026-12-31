@@ -26,7 +26,7 @@ record ModelSelection(List<String> names, Origin origin, List<String> languages)
         var syntax = SyntaxServices.create().parse(SchemaSources.readSource(path),
                 ParseOptions.defaults(ParseMode.EDITOR), token);
         var models = syntax.root().models();
-        if (models.isEmpty()) throw new DbException("no models given");
+        if (models.isEmpty()) throw new DbException.InvalidInput("no models given");
         return new ModelSelection(List.of(models.getLast().name()), Origin.ILI);
     }
 
@@ -75,12 +75,17 @@ record ModelSelection(List<String> names, Origin origin, List<String> languages)
                 if (path == null) {
                     // A combined import may bind an existing schema using only %ILI_FROM_DB.
                     if (allowStored) return List.of();
-                    throw new DbException("Local model not found: " + name);
+                    throw new DbException.InvalidInput("Local model not found: " + name);
                 }
                 if (!paths.add(path)) throw new DbException("Model not declared by " + path.getFileName());
             }
             var syntax = SyntaxServices.create().parse(SchemaSources.readSource(path),
                     ParseOptions.defaults(ParseMode.EDITOR), token);
+            // An explicitly supplied broken source must not be rescued by a repository hit.
+            if (path.equals(explicit) && (syntax.root().models().isEmpty()
+                    || syntax.diagnostics().stream().anyMatch(d -> d.severity() == guru.interlis.diagnostics.Severity.ERROR))) {
+                throw new DbException.InvalidInput("Invalid model source: " + path.getFileName());
+            }
             for (var model : syntax.root().models()) {
                 found.add(model.name());
                 for (var dependency : model.imports()) pending.add(dependency.modelName());

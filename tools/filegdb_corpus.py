@@ -2,11 +2,9 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
-import os
 from pathlib import Path
 import subprocess
 import sys
-import zipfile
 
 from compare_xtf import document
 from qualify_ili2db import corpus, PROJECT, DOCS, BUILD, read
@@ -34,9 +32,8 @@ def cases(work):
 def run(checkout, work):
     work.mkdir(mode=0o700, parents=True)
     corpus(checkout, work)
-    with zipfile.ZipFile(BUILD / 'distributions/ili2filegdb-5.5.2.zip') as archive:
-        archive.extractall(work)
-    subprocess.run(['javac', '-cp', 'libs/*', '-d', '.', RUNNER], cwd=work, check=True)
+    install, = (BUILD / 'test-install').glob('interlis-db-*')
+    subprocess.run(['javac', '-d', '.', RUNNER], cwd=work, check=True)
     jobs = [item for _, _, item in cases(work)]
 
     def worker(i):
@@ -44,7 +41,7 @@ def run(checkout, work):
         request.write_text('\n'.join(jobs[i::WORKERS]) + '\n', encoding='utf-8')
         with (work / f'worker{i}.log').open('w') as out:
             subprocess.run(['java', '-Duser.timezone=UTC', '-Xmx384m', '--enable-native-access=ALL-UNNAMED',
-                            '-cp', os.pathsep.join(['.', 'libs/*']), 'guru.interlis.db.FileGdbCorpus',
+                            f'-Dinterlis.db.install={install.resolve()}', '-cp', '.', 'guru.interlis.db.FileGdbCorpus',
                             request, work], cwd=work, check=True, stdout=out, stderr=out)
 
     with ThreadPoolExecutor(WORKERS) as pool:

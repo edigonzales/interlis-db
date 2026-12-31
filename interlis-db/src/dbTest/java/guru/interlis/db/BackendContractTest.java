@@ -33,6 +33,27 @@ final class BackendContractTest {
     @AfterAll static void closeServer() { SERVER.close(); }
 
     @Test
+    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "duckdbSpatial", matches = "true")
+    void registerAdditionalProviderAndRollBackWithoutAnotherLauncher() throws Exception {
+        var registry = new BackendRegistry(new GeoPackageBackend(), new PostgisBackend(), new DuckDbBackend());
+        var file = work.resolve("contract.duckdb");
+        try (var sql = java.sql.DriverManager.getConnection("jdbc:duckdb:" + file);
+             var statement = sql.createStatement()) {
+            statement.execute("CREATE TABLE marker (id INTEGER)");
+        }
+        var parsed = CommandLineParser.parse("validate", "--backend", "duckdb", "--db-file", file.toString(),
+                "--model", "Contract");
+        var target = CommandTarget.resolve(registry, parsed, java.util.Map.of(), null).target();
+        assertEquals("main", target.options().schema());
+        try (var writer = target.open(Access.IMPORT, null)) {
+            execute(writer.connection(), "INSERT INTO marker VALUES (1)");
+        }
+        try (var reader = target.open(Access.EXPORT, null)) {
+            assertEquals("0", scalar(reader.connection(), "SELECT count(*) FROM marker"));
+        }
+    }
+
+    @Test
     void existingFileAccessNeverCreatesAnEmptyGeoPackage() {
         var target = BackendTestFactory.isolated(work.resolve("missing.gpkg"), Backend.GEOPACKAGE, SERVER);
         for (var access : List.of(Access.EXPORT, Access.IMPORT, Access.EXTEND)) {

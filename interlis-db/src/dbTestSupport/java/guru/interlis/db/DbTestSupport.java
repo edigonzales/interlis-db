@@ -43,6 +43,7 @@ final class DbTestSupport {
     }
 
     static class Target {
+        boolean importTid = true;
         final PostgreSQLContainer postgres;
         final boolean postgis;
         final Path file;
@@ -84,6 +85,13 @@ final class DbTestSupport {
 
         Connection connect() throws SQLException {
             return DriverManager.getConnection(url, user, password);
+        }
+
+        List<String> productOptions() {
+            return postgis ? List.of("--backend", "postgis", "--db-host", postgres.getHost(),
+                    "--db-port", postgres.getFirstMappedPort().toString(), "--db-name", postgres.getDatabaseName(),
+                    "--db-schema", schema, "--db-user", user)
+                    : List.of("--backend", "gpkg", "--db-file", file.toString());
         }
 
         List<String> nativeOptions() {
@@ -214,6 +222,19 @@ final class DbTestSupport {
 
     static CliResult cli(Target db, String operation, String model, String dataset, Path path,
                          CancellationToken token, String... options) {
+        if (System.getProperty("interlis.db.install") != null) {
+            var args = new ArrayList<>(List.of(operation, "--model", model));
+            if (dataset != null) args.addAll(List.of("--dataset", dataset));
+            args.addAll(db.productOptions());
+            addFixtureOptions(args, operation, List.of(options));
+            if (!db.importTid) args.remove("--import-tid");
+            if (operation.equals("export")) args.add("--output");
+            if (path != null) args.add(path.toString());
+            var result = InstalledTool.run(db, args);
+            if (result.code() == 0 && operation.equals("schemaimport") && !args.contains("extend"))
+                db.importTid = args.contains("--create-tid-col");
+            return result;
+        }
         var diagnostics = new StringWriter();
         var print = new PrintWriter(diagnostics);
         var args = new ArrayList<>(List.of(operation, "--model", model));
@@ -223,6 +244,32 @@ final class DbTestSupport {
         if (path != null) args.add(path.toString());
         int code = Main.run(args.toArray(String[]::new), print, print, db.password, token);
         return new CliResult(code, diagnostics.toString());
+    }
+
+    /** Explicit storage choices of the fixtures created before CLI 2. */
+    static void addFixtureOptions(List<String> args, String operation, List<String> flags) {
+        if (operation.equals("schemaimport")) {
+            boolean extend = flags.contains("--add-models");
+            args.addAll(List.of("--schema-mode", extend ? "extend" : "create"));
+            if (!extend) {
+                args.addAll(List.of("--mapping", "none", "--sql-nullability",
+                        flags.contains("--sql-not-null") ? "strict" : "nullable"));
+                if (!flags.contains("--default-epsg")) args.addAll(List.of("--default-epsg", "2056"));
+            }
+        } else if (Set.of("import", "replace", "update", "export").contains(operation)) {
+            if (!flags.contains("--config")) args.add("--disable-validation");
+            if (operation.equals("export")) args.addAll(List.of("--export-id", "auto"));
+            else args.addAll(List.of("--import-bid", "--import-tid", "--disable-rounding"));
+        }
+        for (String flag : flags) {
+            switch (flag) {
+                case "--add-models", "--sql-not-null" -> { }
+                case "--create-enum-tabs" -> args.addAll(List.of("--enum-tables", "per-definition"));
+                case "--create-single-enum-tab" -> args.addAll(List.of("--enum-tables", "single"));
+                case "--create-enum-tabs-with-id" -> args.addAll(List.of("--enum-tables", "with-id"));
+                default -> args.add(flag);
+            }
+        }
     }
 
     record CliResult(int code, String diagnostics) {}

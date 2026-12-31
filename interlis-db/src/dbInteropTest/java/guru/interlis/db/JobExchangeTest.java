@@ -171,7 +171,7 @@ final class JobExchangeTest {
         command.addAll(List.of(args));
         var out = work.resolve("stdout");
         var err = work.resolve("stderr");
-        var builder = new ProcessBuilder(command).directory(work.toFile()).redirectOutput(out.toFile()).redirectError(err.toFile());
+        var builder = InstalledTool.process(tool.equals(ORIGINAL), command, work).directory(work.toFile()).redirectOutput(out.toFile()).redirectError(err.toFile());
         builder.environment().put("LC_ALL", "C");
         var installed = Files.move(work.resolve(tool), work.resolve("installed"));
         try {
@@ -194,10 +194,12 @@ final class JobExchangeTest {
             assertEquals(expected != 0, log.contains("Error:"), log);
             if (expected != 0) assertTrue(log.contains("missing-target-42"), log);
             String file = action.equals("validate") ? "" : args[args.length - 1];
+            var options = command.subList(firstOption, command.size());
+            if (tool.equals(REPLACEMENT)) options = FixtureArguments.product(db.postgis ? "postgis" : "gpkg", options).args();
             report.add(String.join(",", job, creator, tool, action, file, Integer.toString(process.exitValue()),
                     Long.toString(elapsed), bulk ? Long.toString(VolumeJob.rss(log)) : "",
-                    System.getProperty("ili2db.reference.version"),
-                    String.join(" ", command.subList(firstOption, command.size()))));
+                    System.getProperty(tool.equals(ORIGINAL) ? "ili2db.reference.version" : "interlis.db.version"),
+                    String.join(" ", options)));
         } finally {
             Files.move(installed, work.resolve(tool));
         }

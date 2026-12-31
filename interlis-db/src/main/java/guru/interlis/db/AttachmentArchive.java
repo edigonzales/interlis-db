@@ -23,7 +23,7 @@ final class AttachmentArchive implements AutoCloseable {
 
     DbTransfer.InputFile extract(Path archive, CancellationToken token) throws IOException {
         try (var zip = new ZipFile(archive.toFile())) {
-            if (zip.size() > 10000) throw new DbException("Too many ZIP entries");
+            if (zip.size() > 10000) throw new DbException.InvalidInput("Too many ZIP entries");
             long remaining = 2L << 30;
             var files = zip.entries();
             var buffer = new byte[65536];
@@ -34,7 +34,7 @@ final class AttachmentArchive implements AutoCloseable {
                 if (entry.isDirectory() && name.endsWith("/")) name = name.substring(0, name.length() - 1);
                 if (name.contains("\\") || name.contains(":") || name.codePoints().anyMatch(Character::isISOControl)
                         || Arrays.stream(name.split("/", -1)).anyMatch(p -> p.isBlank() || p.equals(".") || p.equals(".."))) {
-                    throw new DbException("Unsafe ZIP path");
+                    throw new DbException.InvalidInput("Unsafe ZIP path");
                 }
                 if (entry.isDirectory()) continue;
                 if (base == null && !name.toLowerCase(Locale.ROOT).endsWith(".xtf")) {
@@ -47,19 +47,19 @@ final class AttachmentArchive implements AutoCloseable {
                      var output = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)) {
                     for (int n; (n = input.read(buffer)) >= 0; ) {
                         token.throwIfCancellationRequested();
-                        if ((remaining -= n) < 0) throw new DbException("ZIP exceeds unpacked size limit");
+                        if ((remaining -= n) < 0) throw new DbException.InvalidInput("ZIP exceeds unpacked size limit");
                         checksum.update(buffer, 0, n);
                         output.write(buffer, 0, n);
                     }
                 }
-                if (checksum.getValue() != entry.getCrc()) throw new DbException("ZIP checksum mismatch");
+                if (checksum.getValue() != entry.getCrc()) throw new DbException.InvalidInput("ZIP checksum mismatch");
                 if (name.toLowerCase(Locale.ROOT).endsWith(".xtf")) {
-                    if (transfer != null) throw new DbException("Expected a single XTF in ZIP");
+                    if (transfer != null) throw new DbException.InvalidInput("Expected a single XTF in ZIP");
                     transfer = target;
                 } else entries.add(target);
             }
         }
-        if (transfer == null) throw new DbException("Missing XTF in ZIP");
+        if (transfer == null) throw new DbException.InvalidInput("Missing XTF in ZIP");
         return new DbTransfer.InputFile(transfer, transfer.getFileName().toString(), this, false);
     }
 

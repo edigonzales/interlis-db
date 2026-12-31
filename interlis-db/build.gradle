@@ -223,22 +223,53 @@ starters.each { tool ->
             from rootProject.file('testdata/reference/unicode/17.0.0/UNICODE-LICENSE.txt')
         }
     }
-    if (tool == 'ili2filegdb') {
-        // All FileGDB process tests use this read-only installation and private work directories.
-        def installed = layout.buildDirectory.dir('filegdb-test-install')
-        def unpack = tasks.register('installFileGdbTestCli', Sync) {
-            dependsOn distribution
-            from { zipTree(distribution.get().archiveFile.get().asFile) }
-            into installed
+    tasks.assemble.dependsOn(distribution)
+}
+
+// Integration tests unpack the application archive once. Only test data is writable by each job.
+def candidateScripts = tasks.register('candidateScripts', CreateStartScripts) {
+    def current = tasks.named('startScripts').get()
+    applicationName = current.applicationName
+    mainModule = application.mainModule
+    mainClass = 'guru.interlis.db.CommandHost'
+    defaultJvmOpts = application.applicationDefaultJvmArgs
+    classpath = current.classpath
+    outputDir = layout.buildDirectory.dir('candidateScripts').get().asFile
+}
+def productZip = tasks.register('candidateZip', Zip) {
+    archiveClassifier = 'candidate'
+    destinationDirectory = layout.buildDirectory.dir('verification')
+    into("interlis-db-${project.version}") {
+        into('bin') {
+            from candidateScripts
+            filePermissions { unix('rwxr-xr-x') }
         }
-        tasks.named('dbInteropTest') {
-            dependsOn unpack
-            systemProperty 'filegdb.install', installed.get().asFile.absolutePath
+        into('lib') {
+            from tasks.jar
+            from configurations.runtimeClasspath
+            if (providers.gradleProperty('filegdb4jDir').isPresent()) from configurations.fileGdbDriver
         }
     }
-    tasks.assemble.dependsOn(distribution)
-    tasks.named('dbInteropTest') {
-        inputs.files(distribution).withPathSensitivity(PathSensitivity.NONE)
-        systemProperty 'ili2db.replacement.dir', layout.buildDirectory.dir('distributions').get().asFile.absolutePath
+}
+def testInstallDir = layout.buildDirectory.dir('test-install')
+def testInstall = tasks.register('testInstall', Sync) {
+    dependsOn productZip
+    from { zipTree(productZip.get().archiveFile.get().asFile) }
+    into testInstallDir
+}
+tasks.named('dbInteropTest') {
+    dependsOn testInstall
+    inputs.files(productZip).withPathSensitivity(PathSensitivity.NONE)
+    systemProperty 'interlis.db.install', testInstallDir.get().dir("interlis-db-${project.version}").asFile.absolutePath
+    systemProperty 'interlis.db.version', project.version
+    def inventory = rootProject.file('docs/development/cli-migration.csv')
+    inputs.file(inventory).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty 'interlis.db.inventory', inventory.absolutePath
+    def calls = layout.buildDirectory.file('reports/interop-calls.tsv').get().asFile
+    systemProperty 'interlis.db.calls', calls.absolutePath
+    outputs.file(calls)
+    doFirst {
+        calls.parentFile.mkdirs()
+        calls.text = 'fixture\tbackend\tworkspace\tversion\tcommand\toptions\n'
     }
 }

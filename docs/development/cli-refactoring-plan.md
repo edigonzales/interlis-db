@@ -7,28 +7,30 @@ Die Etappennamen setzen die [bisherige Paritätsarbeit](feature-parity-plan.md) 
 Der Wechsel betrifft die öffentliche Prozessschnittstelle. Bestehende Datenbanken,
 SDK-Verträge und die INI-Dateiformate brauchen keine neue Version.
 
-## Stand nach AR
+## Stand nach AS
 
-AN bis AR sind intern umgesetzt. [Tests und Gegenproben](testing.md#cli-umbau-ab-an)
+AN bis AS sind intern umgesetzt. [Tests und Gegenproben](testing.md#cli-umbau-ab-an)
 beschreiben den geprüften Stand. Die bisherigen Starter und die native CLI bleiben
 öffentlich unverändert. Die neue Grammatik ist ausschliesslich aus dem Modul heraus
-erreichbar. \`CommandLineParser\` und \`CommandResolver\` erzeugen bereits alle Auftragsarten
+erreichbar. `CommandLineParser` und `CommandResolver` erzeugen bereits alle Auftragsarten
 ohne Datenbankzugriff. Die Ausführung verwendet dieselbe Anwendungsschicht.
 `extend` erfordert einen verwalteten Bestand, `ensure` kann ihn anlegen.
 `UnifiedCommandStorageTest` prüft beide Anbieter, Profilwiederholung, bestehende IDs,
 Basketbezüge, abgelehnte Nachskripte und die atomare Veröffentlichung.
 
 `CommandHostTest` und `CommandOutcomeTest` prüfen den Prozessvertrag einschliesslich
-Exitcodes 0–5, Offline-Erklärung, Protokollzielen und Rollback. Die neue
-Prozessschnittstelle bleibt bis zur Prüfung des Installationsarchivs intern.
+Exitcodes 0–5, Offline-Erklärung, Protokollzielen und Rollback. Für die
+[Prüfinstallation](testing.md#cli-2-mit-dem-installierten-archiv-vergleichen) startet
+die Austauschmatrix das entpackte `bin/interlis-db`. Die bisherige öffentliche
+Distribution bleibt für den Rückwechsel erhalten.
 
 Die Kennung des bisherigen Starters bleibt bis zur Vereinheitlichung der Ausführung
 ein eigener Parameter der bisherigen Aufrufwege. Der neue Auftrag trägt keine
 Starterkennung und keine rohen Argumente. Repositorys aus einem Auftragsprofil
 dürfen weiterhin keinen Netzzugriff freischalten. Online erfordern entfernte Quellen
-eine direkte Angabe per \`--repository\`. Offline sind geprüfte SDK-Cacheinträge zulässig.
+eine direkte Angabe per `--repository`. Offline sind geprüfte SDK-Cacheinträge zulässig.
 Für PostgreSQL akzeptiert der Entwurf einfache JDBC-Ziele ohne eingebettete Parameter.
-Zulässige Treibereinstellungen gehören in \`--db-params\`.
+Zulässige Treibereinstellungen gehören in `--db-params`.
 
 ## Reihenfolge und Lieferumfang
 

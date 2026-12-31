@@ -63,7 +63,7 @@ final class WorkflowExchangeTest extends DistributionJob {
             }
             if (valid && original) {
                 Files.writeString(work.resolve("fail.sql"), "UPDATE missing_table SET n=1;\n");
-                assertTrue(run(false, 1, "--import", "--metaConfig", "job.ini", "--postScript", "fail.sql",
+                assertTrue(run(false, 3, "--import", "--metaConfig", "job.ini", "--postScript", "fail.sql",
                         "--importTid", "--importBid", "--dataset", "main", "job.zip").contains("SQL code"));
                 assertEquals(rowsBefore, rowCounts());
                 schemaBefore.assertSameAs(catalog());

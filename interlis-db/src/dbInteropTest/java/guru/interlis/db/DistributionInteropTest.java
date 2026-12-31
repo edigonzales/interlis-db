@@ -19,7 +19,7 @@ import java.util.zip.ZipInputStream;
 import static guru.interlis.db.DbTestSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Run unchanged java -jar commands from the same directory, switching installations between steps. */
+/** Run the original JAR and the installed product from the same directory, switching installations between steps. */
 final class DistributionInteropTest {
     private static final PostgisTestServer POSTGIS = new PostgisTestServer();
     @TempDir Path work;
@@ -33,10 +33,10 @@ final class DistributionInteropTest {
 
     /** Compare the terminal signal and fault class, ignoring timings, product banners and object counts. */
     private static String signal(String text) {
-        if (text.contains("unknown option")) return "unknown option";
+        if (text.contains("Unknown command") || text.contains("unknown option")) return "unknown option";
         if (text.contains("function not supported")) return "function not supported";
         var last = text.lines().filter(line -> line.contains("...")).reduce((a, b) -> b).orElseThrow();
-        String terminal = last.substring(last.indexOf("...")).strip();
+        String terminal = last.substring(last.indexOf("...")).strip().replace("...schemaimport ", "...");
         if (!text.contains("Error:")) return terminal;
         if (text.contains("TID export requires")) return terminal + " missing TID column";
         if (text.contains("dangling references") || text.contains("a1x")) return terminal + " missing target";
@@ -376,6 +376,17 @@ final class DistributionInteropTest {
         assertEquals(reference, replacement);
     }
 
+    @Test void retiredFlagsFailBeforeCreatingTheTarget() throws Exception {
+        for (String flag : List.of("--skipReferenceErrors", "--ver4-translation", "--disableBoundaryRecoding")) {
+            var target = work.resolve("retired.gpkg");
+            var result = InstalledTool.run(new TestDatabase(work, null, "retired"),
+                    List.of("schemaimport", "--backend", "gpkg", "--db-file", target.toString(), flag, "model.ili"));
+            assertEquals(2, result.code(), result::diagnostics);
+            assertTrue(result.diagnostics().contains("Unsupported option"), result::diagnostics);
+            assertFalse(Files.exists(target));
+        }
+    }
+
     @Test void boundAndStrictProfilesReadIdenticalBytes() throws Exception {
         name = "ili2gpkg-" + System.getProperty("ili2db.reference.version");
         db = new TestDatabase(work, null, "headers");
@@ -390,10 +401,27 @@ final class DistributionInteropTest {
             var bytes = Files.readAllBytes(source);
             for (var dist : List.of("reference", "replacement")) {
                 run(dist, 0, "--schemaimport", "--modeldir", ".", "--models", model, model + ".ili");
-                var strict = cli(db, "import", model, null, source, guru.interlis.execution.CancellationToken.none());
-                assertEquals(1, strict.code(), strict::diagnostics);
-                assertTrue(strict.diagnostics().contains(model.equals("SimpleStruct23") ? "Repeated" : "version conflicts"),
-                        strict::diagnostics);
+                // The SDK still offers strict decoding. CLI 2 always binds to stored model versions.
+                var token = guru.interlis.execution.CancellationToken.none();
+                var plan = DbModelSources.compile(List.of(model),
+                        List.of(SchemaSources.readSource(work.resolve(model + ".ili"))), "model files", token).plan();
+                var strict = assertThrows(guru.interlis.xtf23.Xtf23Exception.class, () -> {
+                    try (var input = Files.newInputStream(source);
+                         var reader = guru.interlis.xtf23.Xtf23Reader.forIli2db(plan, input)) {
+                        while (reader.readNext(token).isPresent()) { /* consume the complete strict stream */ }
+                    }
+                });
+                assertTrue(strict.getMessage().contains(model.equals("SimpleStruct23") ? "Repeated" : "version conflicts"),
+                        strict::getMessage);
+                if (dist.equals("replacement")) {
+                    var invalid = Files.writeString(work.resolve("invalid.xtf"), Files.readString(source) + "<trailing/>");
+                    var rejected = InstalledTool.run(db, List.of("import", "--backend", "gpkg",
+                            "--db-file", db.file.toString(), "--model", model, invalid.toString()));
+                    assertEquals(1, rejected.code(), rejected::diagnostics);
+                    try (var sql = db.connect()) {
+                        assertEquals("0", scalar(sql, "SELECT count(*) FROM t_ili2db_dataset"));
+                    }
+                }
                 String log = run(dist, 0, "--import", "--modeldir", "%ILI_FROM_DB", source.getFileName().toString());
                 if (model.equals("Array23") && dist.equals("replacement")) {
                     assertTrue(log.contains("2015-12-03, bound to 2016-09-17"), log);
@@ -423,10 +451,10 @@ final class DistributionInteropTest {
                 .replace("TID=\"", "TID=\"x").replace("REF=\"", "REF=\"x"));
         for (String dist : List.of("reference", "replacement")) {
             unpack(dist);
-            assertTrue(run(dist, 0, "--help").contains("--schemaimport"));
-            assertTrue(run(dist, 0, "--version").contains("5.5.2"));
-            run(dist, 1, "--unknown");
-            run(dist, 1, "--modeldir", ".");
+            assertTrue(run(dist, 0, "--help").contains(dist.equals("reference") ? "--schemaimport" : "schemaimport"));
+            assertTrue(run(dist, 0, "--version").contains(dist.equals("reference") ? "5.5.2" : System.getProperty("interlis.db.version")));
+            run(dist, dist.equals("reference") ? 1 : 2, "--unknown");
+            run(dist, dist.equals("reference") ? 1 : 2, "--modeldir", ".");
         }
         for (String dist : List.of("reference", "replacement")) {
             String other = dist.equals("reference") ? "replacement" : "reference";
@@ -560,8 +588,12 @@ final class DistributionInteropTest {
     }
 
     static void unpack(Path work, String name, String dist) throws IOException {
-        var archive = Path.of(System.getProperty("ili2db." + dist + ".dir"), name + ".zip");
         Path directory = Files.createDirectory(work.resolve(dist));
+        if (dist.equals("replacement")) {
+            assertTrue(Files.isExecutable(InstalledTool.script()));
+            return;
+        }
+        var archive = Path.of(System.getProperty("ili2db.reference.dir"), name + ".zip");
         try (var zip = new ZipInputStream(Files.newInputStream(archive))) {
             for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
                 var file = directory.resolve(entry.getName()).normalize();
@@ -578,7 +610,7 @@ final class DistributionInteropTest {
     }
 
     private String run(String dist, int expected, String... args) throws Exception {
-        // Only the installation changes. Even the path to the launcher is relative and identical.
+        // Keep the same working directory when switching installations.
         var installed = work.resolve("installed");
         Files.move(work.resolve(dist), installed);
         Files.deleteIfExists(work.resolve("out.xtf"));
@@ -594,17 +626,27 @@ final class DistributionInteropTest {
         command.addAll(List.of(args));
         Path stdout = work.resolve(++runs + ".out");
         Path stderr = work.resolve(runs + ".err");
-        var process = new ProcessBuilder(command).directory(work.toFile()).redirectOutput(stdout.toFile())
+        var process = InstalledTool.process(dist.equals("reference"), command, work).directory(work.toFile()).redirectOutput(stdout.toFile())
                 .redirectError(stderr.toFile()).start();
         try {
             assertTrue(process.waitFor(60, TimeUnit.SECONDS), "Timed out: " + args[0]);
             String log = logText(stderr, db.password);
             assertEquals(expected, process.exitValue(), () -> dist + " " + args[0] + " " + log);
+            if (dist.equals("replacement") && List.of("--help", "--version").contains(args[0])) {
+                assertTrue(log.isBlank(), log);
+                return Files.readString(stdout);
+            }
             assertEquals(0, Files.size(stdout), () -> dist + " " + args[0]);
             if (negativeExport) {
                 if (dist.equals("replacement")) assertArrayEquals(previous, Files.readAllBytes(destination));
                 else assertFalse(java.util.Arrays.equals(previous, Files.readAllBytes(destination)),
                         "Revisit the documented 5.5.2 overwrite difference if the reference changes");
+            }
+            if (args[0].equals("--modeldir") && dist.equals("replacement")) {
+                assertTrue(log.contains("Unknown command"), log);
+                assertEquals("function not supported", reference.get(List.of(args)).stderr());
+                reference.remove(List.of(args));
+                return log;
             }
             if (!args[0].equals("--version") && !args[0].equals("--help")) {
                 var key = List.of(args);

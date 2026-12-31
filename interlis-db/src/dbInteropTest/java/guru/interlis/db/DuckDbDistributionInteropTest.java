@@ -223,18 +223,24 @@ final class DuckDbDistributionInteropTest extends DuckDbJob {
     @Test void installedHelpAndVersion() throws Exception {
         for (var tool : TOOLS) {
             var help = process(tool, 0, "--help");
+            if (tool.equals("replacement")) {
+                assertTrue(help.contains("schemaimport"));
+                assertTrue(process(tool, 0, "help", "schemaimport").contains("--stroke-arcs"));
+                assertTrue(process(tool, 0, "--version").contains(System.getProperty("interlis.db.version")));
+                continue;
+            }
             assertTrue(help.contains("--dbfile") && help.contains("--dbschema") && help.contains("--strokeArcs"));
             assertTrue(process(tool, 0, "--version").contains("5.5.2"));
             if (tool.equals("reference")) {
                 assertEquals(109, help.lines().filter(line -> line.startsWith("--")).count());
                 assertTrue(help.contains("--createTypeConstraints"));
-            } else assertTrue(help.contains("interlis-db"));
+            }
         }
     }
 
     @Test void rejectsLossyZAndMissingStroke() throws Exception {
         for (String tool : TOOLS) {
-            job(tool, 1, "survey", "Places", "--schemaimport", "--defaultSrsCode", "2056", "Places.ili");
+            job(tool, tool.equals("reference") ? 1 : 2, "survey", "Places", "--schemaimport", "--defaultSrsCode", "2056", "Places.ili");
             Files.deleteIfExists(work.resolve(FILE));
         }
         var model = work.resolve("Places.ili");

@@ -175,8 +175,8 @@ final class ScalarInteropTest {
         var values = List.of(fields, "");
         Path legacy = fixture.data(model, "legacy", values);
         Path nativeInput = fixture.data(model, "native", values);
-        exchangeScalarText(db, reference, fixture, model, legacy, nativeInput, scalars, uuid);
-        exchangeScalarText(own, reference, fixture, model, legacy, nativeInput, scalars, uuid);
+        exchangeScalarText(db, reference, fixture, model, legacy, nativeInput, scalars, uuid, version);
+        exchangeScalarText(own, reference, fixture, model, legacy, nativeInput, scalars, uuid, version);
 
         String extension = "ScalarTextExtension" + version;
         Path extensionIli = Files.writeString(work.resolve(extension + ".ili"), """
@@ -200,16 +200,18 @@ final class ScalarInteropTest {
     }
 
     private void exchangeScalarText(TestDatabase db, ReferenceTool reference, ScalarFixtures fixture, String model,
-                                    Path legacy, Path nativeInput, Map<String, String> scalars, String uuid) throws Exception {
+                                    Path legacy, Path nativeInput, Map<String, String> scalars, String uuid, int version) throws Exception {
         referenceImport(reference, db, "legacy", legacy);
         Path exported = work.resolve("scalar-text-native.xtf");
         assertCliSuccess(db, "export", model, "legacy", exported);
         assertScalarText(fixture, exported, "legacy", scalars, uuid, false);
 
+        // The bound XTF 2.3 reader canonicalizes UUID OIDs. Text from the reference stays untouched.
+        String importedUuid = version == 23 ? uuid.toLowerCase(Locale.ROOT) : uuid;
         assertCliSuccess(db, "import", model, "native", nativeInput);
         Path returned = work.resolve("scalar-text-reference.xtf");
         referenceExport(reference, db, "native", returned);
-        assertScalarText(fixture, returned, "native", scalars, uuid, true);
+        assertScalarText(fixture, returned, "native", scalars, importedUuid, true);
         try (var sql = db.connect()) {
             for (String dataset : List.of("legacy", "native")) {
                 for (var entry : scalars.entrySet()) {
@@ -218,7 +220,7 @@ final class ScalarInteropTest {
                     assertEquals(entry.getValue(), stored(db, sql, column, dataset, 0), dataset + "." + column);
                     assertNull(stored(db, sql, column, dataset, 1), dataset + "." + column);
                 }
-                assertEquals(uuid, stored(db, sql, "externalid", dataset, 0));
+                assertEquals(dataset.equals("native") ? importedUuid : uuid, stored(db, sql, "externalid", dataset, 0));
                 assertEquals("AAEC/w==", stored(db, sql, "binaryvalue", dataset, 0));
                 assertFragment(parseFragment(stored(db, sql, "xmlvalue", dataset, 0)), "ascii");
             }
