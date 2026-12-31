@@ -1254,3 +1254,25 @@ Der [Freigabebericht](parity-al/README.md) verknüpft 106 Fälle mit den laufend
 ## Etappe AM
 
 [DuckDB-Prozessnachweis](parity-am/README.md) für die übertragenen Arbeitsabläufe, Fehlerfälle und die fortgeführten 104 Optionsnachweise. Die vollständige Prüfung erfolgt mit demselben Qualifikationsbefehl wie AL.
+
+## CLI-Umbau ab AN
+
+[AL](parity-al/README.md) und [AM](parity-am/README.md) bleiben historische Messungen mit den damaligen Auftrags-IDs.
+Die [Migrationstabelle](cli-migration.csv) beschreibt die künftige Syntax.
+`OptionContractTest` prüft Referenzinventar, bisherige Starter und native Hilfe getrennt.
+`DatabaseCommandTest` hält die unterschiedlichen Vorgaben für ID-Übernahme, Rundung,
+Modellwahl, Filter und Fachprüfung fest.
+
+Bei einem Werkzeugwechsel kann `ToolCall` zwei explizite Argumentlisten enthalten.
+Installation, Verbindung, Rückgabewert und fachliche Assertions bleiben beim jeweiligen Test.
+Der Produktaufruf für Assoc1 nennt das Modell explizit. Die Referenz erhält ihre bisherigen
+Argumente. Bis AS starten beide weiterhin die ausgelieferte Syntax.
+`ProfileReplayExchangeTest` prüft die eigene Tabelle für ClassA1b, die Verknüpfung mit
+ClassA1 über T_id und die TID a1b im XTF sowie den Rückwechsel mit Simple23.
+`ArrayTextExchangeTest` prüft für 2.4 unter anderem Farben und UUIDs nach dem Wechsel.
+
+Im Bericht eine Schwankung zwischen zwei unveränderten Originalläufen als Referenzvariation
+ausweisen. Eine Abweichung zur vereinbarten fachlichen Erwartung ist ein Produktfehler.
+Fehlende Treiber oder Container getrennt als ungeprüft melden. Bewusste Vertragsänderungen
+mit dem jeweiligen Eintrag der Migrationstabelle belegen. Fehlerfälle behalten ihre
+fachlichen Prüfungen.

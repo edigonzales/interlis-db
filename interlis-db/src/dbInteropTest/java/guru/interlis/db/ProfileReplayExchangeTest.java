@@ -65,8 +65,11 @@ final class ProfileReplayExchangeTest extends DistributionJob {
     }
 
     private void createMixedSchema(boolean original) throws Exception {
-        run(original, 0, "--schemaimport", "--noSmartMapping", "--coalesceJson", "--expandStruct",
-                "--createBasketCol", "--createTidCol", "Assoc1.ili");
+        run(original, 0, new ToolCall(
+                List.of("--schemaimport", "--noSmartMapping", "--coalesceJson", "--expandStruct",
+                        "--createBasketCol", "--createTidCol", "Assoc1.ili"),
+                List.of("--schemaimport", "--models", "Assoc1", "--createBasketCol", "--createTidCol", "--noSmartMapping",
+                        "--coalesceJson", "--expandStruct", "Assoc1.ili")));
     }
 
     private void exercise(boolean pg) throws Exception {
@@ -87,6 +90,9 @@ final class ProfileReplayExchangeTest extends DistributionJob {
             if (original) assertTrue(log.contains("disables validation"), log);
             String xml = Files.readString(work.resolve(file));
             assertTrue(xml.contains("TID=\"o1\"") && xml.contains(">gugus<"), xml);
+            run(original, 0, "--export", "--models", "Simple23", "--exportTid", "back.xtf");
+            String back = Files.readString(work.resolve("back.xtf"));
+            assertTrue(back.contains("TID=\"o1\"") && back.contains(">gugus<"), back);
             log = run(!original, 0, "--validate", "--models", "Simple23", "--metaConfig", ini);
             if (original) assertTrue(log.contains("ignores disableValidation=true"), log);
             run(!original, 0, "--validate", "--models", "Simple23", "--disableValidation=false");

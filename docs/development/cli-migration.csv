@@ -1,0 +1,127 @@
+Bisheriger Starter,Bisher nativ,Nachweis,Ziel im Entwurf,Hinweis
+--schemaimport[=B],schemaimport,GPDF,schemaimport,Standard ensure. Bisherige native Neuanlage mit --schema-mode create.
+--import[=B],import,GPDF,import,Mehrere XTF-Dateien als einzelne Argumente in Lieferreihenfolge.
+--update[=B],update,GPDF,update,Genau ein expliziter Datensatz und stabile Basket-Identität.
+--replace[=B],replace,GPDF,replace,Gesamten Datensatz ersetzen. Filter betreffen nur die neue Lieferung.
+--delete[=B],delete,GPDF,delete,Genau ein expliziter Datensatz ohne Filter.
+--export[=B],export,GPDF,export,Ziel mit --output statt als Positionsargument.
+--validate[=B],,GPDF,validate,Liest den DB-Bestand. Keine XTF-Zieldatei.
+--exportMetaConfig[=B],,GPDF,export-job-profile,Ziel ist --output. Die Datei behält das ili2db-INI-Format.
+--export3,,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
+--doSchemaImport[=B],,GPDF,--with-schema,Nur für import. Gemeinsame Transaktion. --with-schema=false überschreibt ein aktives Profil.
+--ver4-noSchemaImport[=B],,GPDF,--with-schema=false,Bei alten Kombinationen die effektive letzte Wahl migrieren.
+--deleteData[=B],,GPDF,--clear-data,Nur explizit bei import. Leert den gesamten abgedeckten Bestand. Bei schemaimport den alten wirkungslosen Schalter weglassen.
+--gui[=B],,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
+--help,--help,GPDF,help,Auch --help und Hilfe pro Befehl.
+--version,,GPDF,version,Auch --version. Projektversion und Buildrevision statt Referenzversion.
+--dbfile DATEI,--gpkg / --filegdb,GDF,--db-file PFAD,"Zusätzlich --backend gpkg, duckdb oder filegdb. FileGDB erwartet ein Verzeichnis."
+--gpkgMultiGeomPerTable[=B],--gpkg-multi-geom-per-table,G,--gpkg-multi-geom-per-table,
+--dbhost HOST,,P,--db-host HOST,
+--dbport PORT,,P,--db-port PORT,
+--dbdatabase DB,,P,--db-name NAME,
+--dbusr BENUTZER,--user,P,--db-user NAME,
+--dbpwd PASSWORT,,P,INTERLIS_DB_PASSWORD,Alternativ password in geschützter JDBC-Datei. Kein Passwort in argv.
+--dbschema SCHEMA,--schema,PD,--db-schema NAME,PostGIS oder DuckDB.
+--oneGeomPerTable[=B],--one-geom-per-table,PF,--one-geom-per-table,
+--setupPgExt[=B],,P,--setup-pg-extensions,Explizite Installation ausserhalb der Auftragstransaktion.
+--dbparams DATEI,,GPDF,--db-params DATEI,JDBC-Properties gemäss Anbieter.
+--modeldir PFADLISTE,,GPDF,--repository ORT,Je Pfad wiederholen. Platzhalter vor der Ausführung kontextbezogen auflösen.
+--models MODELLLISTE,--model,GPDF,--model NAME,Je Modell wiederholen. Bei %XTF die explizite Auswahl weglassen und Header verwenden.
+--dataset NAME,--dataset,GPDF,--dataset NAME,"Bei export wiederholbar. Bei update, replace und delete direkt angeben."
+--baskets BIDLISTE,--basket,GPDF,--basket BID,Je BID wiederholen.
+--topics TOPICLISTE,--topic,GPDF,--topic MODELL.TOPIC,Je Topic wiederholen.
+--exportModels MODELLLISTE,--export-model,GPDF,--export-model NAME,Je Ausgabemodell wiederholen.
+--exportCrsModels MODELL,,GPDF,--export-crs-model NAME,Ein Modell des gespeicherten CRS-Paars.
+--translation PAARE,,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
+--ver3-translation[=B],,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
+--ver4-translation[=B],,GPDF,entfällt,Gemeinsame Abbildung ist Standard. Keine Wahl der 3.x-Abbildung.
+--ILIGML20[=B],,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
+--attachmentsPath VERZEICHNIS,,GPDF,--attachments-path VERZEICHNIS,Nur lokaler ZIP-Import mit einem XTF.
+--proxy HOST,,GPDF,--proxy HOST,
+--proxyPort PORT,,GPDF,--proxy-port PORT,Port als separates Argument. Die Compiler-Ausnahme --proxyPort wird nicht übernommen.
+--createBasketCol[=B],--create-basket-col,GPDF,--create-basket-col,
+--createTidCol[=B],--create-tid-col,GPDF,--create-tid-col,
+--importTid[=B],,GPDF,--import-tid,Gewöhnliche TIDs speichern. Zielspalte erforderlich.
+--importBid[=B],,GPDF,--import-bid,Gewöhnliche BIDs speichern.
+--exportTid[=B],,GPDF,--export-id transfer,Ohne Schalter row. Die bisher implizite native Wahl erfordert künftig --export-id auto.
+--createDatasetCol[=B],--create-dataset-col,GPDF,--create-dataset-col,
+--createStdCols[=B],--create-std-cols,GPDF,--create-std-cols,
+--createImportTabs[=B],--create-import-tabs,GPDF,--create-import-tabs,
+--t_id_Name NAME,,GPDF,--id-column NAME,
+--idSeqMin LONG,,GPDF,--id-seq-min ZAHL,
+--idSeqMax LONG,,GPDF,--id-seq-max ZAHL,
+--noSmartMapping[=B],,GPDF,--mapping none,Ausgangslage ohne Transformationen und mit new-class.
+--smart1Inheritance[=B],--inheritance smart1,GPDF,--inheritance smart1,Bei bisher nativer Anlage zusätzlich --mapping none für leere Transformationsmenge.
+--smart2Inheritance[=B],--inheritance smart2,GPDF,--inheritance smart2,Vererbung und Transformationsmenge unabhängig wählen.
+--coalesceCatalogueRef[=B],--coalesce-catalogue-ref,GPDF,--coalesce-catalogue-ref,
+--coalesceMultiSurface[=B],--coalesce-multi-surface,GPDF,--coalesce-multi-surface,
+--coalesceMultiLine[=B],--coalesce-multi-line,GPDF,--coalesce-multi-line,
+--coalesceMultiPoint[=B],--coalesce-multi-point,GPDF,--coalesce-multi-point,
+--coalesceArray[=B],--coalesce-array,GPDF,--coalesce-array,
+--coalesceJson[=B],--coalesce-json,GPDF,--coalesce-json,
+--expandStruct[=B],--expand-struct,GPDF,--expand-struct,
+--expandMultilingual[=B],--expand-multilingual,GPDF,--expand-multilingual,
+--expandLocalised[=B],--expand-localised,GPDF,--expand-localised,
+--disableNameOptimization[=B],,GPDF,--disable-name-optimization,
+--nameByTopic[=B],,GPDF,--name-by-topic,
+--nameLang SPRACHE,,GPDF,--name-language SPRACHE,Je Sprache in Prioritätsreihenfolge wiederholen.
+--maxNameLength LÄNGE,,GPDF,--max-name-length ZAHL,
+--sqlEnableNull[=B],,GPDF,--sql-nullability nullable,Bisher nativ ohne --sql-not-null. Für die bisherige Startervorgabe model wählen.
+--sqlColsAsText[=B],--sql-cols-as-text,GPDF,--sql-cols-as-text,
+--sqlExtRefCols[=B],--sql-ext-ref-cols,GPDF,--sql-ext-ref-cols,
+--createFk[=B],--create-fk,GPDF,--create-fk,
+--createFkIdx[=B],--create-fk-idx,GPDF,--create-fk-idx,
+--createGeomIdx[=B],--create-geom-index,GPDF,--create-geom-index,
+--createTypeDiscriminator[=B],--create-type-discriminator,GPDF,--create-type-discriminator,
+--createTypeConstraint[=B],--create-type-constraint,GPDF,--create-type-constraint,
+--createUnique[=B],--create-unique,GPDF,--create-unique,
+--createNumChecks[=B],--create-num-checks,GPDF,--create-num-checks,
+--createTextChecks[=B],--create-text-checks,GPDF,--create-text-checks,
+--createDateTimeChecks[=B],--create-date-time-checks,GPDF,--create-date-time-checks,
+--createMandatoryChecks[=B],--create-mandatory-checks,GPDF,--create-mandatory-checks,
+--createMetaInfo[=B],--create-meta-info,GPDF,--create-meta-info,
+--createNlsTab[=B],,GPDF,--create-nls-tab,
+--iliMetaAttrs DATEI,,GPDF,--ili-meta-attrs DATEI,Modellmetadaten getrennt von Validator und Auftragsprofil.
+--createSingleEnumTab[=B],--create-single-enum-tab,GPDF,--enum-tables single,
+--createEnumTabs[=B],--create-enum-tabs,GPDF,--enum-tables per-definition,
+--createEnumTabsWithId[=B],--create-enum-tabs-with-id,GPDF,--enum-tables with-id,
+--createEnumTxtCol[=B],--create-enum-txt-col,GPDF,--create-enum-txt-col,
+--createEnumColAsItfCode[=B],--create-enum-col-as-itf-code,GPDF,--create-enum-col-as-itf-code,
+--beautifyEnumDispName[=B],--beautify-enum-disp-name,GPDF,--beautify-enum-disp-name,
+--defaultSrsAuth AUTH,,GPDF,--default-srs-auth EPSG,Nur EPSG zulässig.
+--defaultSrsCode CODE,--default-epsg,GPDF,--default-epsg CODE,Bei alter nativer Vorgabe 2056 explizit angeben.
+--modelSrsCode PAARE,,GPDF,--model-epsg MODELL=CODE,Je Modell wiederholen.
+--multiSrs[=B],--multi-srs,GPDF,--multi-srs,
+--domains ZUORDNUNG,,GPDF,--domain GENERISCH=KONKRET,Je Bindung wiederholen. XTF 2.4.
+--altSrsModel A=B,--alt-srs-model,GPDF,--alt-srs-model A=B,
+--strokeArcs[=B],--stroke-arcs,GPDF,--stroke-arcs,
+--disableRounding[=B],,GPDF,--disable-rounding,
+--disableBoundaryRecoding[=B],,GPDF,entfällt,Geometriestützpunkte bleiben erhalten. INI-Profilwert weiter lesen.
+--skipPolygonBuilding[=B],,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
+--keepAreaRef[=B],,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
+--validConfig DATEI,--config,GPDF,--config QUELLE,Gemeinsamer Resolver für Validator-INI. Separates altes Regelformat nur nach eindeutiger Erkennung.
+--disableValidation[=B],,GPDF,--disable-validation,
+--disableAreaValidation[=B],,GPDF,--disable-area-validation,
+--forceTypeValidation[=B],,GPDF,--force-type-validation,
+--skipReferenceErrors[=B],,GPDF,entfällt,Keine Freigabe fehlender SQL-Ziele. Bisherige Warnung beim Lesen des Profils erhalten.
+--skipGeometryErrors[=B],,GPDF,--skip-geometry-errors,
+--skipPolygonBuildingErrors[=B],,GPDF,--skip-geometry-errors,Dieselbe Wirkung wie skipGeometryErrors im unterstützten XTF-Bereich.
+--plugins VERZEICHNIS,,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
+--metaConfig DATEI,,GPDF,--job-profile QUELLE,Bei export-job-profile wird das bisherige Ziel zu --output DATEI.
+--preScript DATEI,,GPDF,--pre-script DATEI,
+--postScript DATEI,,GPDF,--post-script DATEI,
+--createscript DATEI,,GPDF,--create-script DATEI,
+--dropscript DATEI,,GPDF,--drop-script DATEI,
+--log DATEI,,GPDF,--log DATEI,
+--logtime,,GPDF,--log-time,
+--xtflog DATEI,,GPDF,--xtflog DATEI,Wie interlis-validator. Das bestehende DB-Logformat bleibt versioniert.
+--verbose,,GPDF,--verbose,
+--trace[=B],,GPDF,--trace,
+--exportFetchSize INT,,GPDF,--export-fetch-size ZAHL,
+--importBatchSize INT,,GPDF,--import-batch-size ZAHL,
+--disableGeometryFields,,F,--disable-geometry-fields,Zusatz des eigenen FileGDB-Starters für Messfelder.
+,--pg-url,,--db-url JDBC_URL,Zusammen mit --backend postgis. Keine Zugangsdaten in der URL.
+,--model-file,,--model-file DATEI,Explizite weitere lokale Modellquelle. Wiederholbar.
+,--add-models,,--schema-mode extend,Nur bestehenden Bestand ergänzen.
+,--sql-not-null,,--sql-nullability strict,Strengere Anforderung für Pflichtfelder. Unvereinbare Geometriegruppen ablehnen.
+,--raw-scalar-text,,--raw-scalar-text,Nur import mit explizit abgeschalteter Fachprüfung.

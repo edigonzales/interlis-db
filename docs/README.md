@@ -5,6 +5,7 @@
 - [Optionen und Parameter im Vergleich mit ili2db 5.5.2](usage/ili2db-5.5.2.md)
 - [Audit von interlis-db und interlis-transfer vom 28. Dezember 2026](development/audit-2026-12-28.md)
 - [Architektur und Zielbild für interlis-db](architecture.md)
+- [Eine CLI für interlis-db – Entwurf für Variante C](architecture/cli.md) · [Refactoring-Plan AN–AT](development/cli-refactoring-plan.md) · [Migrationstabelle](development/cli-migration.csv)
 - [Featureparität mit ili2db 5.5.2 und priorisierter Plan nach AE](development/feature-parity-plan.md)
 - [Refactoring-Plan mit Abnahmetests](development/refactoring-plan.md)
 - [Ein weiteres Datenbanksystem anbinden](architecture/database-backends.md)

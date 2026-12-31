@@ -24,6 +24,73 @@ final class OptionContractTest {
         }
     }
 
+    @Test void migrationInventoryMatchesEvidenceIndependentlyOfTheParser() throws Exception {
+        var docs = inventory("ili2db-process.md");
+        var duck = new HashSet<String>();
+        for (var row : inventory("ili2duckdb-5.5.2.md")) if (row[4].equals("Prozess")) duck.add(row[1]);
+        var file = new HashSet<String>();
+        for (var row : lines("filegdb-options.md")) {
+            if (row.startsWith("| [`--") && row.contains("| Fall |")) file.add("`" + row.split("`")[1] + "`");
+        }
+        assertEquals(104, file.size());
+        var csv = lines("cli-migration.csv");
+        assertEquals(127, csv.size());
+        assertEquals(120, docs.size());
+        for (int i = 0; i < docs.size(); i++) {
+            var row = docs.get(i);
+            // Only free-text notes in the final field can contain commas.
+            var fields = csv.get(i + 1).split(",", 5);
+            assertEquals(row[1], "`" + fields[0] + "`");
+            var vendors = (row[2].startsWith("[") ? "G" : "") + (row[3].startsWith("[") ? "P" : "")
+                    + (duck.remove(row[1]) ? "D" : "") + (file.remove(row[1]) ? "F" : "");
+            assertEquals(vendors, fields[2], row[1]);
+            assertEquals(vendors.isEmpty(), fields[3].equals("ausgeschlossen"), row[1]);
+            assertFalse(fields[3].isBlank());
+            if (vendors.isEmpty() || fields[3].equals("entfällt")) assertFalse(fields[4].isBlank());
+        }
+        assertTrue(file.isEmpty() && duck.isEmpty());
+        assertTrue(csv.get(121).startsWith("--disableGeometryFields,,F,--disable-geometry-fields,"));
+        var supplemental = new HashMap<String, String>();
+        for (var line : csv.subList(122, 127)) {
+            var row = line.split(",", 5);
+            assertTrue(row[0].isEmpty() && row[2].isEmpty() && !row[4].isBlank());
+            supplemental.put(row[1], row[3]);
+        }
+        assertEquals(Map.of("--pg-url", "--db-url JDBC_URL", "--model-file", "--model-file DATEI",
+                "--add-models", "--schema-mode extend", "--sql-not-null", "--sql-nullability strict",
+                "--raw-scalar-text", "--raw-scalar-text"), supplemental);
+    }
+
+    private List<String> lines(String name) throws Exception {
+        try (var input = getClass().getResourceAsStream("/" + name)) {
+            return new String(Objects.requireNonNull(input).readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+        }
+    }
+
+    @Test void nativeHelpHasAnIndependentMigrationDecision() throws Exception {
+        var help = new StringWriter();
+        assertEquals(0, Main.run(new String[]{"--help"}, new PrintWriter(help),
+                new PrintWriter(new StringWriter()), null, CancellationToken.none()));
+        var flags = java.util.regex.Pattern.compile("--[a-z][-a-z0-9]*");
+        var decisions = new HashSet<String>();
+        for (var row : lines("cli-migration.csv")) {
+            flags.matcher(row.split(",", 5)[1]).results().forEach(m -> decisions.add(m.group()));
+        }
+        var commands = new HashSet<String>();
+        for (var line : lines("cli-migration.csv").subList(1, 121)) {
+            String name = line.split(",", 5)[1];
+            if (!name.isBlank() && !name.startsWith("--")) commands.add(name);
+        }
+        var names = java.util.regex.Pattern.compile("interlis-db ([a-z]+) ").matcher(help.toString());
+        assertEquals(6, commands.size());
+        assertEquals(commands, names.results().map(m -> m.group(1)).collect(java.util.stream.Collectors.toSet()));
+        // The old native help request succeeds above but does not list itself.
+        var advertised = new HashSet<>(Set.of("--help"));
+        flags.matcher(help.toString()).results().forEach(m -> advertised.add(m.group()));
+        assertEquals(56, decisions.size());
+        assertEquals(advertised, decisions);
+    }
+
     @Test void extensionSetupIsAnExplicitPostgresConnectionOption() {
         assertFalse(Ili2dbCli.configurable("--setupPgExt", "true"));
         for (var profile : List.of(Profile.ILI2GPKG, Profile.ILI2DUCKDB)) {
@@ -59,6 +126,17 @@ final class OptionContractTest {
                 boolean pg = profile == Profile.ILI2PG;
                 var status = row[pg ? 3 : 2];
                 assertEquals(origin.startsWith(pg ? "G" : "P"), status.equals("–"), form);
+            }
+        }
+        assertTrue(reference.isEmpty(), reference::toString);
+    }
+
+    @Test void legacyStartersImplementTheRecordedForms() throws Exception {
+        for (var row : inventory("ili2db-process.md")) {
+            String form = row[1];
+            String key = form.split("[ \\[`]")[1];
+            for (var profile : List.of(Profile.ILI2GPKG, Profile.ILI2PG)) {
+                var status = row[profile == Profile.ILI2PG ? 3 : 2];
                 if (status.equals("–")) continue;
                 var args = new ArrayList<String>();
                 if (!Set.of("--schemaimport", "--import", "--update", "--replace", "--delete", "--export",
@@ -85,7 +163,6 @@ final class OptionContractTest {
                 }
             }
         }
-        assertTrue(reference.isEmpty(), reference::toString);
     }
 
     @Test void duckDbInventoryCoversCommonAndVendorOptions() throws Exception {
@@ -96,6 +173,18 @@ final class OptionContractTest {
         reference.put("`--dbfile DATEI`", "D92");
         reference.put("`--dbschema SCHEMA`", "D96");
         assertEquals(112, reference.size());
+        for (var row : inventory("ili2duckdb-5.5.2.md")) {
+            String form = row[1];
+            String key = form.split("[ \\[`]")[1];
+            assertEquals(reference.remove(form), row[2], form);
+            assertEquals(Set.of("--export3", "--attachmentsPath", "--skipPolygonBuildingErrors",
+                    "--createTypeConstraint").contains(key) ? "nein" : "ja", row[3], form);
+            assertTrue(Set.of("Aus", "Prozess").contains(row[4]), form);
+        }
+        assertTrue(reference.isEmpty(), reference::toString);
+    }
+
+    @Test void legacyDuckDbStarterImplementsRecordedForms() throws Exception {
         var help = new StringWriter();
         var profile = Profile.ILI2DUCKDB;
         assertEquals(0, Ili2dbCli.run(profile, new String[]{"--help"}, new PrintWriter(help), CancellationToken.none()));
@@ -104,10 +193,6 @@ final class OptionContractTest {
         for (var row : inventory("ili2duckdb-5.5.2.md")) {
             String form = row[1];
             String key = form.split("[ \\[`]")[1];
-            assertEquals(reference.remove(form), row[2], form);
-            assertEquals(Set.of("--export3", "--attachmentsPath", "--skipPolygonBuildingErrors",
-                    "--createTypeConstraint").contains(key) ? "nein" : "ja", row[3], form);
-            assertTrue(Set.of("Aus", "Prozess").contains(row[4]), form);
             boolean excluded = row[4].equals("Aus");
             assertEquals(!excluded, advertised.remove(key), form);
             if (Set.of("--help", "--version").contains(key)) continue;
@@ -126,7 +211,6 @@ final class OptionContractTest {
                 assertDoesNotThrow(() -> Ili2dbCli.parse(profile, args.toArray(String[]::new)), form);
             }
         }
-        assertTrue(reference.isEmpty(), reference::toString);
         assertTrue(advertised.isEmpty(), advertised::toString);
     }
 

@@ -39,6 +39,10 @@ abstract class DuckDbJob {
         }
     }
 
+    String process(String installation, int expected, ToolCall call) throws Exception {
+        return process(installation, expected, call.arguments(installation.equals("reference")));
+    }
+
     String process(String installation, int expected, String... args) throws Exception {
         var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-XX:TieredStopAtLevel=1", "-jar", "installed/" + name + ".jar"));

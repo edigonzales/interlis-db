@@ -573,6 +573,10 @@ final class DistributionInteropTest {
         }
     }
 
+    private String run(String dist, int expected, ToolCall call) throws Exception {
+        return run(dist, expected, call.arguments(dist.equals("reference")));
+    }
+
     private String run(String dist, int expected, String... args) throws Exception {
         // Only the installation changes. Even the path to the launcher is relative and identical.
         var installed = work.resolve("installed");

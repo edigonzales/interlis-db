@@ -44,6 +44,27 @@ class DatabaseCommandTest {
         assertTrue(filters.primarySelection().topics().isEmpty());
     }
 
+    @Test void importDefaultsAreAnExplicitMigrationDecision() throws Exception {
+        var file = Files.writeString(work.resolve("delivery.xtf"), "");
+        var direct = Main.resolve("import", "--gpkg", "data.gpkg", "--model", "M", "--basket", "b", file.toString());
+        var b = assertInstanceOf(ImportData.class, direct.command()).delivery();
+        assertEquals(Origin.COMMAND_LINE, direct.modelOrigin());
+        assertEquals(List.of("M"), direct.models());
+        assertEquals(new ImportSession.InputSelection(java.util.Set.of("b"), java.util.Set.of()), b.selection());
+        assertEquals(List.of(true, true, false, false), List.of(b.importTid(), b.importBid(), b.validate(), b.round()));
+        for (var profile : List.of(Profile.ILI2GPKG, Profile.ILI2PG, Profile.ILI2DUCKDB, Profile.ILI2FILEGDB)) {
+            var args = new java.util.ArrayList<>(profile == Profile.ILI2PG
+                    ? List.of("--dbdatabase", "gis", "--dbusr", "editor") : List.of("--dbfile", "data.gdb"));
+            args.addAll(List.of("--import", "--models", "M", "--baskets", "b", file.toString()));
+            var legacy = Ili2dbCli.parse(profile, args.toArray(String[]::new)).resolve(CancellationToken.none());
+            var a = assertInstanceOf(ImportData.class, legacy.command()).delivery();
+            assertEquals(direct.modelOrigin(), legacy.modelOrigin());
+            assertEquals(direct.models(), legacy.models());
+            assertEquals(a.selection(), b.selection());
+            assertEquals(List.of(false, false, true, true), List.of(a.importTid(), a.importBid(), a.validate(), a.round()));
+        }
+    }
+
     @Test void nativeMutationsKeepTheirOwnRequirements() {
         for (String operation : List.of("update", "replace", "import")) {
             var command = Main.resolve(operation, "--gpkg", "file", "--model", "M", "--dataset", "d", "a", "b").command();

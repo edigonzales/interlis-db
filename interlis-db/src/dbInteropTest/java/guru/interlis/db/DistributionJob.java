@@ -38,6 +38,10 @@ abstract class DistributionJob {
 
     List<String> connectionOptions() { return db.referenceOptions(); }
 
+    String run(boolean original, int expected, ToolCall call) throws Exception {
+        return run(original, expected, call.arguments(original));
+    }
+
     String run(boolean original, int expected, String... args) throws Exception {
         var dist = original ? "reference" : "replacement";
         var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),

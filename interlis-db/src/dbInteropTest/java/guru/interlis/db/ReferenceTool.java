@@ -50,6 +50,10 @@ final class ReferenceTool {
         jar = dist.resolve(name + ".jar");
     }
 
+    void run(TestDatabase db, String modelDir, ToolCall call) throws Exception {
+        run(db, modelDir, call.arguments(true));
+    }
+
     void run(TestDatabase db, String modelDir, String... args) throws Exception {
         run(db, modelDir, null, args);
     }

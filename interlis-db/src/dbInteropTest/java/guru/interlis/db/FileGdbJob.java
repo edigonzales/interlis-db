@@ -39,6 +39,11 @@ final class FileGdbJob {
         }
     }
 
+    /** Product only. The reference side runs against GeoPackage or PostGIS. */
+    String run(int status, ToolCall call) throws Exception {
+        return run(status, call.arguments(false));
+    }
+
     String run(int status, String... args) throws Exception {
         var cmd =
                 new ArrayList<>(
