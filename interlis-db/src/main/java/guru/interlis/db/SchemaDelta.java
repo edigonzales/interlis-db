@@ -58,7 +58,7 @@ final class SchemaDelta {
         if (extension.addedTables().isEmpty() && files.isEmpty()) {
             throw new DbException("No new model tables or sources to add");
         }
-        checkAdditiveExtension(db, extension, names, token);
+        checkAdditiveExtension(db, extension, names, models, token);
         var expected = new HashMap<String, Binding>();
         var mapping = extension.mapping();
         var retained = mapping.tables().stream().map(table -> table.object().name().declared().toString())
@@ -146,11 +146,11 @@ final class SchemaDelta {
         }
     }
 
-    private static void checkAdditiveExtension(Database db, SchemaPlan extension, SqlNames names, CancellationToken token)
+    private static void checkAdditiveExtension(Database db, SchemaPlan extension, SqlNames names, List<String> models, CancellationToken token)
             throws SQLException {
         var mapping = extension.mapping();
         if (mapping.profile() != DbInheritance.Profile.NEW_CLASS) {
-            checkStoredClassTargets(db, extension, names, token);
+            checkStoredClassTargets(db, extension, names, models, token);
         }
 
         var newTables = extension.addedTables().stream().map(table -> table.object().symbol())
@@ -203,10 +203,11 @@ final class SchemaDelta {
     }
 
     private static void checkStoredClassTargets(Database db, SchemaPlan extension, SqlNames names,
-                                                CancellationToken token) throws SQLException {
+                                                List<String> models, CancellationToken token) throws SQLException {
         var mapping = extension.mapping();
         var newModels = extension.modelFiles().stream().flatMap(file -> storedDeclarations(file.modelNames()).keySet().stream())
                 .collect(Collectors.toSet());
+        newModels.addAll(models);
         for (var declaration : mapping.inheritance().declarations()) {
             token.throwIfCancellationRequested();
             var object = declaration.object();

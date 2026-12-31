@@ -3,9 +3,7 @@ package guru.interlis.db;
 import guru.interlis.compiler.AnalysisBudget;
 import guru.interlis.db.SchemaPlan.ModelFile;
 import guru.interlis.execution.CancellationToken;
-import guru.interlis.model.ModelImport;
 import guru.interlis.model.ModelSymbol;
-import guru.interlis.model.ModelTranslation;
 import guru.interlis.model.Origin;
 import guru.interlis.source.SourceId;
 import guru.interlis.source.SourceRevision;
@@ -18,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -73,8 +70,14 @@ record SchemaSources(DbModelSources.Compiled compiled, List<ModelFile> modelFile
         for (var source : sources.values()) {
             var fileModels = declarations.get(source.id());
             if (fileModels == null) continue;
-            String modelEntries = fileModels.stream().sorted(Comparator.comparingInt(model -> origin(model).range().startOffset()))
-                    .map(SchemaSources::modelEntry).collect(Collectors.joining(" "));
+            // ili2db indexes complete source files, including sibling declarations
+            // outside the transfer plan. They need no tables of their own.
+            var syntax = compiled.syntax().stream().filter(unit -> unit.source().id().equals(source.id())).findFirst().orElseThrow();
+            String modelEntries = syntax.root().models().stream().map(model -> {
+                var dependencies = Stream.concat(model.imports().stream().map(entry -> entry.modelName()),
+                        model.translationSource().stream().map(entry -> entry.text())).distinct().sorted().toList();
+                return dependencies.isEmpty() ? model.name() : model.name() + "{ " + String.join(" ", dependencies) + "}";
+            }).collect(Collectors.joining(" "));
             modelFiles.add(new ModelFile(filenames.get(source.id()), fileModels.getFirst().languageVersion(),
                     modelEntries, source.text()));
         }
@@ -107,13 +110,6 @@ record SchemaSources(DbModelSources.Compiled compiled, List<ModelFile> modelFile
 
     private static Origin.DeclaredOrigin origin(ModelSymbol model) {
         return (Origin.DeclaredOrigin) model.header().origin();
-    }
-
-    private static String modelEntry(ModelSymbol model) {
-        String name = model.name().value();
-        var imports = Stream.concat(model.imports().stream().map(ModelImport::importedModel),
-                model.translation().stream().map(ModelTranslation::sourceModel)).distinct().sorted().toList();
-        return imports.isEmpty() ? name : name + "{ " + String.join(" ", imports) + "}";
     }
 
     static SourceText readSource(Path file) throws IOException {

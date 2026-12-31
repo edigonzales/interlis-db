@@ -806,9 +806,9 @@ final class BasketSession {
         }
     }
 
-    private static TransferGeometry storedGeometry(Column column, TransferValue value, String context) {
+    private TransferGeometry storedGeometry(Column column, TransferValue value, String context) {
         if (column.wrappedGeometry().isPresent()) {
-            return column.wrappedGeometry().orElseThrow().unwrap(value, column.slot().name().declared() + " of object " + context);
+            return column.wrappedGeometry().orElseThrow().unwrap(value, delivery.options.ili2db(), column.slot().name().declared() + " of object " + context);
         }
         return (TransferGeometry) value;
     }

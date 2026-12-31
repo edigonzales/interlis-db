@@ -149,38 +149,91 @@ final class CorpusExchangeTest extends DistributionJob {
 
     private void versions(boolean pg) throws Exception {
         setup(pg, "versions");
+        var siblings = inputs.resolve("XtfHeader/Simple23.ili");
+        search = List.of(siblings.getParent().toString());
+        for (String model : List.of("SimpleA", "SimpleB", "SimpleB")) {
+            run(false, 0, "--schemaimport", "--models", model, "--createBasketCol", "--createTidCol", siblings.toString());
+        }
+        try (var sql = db.connect()) {
+            assertEquals("2", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_classname")));
+            assertEquals("1", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_model")));
+        }
         for (int version : List.of(23, 24)) {
-            // Simple and Basis have the same names across three language versions in the repository.
-            var dir = Files.createDirectory(work.resolve("xtf" + version));
-            for (String model : List.of("Simple", "Basis")) {
-                Files.copy(inputs.resolve("XtfVersion/repos/" + model + version + "-202003" + version + ".ili"),
-                        dir.resolve(model + ".ili"));
-            }
+            var original = inputs.resolve("XtfVersion/Simple" + version + "a.xtf");
             for (boolean creator : List.of(true, false)) {
-                schema(creator, dir.resolve("Simple.ili").toString(), "Simple");
-                var original = inputs.resolve("XtfVersion/Simple" + version + "a.xtf");
-                if (version == 24 && creator) {
-                    // This 2.4 input carries a 2.3 header. Record the SDK boundary before the positive case.
-                    String log = run(false, 1, "--import", "--importTid", "--importBid", original.toString());
-                    assertTrue(log.contains("XTF 2.4 wire profile"), log);
-                    try (var sql = db.connect()) {
-                        assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("classa1")));
-                        assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_basket")));
-                    }
-                    var corrected = Files.writeString(dir.resolve("corrected.xtf"), Files.readString(original)
-                            .replace("<ili:headersection SENDER=\"ili2c-4.5.22-20160520\" VERSION=\"2.3\">", "<ili:headersection>")
-                            .replace("</ili:models>", "</ili:models><ili:sender>ili2c-4.5.22-20160520</ili:sender>"));
-                    load(false, corrected.toString());
-                } else {
-                    load(!creator, original.toString());
+                db = db.peer("mixed" + sequence);
+                search = List.of(inputs.resolve("XtfVersion/repos").toString());
+                run(creator, 0, "--import", "--doSchemaImport", "--createTidCol", "--createBasketCol",
+                        "--importTid", "--importBid", original.toString());
+                try (var sql = db.connect()) {
+                    assertEquals("a" + version, scalar(sql, "SELECT attr" + version + " FROM " + db.table("classa1")));
                 }
-                var basket = children(readDataSection(export(creator, "Simple"), version)).getFirst();
+                search = List.of("%ILI_FROM_DB");
+                var basket = children(readDataSection(export(!creator, "Simple"), version)).getFirst();
                 assertEquals("b1", id(basket, version, "bid"));
                 var row = children(basket).getFirst();
                 assertEquals("o1", id(row, version, "tid"));
                 assertEquals("a" + version, text(row, "attr" + version));
             }
         }
+    }
+
+    @Test void geometryHeadersGeoPackage() throws Exception { geometryHeaders(false); }
+    @Test void geometryHeadersPostgis() throws Exception { geometryHeaders(true); }
+
+    private void geometryHeaders(boolean pg) throws Exception {
+        setup(pg, "headers");
+        for (String kind : List.of("MultiLine", "MultiSurface")) {
+            String model = kind + "1";
+            var dir = inputs.resolve(kind);
+            for (boolean original : List.of(true, false)) {
+                for (String suffix : kind.equals("MultiLine") ? List.of("a") : List.of("a", "null")) {
+                    for (boolean explicit : List.of(false, true)) {
+                        db = db.peer("headers" + sequence);
+                        search = List.of(dir.toString());
+                        run(original, 0, "--schemaimport", "--models", model, "--createTidCol", "--createBasketCol",
+                                "--defaultSrsCode", "2056", dir.resolve(model + ".ili").toString());
+                        search = List.of("%ILI_FROM_DB");
+                        var file = dir.resolve(model + suffix + ".xtf");
+                        var args = new ArrayList<>(List.of("--import", "--importTid", "--importBid"));
+                        if (explicit) args.addAll(List.of("--models", model));
+                        if (original && explicit && suffix.equals("a")) {
+                            var bad = Files.writeString(work.resolve("wrong.xtf"), Files.readString(file)
+                                    .replace("</DATASECTION>", "<Unknown.Topic BID=\"bad\"/></DATASECTION>"));
+                            run(false, 1, "--import", "--models", model, "--importTid", "--importBid", bad.toString());
+                            try (var sql = db.connect()) {
+                                assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("classa1")));
+                            }
+                        }
+                        args.add(file.toString());
+                        run(!original, 0, args.toArray(String[]::new));
+                        try (var sql = db.connect()) {
+                            assertEquals(suffix.equals("null") ? "0" : "1",
+                                    scalar(sql, "SELECT count(geom) FROM " + db.table("classa1")));
+                        }
+                        StrokeFixtures.assertGeometryColumn(db, "classa1", "geom",
+                                kind.equals("MultiLine") ? "MULTICURVE" : "MULTISURFACE", 21781);
+                        StrokeFixtures.assertGeometryColumn(db, pg ? "classa1" : "classa1_point", "apoint", "POINT", 21781);
+                        for (boolean reader : List.of(true, false)) {
+                            var out = export(reader, model);
+                            assertEquals(coordinates(file), coordinates(out));
+                            assertEquals("o1", id(children(children(readDataSection(out, 23)).getFirst()).getFirst(), 23, "tid"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static List<List<Double>> coordinates(Path file) throws Exception {
+        var data = readDataSection(file, 23);
+        var result = new ArrayList<List<Double>>();
+        var points = data.getElementsByTagNameNS("*", "COORD");
+        for (int i = 0; i < points.getLength(); i++) {
+            var point = (org.w3c.dom.Element) points.item(i);
+            result.add(List.of(Double.parseDouble(text(point, "C1")), Double.parseDouble(text(point, "C2"))));
+        }
+        return result;
     }
 
     @Test void projectionGeoPackage() throws Exception { projection(false); }

@@ -177,3 +177,9 @@ Bei XTF bleiben die Stützpunkte mit und ohne `--disableBoundaryRecoding` erhalt
 In der MetaConfig kann `ch.interlis.referenceData` mehrere, mit Semikolon getrennte XTF-Quellen bezeichnen. Sie laufen vor der eigentlichen Lieferung in derselben Transaktion. Bei `ilidata:` gewinnt das erste Repository, das die gesuchte ID enthält. Eine Mehrdeutigkeit innerhalb dieses Katalogs ist ein Fehler. Für XTF 2.3 liest interlis-db bei aktivierter Validierung die modellgebundenen UUID-OIDs vorab und ordnet externe Referenzen dem Zielbasket zu. Ein ausdrücklich angegebener falscher BID wird nicht ersetzt.
 
 Beim Import mit einer über `--exportMetaConfig` gewonnenen Datei **`--disableValidation=false`** angeben, wenn die fachliche Prüfung aktiv bleiben soll. Sonst wirkt das exportierte `disableValidation=true` auch bei fehlerhaften Daten. Der Starter gibt in diesem Fall eine Warnung aus. Beim Import in einen bestehenden Bestand gelten die gespeicherten Schemaeinstellungen. [Gegenproben](../development/testing.md#etappe-t) prüfen die Wiederverwendung und die Kombination mit `--validConfig`.
+
+## Modellwahl und XTF-Header
+
+Bei `--import --doSchemaImport` bestimmt der XTF-Namensraum die INTERLIS-Sprachversion für die Auswahl im Modellindex, auch für importierte Modelle. Die Modellversion im Header ist davon unabhängig. Der kompatible Starter liest auch die historischen 2.4-Dateien mit `SENDER` und `VERSION="2.3"` am Header. Die native CLI behält das strikte Headerformat.
+
+Bei einem vorhandenen Bestand liefern die gespeicherten Modellquellen die Abhängigkeiten. Zusätzliche Deklarationen aus derselben Datei benötigen keine eigenen Fachtabellen. Baskets und Objekte müssen zum gebundenen Modell passen. Eine einzelne leere SurfaceStructure in einer zusammengefassten MultiSurface ergibt wie beim Original SQL `NULL`.

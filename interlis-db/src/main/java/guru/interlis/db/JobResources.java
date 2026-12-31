@@ -90,7 +90,7 @@ final class JobResources implements AutoCloseable {
         }
     }
 
-    Path model(String name) throws IOException {
+    Path model(String name, List<String> languages) throws IOException {
         for (URI root : roots) {
             boolean file = root.getScheme().equals("file");
             var catalogue = root.resolve("ilimodels.xml");
@@ -105,7 +105,7 @@ final class JobResources implements AutoCloseable {
                     }
                     indexes.put(root, index);
                 }
-                for (var language : List.of("ili2_4", "ili2_3")) {
+                for (var language : languages) {
                     var selected = index.select(name, language, Optional.empty());
                     if (selected.isEmpty()) continue;
                     var location = selected.getFirst().location();

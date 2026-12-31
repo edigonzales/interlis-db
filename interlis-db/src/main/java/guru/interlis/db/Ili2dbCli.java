@@ -389,6 +389,7 @@ final class Ili2dbCli {
                 throw new DbException("Expected exactly one ZIP file");
             }
             if (models.isEmpty() || models.equals(List.of("%XTF"))) selection = ModelSelection.header(files, token);
+            else if (creating) selection = new ModelSelection(models, selection.origin(), ModelSelection.header(files, token).languages());
             var delivery = new Delivery(files, new ImportSession.InputSelection(Set.copyOf(baskets), Set.copyOf(topics)),
                     false, enabled("--importTid"), enabled("--importBid"), validate, !enabled("--disableRounding"));
             if (replace) {
@@ -431,7 +432,7 @@ final class Ili2dbCli {
                     || selection.origin() == Origin.COMMAND_LINE && !selection.names().equals(List.of(names.getFirst()))) {
                 throw new DbException("--altSrsModel requires --multiSrs and selection of the original model alone");
             }
-            selection = new ModelSelection(names, selection.origin());
+            selection = new ModelSelection(names, selection.origin(), selection.languages());
         }
         var sources = selection.sources(file, resources, enabled("--doSchemaImport"), token);
         var flags = EnumSet.noneOf(SchemaOption.class);

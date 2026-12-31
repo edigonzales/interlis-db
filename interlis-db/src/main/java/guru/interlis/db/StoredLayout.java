@@ -313,6 +313,54 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
         return fresh;
     }
 
+    static Set<String> mappedTopics(Database db, CancellationToken token) throws SQLException {
+        requireMetadataColumns(db, foldedName(CLASSNAME), "iliname", "sqlname");
+        var mapped = new HashSet<String>();
+        try (var statement = db.connection().createStatement();
+             var rows = statement.executeQuery("SELECT iliname FROM " + db.technicalTable(CLASSNAME))) {
+            while (rows.next()) {
+                token.throwIfCancellationRequested();
+                String path = required(rows, 1, "CLASSNAME.iliname");
+                if (path.indexOf('.') != path.lastIndexOf('.')) mapped.add(MetadataScope.modelName(path));
+            }
+        }
+        return mapped;
+    }
+
+    // Only remove names supplied by an imported source file. Independent
+    // declarations and models with their own mapped topics remain roots.
+    static List<String> headerRoots(Database db, List<String> names, CancellationToken token) throws SQLException {
+        if (names.size() < 2) return names;
+        var mapped = mappedTopics(db, token);
+        var pending = new ArrayDeque<>(names.stream().filter(mapped::contains).toList());
+        var visited = new HashSet<String>();
+        var libraries = new HashSet<String>();
+        while (!pending.isEmpty()) {
+            token.throwIfCancellationRequested();
+            String name = pending.removeFirst();
+            if ("INTERLIS".equals(name) || !visited.add(name)) continue;
+            var file = lookupModel(db, foldedName(MODEL), name);
+            if (file == null) throw new DbException("No MODEL source for " + name);
+            if (!mapped.contains(name)) libraries.addAll(storedDeclarations(file.names()).keySet());
+            pending.addAll(file.imports());
+        }
+        return names.stream().filter(name -> mapped.contains(name) || !libraries.contains(name)).toList();
+    }
+
+    static Set<String> siblingModels(Database db, TransferPlan plan) throws SQLException {
+        var known = plan.models().stream().map(m -> m.name().declared().last()).collect(Collectors.toSet());
+        var siblings = new HashSet<String>();
+        try (var statement = db.connection().createStatement();
+             var rows = statement.executeQuery("SELECT modelname FROM " + db.technicalTable(MODEL))) {
+            while (rows.next()) {
+                var declarations = storedDeclarations(required(rows, 1, "MODEL.modelname")).keySet();
+                if (!Collections.disjoint(known, declarations)) siblings.addAll(declarations);
+            }
+        }
+        siblings.removeAll(known);
+        return Set.copyOf(siblings);
+    }
+
     static TransferPlan readModelPlan(Database db, List<String> models, CancellationToken token) throws SQLException {
         String table = foldedName(MODEL);
         requireMetadataColumns(db, table, "modelname", "iliversion", "content");

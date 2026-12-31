@@ -115,10 +115,14 @@ final class DatabaseApplication {
                 schema.file(), schema.modelFiles(), create.metadata(),
                 settings.naming(), cancellation);
         var additions = StoredLayout.newModelFiles(db, sources.modelFiles(), cancellation);
-        if (additions.isEmpty()) return;
-        // The plan still needs all selected roots, but only fresh ones must have no existing SQL names.
-        var fresh = additions.stream().flatMap(file -> StoredLayout.storedDeclarations(file.modelNames()).keySet().stream())
-                .filter(request.models()::contains).toList();
+        var mapped = StoredLayout.mappedTopics(db, cancellation);
+        var plan = sources.compiled().plan();
+        var fresh = request.models().stream().filter(name -> !mapped.contains(name))
+                .filter(name -> plan.objects().stream().anyMatch(object -> object.transferable()
+                        && object.kind() == guru.interlis.model.SymbolKind.CLASS
+                        && object.name().canonical().equals(object.symbol())
+                        && object.name().declared().toString().startsWith(name + "."))).toList();
+        if (additions.isEmpty() && fresh.isEmpty()) return;
         applyAddition(db, settings, sources, fresh);
     }
 
@@ -224,7 +228,9 @@ final class DatabaseApplication {
         if (mode == WriteMode.RESET) {
             db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
         }
-        var mapping = DbSchemaReader.read(db, request.models(), cancellation);
+        var roots = request.profile() != Profile.NATIVE && request.modelOrigin() == Origin.HEADER
+                ? StoredLayout.headerRoots(db, request.models(), cancellation) : request.models();
+        var mapping = DbSchemaReader.read(db, roots, cancellation);
         requireDataset(mapping, dataset != null);
         if (request.profile() != Profile.NATIVE && delivery.importTid() && !mapping.storesTransferTids()) {
             throw new DbException("TID import requires a T_Ili_Tid column");

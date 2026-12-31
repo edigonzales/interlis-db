@@ -1151,3 +1151,7 @@ Die [DuckDB-Aufträge](parity-v/README.md) setzen JDK 25 und das lokal installie
 ## Etappe Y
 
 [`PgExtensionDistributionInteropTest`](../../interlis-db/src/dbInteropTest/java/guru/interlis/db/PgExtensionDistributionInteropTest.java) legt je Versuch eine Datenbank aus `template0` im Testcontainer an. Eine unabhängige Verbindung kontrolliert `pg_extension` und `to_regclass`. Eine gleichnamige Funktion erzwingt den Abbruch bei der zweiten Erweiterung. Für Import, Validierung und Export wird `uuid-ossp` im isolierten Ziel jeweils vorher entfernt. So erkennt der Test auch einen Schalter, der nur bei der Schemaanlage wirkt. Ein Konto ohne Installationsrechte scheitert auf dem leeren Ziel und kann bei vorbereiteten Erweiterungen mit Leserechten exportieren.
+
+## Etappe Z
+
+`CorpusExchangeTest.versions*` verwendet das unveränderte gemischte Repository in `XtfVersion/repos` für Simple und Basis. Die Sprachversion kommt aus dem XTF-Namensraum. Die unterschiedlichen Modellversionen im 2.3-Header und im Modell bleiben sichtbar. `geometryHeaders*` vergleicht MultiLine1 und MultiSurface1 mit und ohne explizite Modellwahl in beiden Richtungen, einschliesslich der leeren SurfaceStructure, der Koordinaten, des SRID 21781 und eines ungültigen Baskets. Wie bei U ist `ILI2DB_U_SOURCES` auf den entpackten Ordner `test/data` des festgelegten Commits zu setzen.

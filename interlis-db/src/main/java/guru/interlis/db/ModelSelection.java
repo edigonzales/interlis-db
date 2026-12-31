@@ -17,7 +17,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 /** Resolve local roots without interpreting ILI or XTF syntax in the CLI. */
-record ModelSelection(List<String> names, Origin origin) {
+record ModelSelection(List<String> names, Origin origin, List<String> languages) {
+    ModelSelection(List<String> names, Origin origin) {
+        this(names, origin, List.of("ili2_4", "ili2_3"));
+    }
+
     static ModelSelection ili(Path path, CancellationToken token) throws IOException {
         var syntax = SyntaxServices.create().parse(SchemaSources.readSource(path),
                 ParseOptions.defaults(ParseMode.EDITOR), token);
@@ -28,14 +32,22 @@ record ModelSelection(List<String> names, Origin origin) {
 
     static ModelSelection header(List<DbTransfer.InputFile> files, CancellationToken token) throws IOException {
         var names = new LinkedHashSet<String>();
+        String language = null;
         for (var file : files) {
             try (var stream = Files.newInputStream(file.path())) {
-                names.addAll(XtfHeaderProbe.inspectIli2db(stream, 1024, token).models().keySet());
+                var header = XtfHeaderProbe.inspectIli2db(stream, 1024, token);
+                String current = switch (header.encoding()) {
+                    case XTF23 -> "ili2_3";
+                    case XTF24 -> "ili2_4";
+                };
+                if (language != null && !language.equals(current)) throw new DbException("Mixed XTF language versions");
+                language = current;
+                names.addAll(header.models().keySet());
             } catch (XtfHeaderProbe.InvalidHeader failure) {
                 throw new DbException("Invalid XTF header", failure);
             }
         }
-        return new ModelSelection(List.copyOf(names), Origin.HEADER);
+        return new ModelSelection(List.copyOf(names), Origin.HEADER, List.of(language));
     }
 
     List<Path> sources(Path explicit, JobResources resources, boolean allowStored, CancellationToken token) throws IOException {
@@ -49,7 +61,10 @@ record ModelSelection(List<String> names, Origin origin) {
             if (path == null) {
                 var name = pending.getFirst();
                 if (!name.matches("[a-zA-Z][a-zA-Z0-9_]*")) throw new DbException("Invalid model name");
-                path = resources.model(name);
+                // A 2.4 source may depend on a library available only in 2.3.
+                var candidates = languages.equals(List.of("ili2_4")) && !names.contains(name)
+                        ? List.of("ili2_4", "ili2_3") : languages;
+                path = resources.model(name, candidates);
                 if (path == null) {
                     // A combined import may bind an existing schema using only %ILI_FROM_DB.
                     if (allowStored) return List.of();

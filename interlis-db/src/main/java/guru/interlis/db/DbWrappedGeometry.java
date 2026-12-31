@@ -136,12 +136,16 @@ record DbWrappedGeometry(AttributeTransformation transformation, SymbolRef struc
                 : Map.of(bag.symbol(), new Repeated(CollectionKind.BAG, values)));
     }
 
-    TransferGeometry unwrap(TransferValue value, String context) {
+    TransferGeometry unwrap(TransferValue value, boolean ili2db, String context) {
         if (value == null || value == Undefined.INSTANCE) return null;
         var contents = field(value, structure, bag, context);
         if (contents == null || contents == Undefined.INSTANCE) return null;
         if (!(contents instanceof Repeated parts) || parts.kind() != CollectionKind.BAG) throw invalid(context);
         if (parts.values().isEmpty()) return null;
+        if (ili2db && transformation == AttributeTransformation.MULTISURFACE && parts.values().size() == 1) {
+            var surface = field(parts.values().getFirst(), element, component, context);
+            if (surface == null || surface == Undefined.INSTANCE) return null;
+        }
         return switch (transformation) {
             case MULTIPOINT -> new MultiCoordinate(parts(parts, Coordinate.class, context));
             case MULTILINE -> new MultiPolyline(parts(parts, Polyline.class, context));

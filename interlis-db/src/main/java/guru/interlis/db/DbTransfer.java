@@ -34,6 +34,8 @@ final class DbTransfer {
         var options = new ImportSession.Options(dataset, files.getLast().path().getFileName().toString(), mode,
                 rawScalarText, files.size() > 1, data.selection(), data.importTid(), data.importBid(), boundModels);
         var rawSlots = rawScalarText ? DbScalarText.rawSlots(mapping) : Set.<SymbolRef>of();
+        var siblings = boundModels && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
+                ? StoredLayout.siblingModels(db, mapping.plan()) : Set.<String>of();
         var references = data.validate() && mapping.version() == guru.interlis.model.LanguageVersion.ILI23
                 && files.stream().anyMatch(InputFile::reference)
                 ? ReferenceData23.index(mapping, files, data.selection(), token) : null;
@@ -45,9 +47,10 @@ final class DbTransfer {
                 try (var input = Files.newInputStream(file.path());
                      TransferReader reader = switch (mapping.version()) {
                          case ILI23 -> boundModels ? Xtf23Reader.forBoundIli2db(mapping.plan(), input, rawSlots,
-                                 new guru.interlis.source.SourceId(file.path().toUri().toString()))
+                                 new guru.interlis.source.SourceId(file.path().toUri().toString()), siblings)
                                  : Xtf23Reader.forIli2db(mapping.plan(), input, rawSlots);
-                         case ILI24 -> Xtf24Reader.forIli2db(mapping.plan(), input, rawSlots);
+                         case ILI24 -> boundModels ? Xtf24Reader.forBoundIli2db(mapping.plan(), input, rawSlots)
+                                 : Xtf24Reader.forIli2db(mapping.plan(), input, rawSlots);
                      }) {
                     validation.read(reader, delivery.input(file.argument(), file.archive()), data.selection(), references);
                     if (boundModels && reader instanceof Xtf23Reader xtf) {
@@ -64,7 +67,8 @@ final class DbTransfer {
     private static void reportModelVersions(Xtf23Reader reader, DbMapping mapping, java.io.PrintWriter diagnostics) {
         for (var wire : reader.headerModels()) {
             var bound = mapping.plan().models().stream()
-                    .filter(model -> model.name().declared().toString().equals(wire.name())).findFirst().orElseThrow();
+                    .filter(model -> model.name().declared().toString().equals(wire.name())).findFirst().orElse(null);
+            if (bound == null) continue;
             if (wire.version().filter(bound.modelVersion()::equals).isEmpty()) {
                 diagnostics.println("Warning: XTF model " + wire.name() + " reports version "
                         + logVersion(wire.version().orElse("<missing>")) + ", bound to " + logVersion(bound.modelVersion()));
