@@ -5,14 +5,12 @@ import static guru.interlis.db.DbTestSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.*;
 import java.util.*;
 
 /** Exercise option effects after reopening the database, including deliberate failures. */
-@EnabledIfSystemProperty(named = "filegdb", matches = "true")
 final class FileGdbOptionsTest {
     @TempDir Path work;
 

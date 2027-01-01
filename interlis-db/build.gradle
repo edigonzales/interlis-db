@@ -34,6 +34,7 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.14.0'
     implementation 'org.xerial:sqlite-jdbc:3.53.2.0'
     runtimeOnly 'org.postgresql:postgresql:42.7.14'
+    runtimeOnly "ch.so.agi:filegdb4j-jdbc:$filegdb4jVersion"
     runtimeOnly 'org.duckdb:duckdb_jdbc:1.5.2.1'
 }
 
@@ -179,19 +180,6 @@ tasks.named('processDbInteropTestResources') {
 
 publishing.publications.mavenJava {
     artifact(tasks.named('distZip')) { classifier = 'bin' }
-}
-
-if (providers.gradleProperty('filegdb4jDir').isPresent()) {
-    configurations.create('fileGdbDriver')
-    dependencies.add('fileGdbDriver', 'ch.so.agi:filegdb4j-jdbc:0.1.0-SNAPSHOT')
-    configurations.dbTestRuntimeOnly.extendsFrom(configurations.fileGdbDriver)
-    configurations.dbInteropTestRuntimeOnly.extendsFrom(configurations.fileGdbDriver)
-    ['dbTest', 'dbInteropTest'].each { suite ->
-        tasks.named(suite) { systemProperty 'filegdb', 'true' }
-    }
-    distributions.main.contents.into('lib') { from configurations.fileGdbDriver }
-    tasks.named('startScripts') { classpath += configurations.fileGdbDriver }
-    tasks.named('run') { classpath += configurations.fileGdbDriver }
 }
 
 // Exercise the exact archive delivered to users.

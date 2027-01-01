@@ -7,8 +7,8 @@ unterstützte INI-Profile bleiben verwendbar. Skripte müssen einmalig umgestell
 Die [Migrationstabelle](docs/development/cli-migration.csv) ordnet den bisherigen Optionen
 ihre neuen Namen und Wirkungen zu. [Beispiele und Prozessvertrag](docs/architecture/cli.md)
 beschreiben insbesondere die Vorgaben für IDs, Validierung und Rundung.
-GeoPackage und PostGIS sind die primären Ziele. DuckDB benötigt Spatial,
-FileGDB den optionalen JDBC-Treiber.
+Das ZIP enthält die JDBC-Treiber für GeoPackage, PostgreSQL/PostGIS, DuckDB und
+[FileGDB](docs/development/filegdb.md). DuckDB benötigt zusätzlich Spatial.
 
 ## Voraussetzungen
 

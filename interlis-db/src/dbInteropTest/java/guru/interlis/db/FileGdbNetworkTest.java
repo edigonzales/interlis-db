@@ -3,13 +3,11 @@ package guru.interlis.db;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.List;
 
-@EnabledIfSystemProperty(named = "filegdb", matches = "true")
 final class FileGdbNetworkTest {
     @Test
     void rollbackAndRetry(@TempDir Path work) throws Exception {

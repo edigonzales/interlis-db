@@ -26,7 +26,7 @@ jobs:
         run: |
           ./gradlew :interlis-db:installDist
           java --enable-native-access=ALL-UNNAMED -cp 'interlis-db/build/install/interlis-db/lib/*' tools/InstallDuckDbSpatial.java
-      - name: Verify modules and installed DuckDB distributions
+      - name: Verify modules and installed CLI with GeoPackage, PostGIS, DuckDB and FileGDB
         run: |
           ./gradlew -PduckdbSpatial=true check :interlis-db:dbTest :interlis-db:distZip \
             :interlis-db:dbInteropTest

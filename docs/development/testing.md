@@ -1,8 +1,8 @@
 # Datenbanktests
 
-Für das optionale FileGDB-Backend gibt es [Bau- und Prüfanweisungen](filegdb.md#prüfungen)
+Für das FileGDB-Backend gibt es [Bau- und Prüfanweisungen](filegdb.md#prüfungen)
 und einen [Vergleich mit GeoPackage und PostGIS](filegdb.md#reproduzierbarer-vergleich).
-Der Treiber wird nur mit `-Pfilegdb4jDir=../filegdb4j` eingebunden.
+Die Standarddistribution enthält den Treiber. Mit `-Pfilegdb4jDir=../filegdb4j` lässt sich ein lokaler Treiber testen.
 
 ## Referenzjob aus Etappe E
 
@@ -70,7 +70,7 @@ Tests, die den datenbankweiten Katalog verändern, verwenden einen separaten
 Container. JUnit führt je Suite bis zu zwei Fälle parallel aus.
 
 Der [Linux-Push-Workflow](../../.github/workflows/database-tests.yml) führt
-`dbTest` und `dbInteropTest` ohne Namensfilter aus. Externe Korpora und optionale Treiber benötigen die unten beschriebenen Voraussetzungen.
+`dbTest` und `dbInteropTest` ohne Namensfilter aus. Externe Korpora benötigen die unten beschriebenen Voraussetzungen.
 
 ```sh
 ./gradlew :interlis-db:check
@@ -1178,7 +1178,7 @@ Die zentrale Datei `test/data/CHBase_Part3_CATALOGUEOBJECTS_20110830.ili` enthä
 
 ## Etappe AC
 
-* `PhysicalOrderTest` legt ReferenceExt24 dreimal mit ili2pg und einmal mit dem Ersatz an. Ein INSERT ohne Spaltenliste belegt in beiden Smart1-Hilfstabellen ItemTwo an Position 4 und ItemOne an Position 5. Die Leselogik bindet weiterhin die gespeicherten Namen. EXPLAIN mit abgeschaltetem sequentiellem Scan prüft die Nutzbarkeit der beiden zusammengesetzten Metadatenschlüssel bei vollständiger Gleichheitsbedingung. Das belegt keine identischen Pläne für einzelne Schlüsselpräfixe.
+* `PhysicalOrderTest` legt ReferenceExt24 dreimal mit ili2pg und einmal mit dem Ersatz an. Ein INSERT ohne Spaltenliste prüft in beiden Smart1-Hilfstabellen die Positionen 4 und 5. ili2pg 5.5.2 erzeugt beide Reihenfolgen. interlis-db legt ItemTwo an Position 4 und ItemOne an Position 5 an. Für portables SQL die Spalten explizit angeben. Die Leselogik bindet weiterhin die gespeicherten Namen. EXPLAIN mit abgeschaltetem sequentiellem Scan prüft die Nutzbarkeit der beiden zusammengesetzten Metadatenschlüssel bei vollständiger Gleichheitsbedingung. Das belegt keine identischen Pläne für einzelne Schlüsselpräfixe.
 * `CoordinateExchangeTest` wechselt Erzeuger, Schreiber und Leser bei XY, XYZ und einer geordneten MULTICOORD. Der Test ersetzt den Bestand, leert ihn per Update und schützt eine vorhandene Exportdatei vor einer beschädigten XYZ-Spalte.
 * `DerivedCrsExchangeTest` prüft zwei belegte Varianten in derselben Lieferung. In 2.3 erben Klassen die Koordinaten im jeweiligen Modell. In 2.4 erben sie diese im newClass-Profil mit DEFERRED GENERICS. Die Domänenbindung des Baskets gilt auch in der geordneten Liste von Messungen. Die explizite Auswahl exportiert jeweils nur den passenden Basket. `TopicRefinementInteropTest` prüft die Rückprojektion auf das Basismodell zusätzlich vollständig mit dem Original.
 * Für Hierarchie-Enden, EXTENDED und OID dienen `AlternativeRoleInteropTest`, `TopicRefinementInteropTest`, `TextOidInteropTest` und die S-Fälle AssocNtoN_OR, Oid1a und MultipleGeomAttrsExtendedClass_a als Gegenproben. Oid1c scheitert beim Originalimport. Zwei weitere Originalproben mit ili2gpkg 5.5.2 ergeben keine verlustfreien Aufträge. Bei einem eigenen LINE FORM über einer Erweiterung von INTERLIS.LineSegment scheitert die Schemaanlage. Bei Simple23a mit KIND UPDATE, STARTSTATE 0, ENDSTATE 1 und OPERATION UPDATE fehlen diese vier Angaben nach Import und Export. Beide Varianten bleiben ausserhalb des Austauschprofils.
@@ -1301,8 +1301,7 @@ Freigabe im Resolver. Das Passwort bleibt ausserhalb von `DatabaseCommand.Reques
 Die Fälle verwenden Assoc1, Simple23, Array24, lokale Validator-Dateien und einen
 DatasetIdx16-Katalog. Sie prüfen unter anderem die XTF-Reihenfolge, die Priorität
 von explizitem `false`, gemischte Sprachversionen und Pfadkollisionen.
-Der optionale Test `FileGdbStorageTest.internalCliChecksTheOptionalDriverWithoutCreatingTheDirectory`
-prüft die Treiberauswahl mit `-Pfilegdb4jDir=../filegdb4j`.
+`FileGdbStorageTest.resolvesFileGdbWithoutCreatingTheDirectory` prüft, dass die Auflösung das Zielverzeichnis unverändert lässt.
 
 Die öffentlichen Programme behalten bis AT ihre bisherigen Argumente. Die
 Ausführungs- und Prozessprüfungen der neuen Syntax folgen in AQ und AR.
@@ -1333,7 +1332,7 @@ Die Nachprüfung meldete keine weiteren Blocker.
 `:interlis-db:testInstall` entpackt einmal pro Build das Prüfarchiv. Die
 Prozesstests starten `bin/interlis-db` oder `bin/interlis-db.bat` und öffnen
 dieselben Testbestände abwechselnd mit den unveränderten Referenz-JARs.
-Das optionale `-Pfilegdb4jDir=../filegdb4j` ergänzt den Treiber. Für DuckDB
+Die FileGDB-Tests nutzen denselben Treiber wie die Distribution. Für DuckDB
 Spatial gilt weiterhin `-PduckdbSpatial=true`. Die Testfälle geben jeweils
 Ausgangsdaten, Wechselreihenfolge, SQL- und XTF-Assertions sowie Abweichungen vor.
 `FixtureArguments` ordnet ausschliesslich in den Tests die bisherigen

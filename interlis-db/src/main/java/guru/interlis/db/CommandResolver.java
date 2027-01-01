@@ -192,13 +192,6 @@ final class CommandResolver {
         }
         var request = new Request(connection.target(), selection.names(), selection.origin(), command, execution);
         protectPaths(execution, command);
-        if (!args.enabled("explain-config") && request.target().profile() == FileGdbBackend.PROFILE) {
-            try {
-                java.sql.DriverManager.getDriver("jdbc:filegdb:" + request.target().options().file());
-            } catch (java.sql.SQLException unavailable) {
-                throw new DbException.Operational("FileGDB requires the optional filegdb4j JDBC driver");
-            }
-        }
         return new Resolved(request, connection.password(), List.copyOf(warnings), resources);
     }
 

@@ -111,7 +111,7 @@ keine Dateinamen. Unbekannte, unpassende oder widersprüchliche Optionen scheite
 | `gpkg` | `--db-file daten.gpkg` | Eine Datei, kein wählbares Schema. Mehrere Geometrien je Tabelle explizit wie bisher. |
 | `postgis` | `--db-name gis --db-user editor [--db-host localhost] [--db-port 5432] [--db-schema demo]` oder `--db-url JDBC_URL` statt Host, Port und DB-Name | Bestehende JDBC-Prüfung erhalten. Ohne Schema gilt das wirksame PostgreSQL-Schema. `--setup-pg-extensions` bleibt explizit und ausserhalb der Auftragstransaktion. |
 | `duckdb` | `--db-file daten.duckdb [--db-schema main]` | Bestehende XY-Grenzen, lokal verfügbare Spatial-Erweiterung und explizite Bogenlinearisierung mit `--stroke-arcs` bei der Anlage. |
-| `filegdb` | `--db-file daten.gdb` | Verzeichnis, optionaler Treiber. Ausgaben ausserhalb des Verzeichnisses. Messfelder gemäss gespeicherter Wahl und `--disable-geometry-fields`. [Entwicklungsstand](../development/filegdb.md) beibehalten. |
+| `filegdb` | `--db-file daten.gdb` | Verzeichnis, Treiber im ZIP enthalten. Ausgaben ausserhalb des Verzeichnisses. Messfelder gemäss gespeicherter Wahl und `--disable-geometry-fields`. [Entwicklungsstand](../development/filegdb.md) beibehalten. |
 
 `--db-params` bleibt eine zugelassene JDBC-Properties-Datei je Anbieter. Expliziter
 Benutzer vor Properties. Für das Passwort zuerst `INTERLIS_DB_PASSWORD`, sonst der

@@ -22,8 +22,14 @@ final class PhysicalOrderTest extends DistributionJob {
                 for (String name : List.of("catarrayuno_liste", "catarraydue_liste")) {
                     String table = db.table(name);
                     statement.executeUpdate("INSERT INTO " + table + " VALUES (1,2,3,4,5)");
-                    assertEquals("5", scalar(sql, "SELECT liste_itemone FROM " + table));
-                    assertEquals("4", scalar(sql, "SELECT liste_itemtwo FROM " + table));
+                    var positions = List.of(scalar(sql, "SELECT liste_itemone FROM " + table),
+                            scalar(sql, "SELECT liste_itemtwo FROM " + table));
+                    // ili2pg 5.5.2 can enumerate these two target classes in either order.
+                    if (original) {
+                        assertEquals(List.of("4", "5"), positions.stream().sorted().toList(), table);
+                    } else {
+                        assertEquals(List.of("5", "4"), positions, table);
+                    }
                 }
                 statement.execute("SET enable_seqscan=off");
                 for (String condition : List.of("t_ili2db_attrname WHERE colowner='itemone' AND sqlname='one'",

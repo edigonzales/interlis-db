@@ -25,15 +25,7 @@ final class BackendRegistry {
     }
 
     java.util.List<String> available() {
-        return providers.keySet().stream().filter(id -> {
-            if (!id.equals("filegdb")) return true;
-            try {
-                java.sql.DriverManager.getDriver("jdbc:filegdb:probe.gdb");
-                return true;
-            } catch (SQLException absent) {
-                return false;
-            }
-        }).sorted().toList();
+        return providers.keySet().stream().sorted().toList();
     }
 
     BackendProvider require(String id) {

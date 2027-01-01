@@ -42,7 +42,10 @@ dependencyResolutionManagement {
                     mavenContent { snapshotsOnly() }
                 }
             }
-            filter { includeGroup 'guru.interlis' }
+            filter {
+                includeGroup 'guru.interlis'
+                includeModuleByRegex 'ch[.]so[.]agi', 'filegdb4j-.*'
+            }
         }
         settings.ext.addMavenRepository(delegate)
     }

@@ -5,13 +5,11 @@ import static guru.interlis.db.DbTestSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.*;
 import java.util.*;
 
-@EnabledIfSystemProperty(named = "filegdb", matches = "true")
 final class FileGdbMappingTest {
     @TempDir Path work;
 

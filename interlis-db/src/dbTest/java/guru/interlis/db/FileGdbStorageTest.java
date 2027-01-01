@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import guru.interlis.execution.CancellationToken;
 
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -13,7 +12,6 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 
-@EnabledIfSystemProperty(named = "filegdb", matches = "true")
 final class FileGdbStorageTest {
     @TempDir Path work;
 
@@ -41,7 +39,7 @@ final class FileGdbStorageTest {
     }
 
     @org.junit.jupiter.api.Test
-    void internalCliChecksTheOptionalDriverWithoutCreatingTheDirectory() throws Exception {
+    void resolvesFileGdbWithoutCreatingTheDirectory() throws Exception {
         var file = work.resolve("database.gdb");
         var parsed = CommandLineParser.parse("validate", "--backend", "filegdb", "--db-file",
                 file.toString(), "--model", "M");

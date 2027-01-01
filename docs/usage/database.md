@@ -1,7 +1,7 @@
 # Datenaustausch mit ili2db-Schemata
 
 Die [CLI 2](../architecture/cli.md) hat einen Einstieg für GeoPackage, PostGIS,
-DuckDB und optional [FileGDB](../development/filegdb.md). Den Anbieter bei jedem
+DuckDB und [FileGDB](../development/filegdb.md). Den Anbieter bei jedem
 Aufruf mit `--backend` angeben. `help BEFEHL` zeigt die akzeptierten Optionen.
 Die [Migrationstabelle](../development/cli-migration.csv) enthält auch die alten
 Aufrufnamen. Namen wie `--createBasketCol` in den Abbildungsvergleichen

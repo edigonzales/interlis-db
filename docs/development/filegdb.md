@@ -8,13 +8,16 @@ die alten Aufrufe. Die [Migrationstabelle](cli-migration.csv) zeigt CLI 2.
 
 ## Bauen und ausprobieren
 
-Mit JDK 25 und dem parallel ausgecheckten Repository `filegdb4j` bauen. Der
-Treiber wird über einen Gradle Composite Build eingebunden. Für den lokalen
-Stand mit benachbarten Transfer- und Validator-Projekten gilt folgender Aufruf.
+Das Standard-ZIP enthält den JDBC-Treiber, FileGDB Core und Geometry sowie H2.
+Gradle bezieht `ch.so.agi:filegdb4j-jdbc` als Laufzeitabhängigkeit aus dem
+Snapshot-Repository. Die Version steht in `gradle.properties`.
+Für die gemeinsame Entwicklung ersetzt `-Pfilegdb4jDir=../filegdb4j` die
+publizierten FileGDB-Module durch einen lokalen Composite Build.
+
+Mit JDK 25 lässt sich das Standard-ZIP direkt ausprobieren.
 
 ```sh
-./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator \
-  -Pfilegdb4jDir=../filegdb4j :interlis-db:distZip :interlis-db:installDist
+./gradlew :interlis-db:distZip
 work=$(mktemp -d)
 unzip -q interlis-db/build/distributions/interlis-db-*.zip -d "$work/app"
 cp interlis-db/src/dbTestSupport/resources/BaseMapping24.ili "$work/"
@@ -33,8 +36,7 @@ cli=$(find "$work/app" -type f -path "*/bin/interlis-db")
 
 Das Ergebnis ist ein Verzeichnis `base.gdb`. In `place.aselect` und im Rückexport
 steht für `legacy-place-1` der Wert `Brücke`. `import --with-schema` verbindet
-Schemaanlage und Import zu einer Transaktion. Ohne die
-Gradle-Property bleiben der Treiber und H2 ausserhalb der Standarddistribution.
+Schemaanlage und Import zu einer Transaktion.
 
 ## Dateiformat und Transaktionen
 
@@ -107,12 +109,12 @@ Gradle-Property bleiben der Treiber und H2 ausserhalb der Standarddistribution.
 ## Prüfungen
 
 Die isolierten Fälle in [FileGdbStorageTest](../../interlis-db/src/dbTest/java/guru/interlis/db/FileGdbStorageTest.java)
-verwenden echte ILI- und XTF-Daten und temporäre Datenbanken. Der optionale
-Treiber wird mit der Gradle-Property für `dbTest` aktiviert. Der JVM-Check
+verwenden echte ILI- und XTF-Daten und temporäre Datenbanken. Die FileGDB-Tests
+laufen in `dbTest` und `dbInteropTest` standardmässig mit. Der JVM-Check
 bleibt dienstfrei. Die Vergleichsläufe mit PostGIS benötigen Docker.
 
 ```sh
-./gradlew -Pfilegdb4jDir=../filegdb4j :interlis-db:dbTest --tests '*FileGdbStorageTest'
+./gradlew :interlis-db:dbTest --tests '*FileGdbStorageTest'
 ./gradlew :interlis-db:check
 ./gradlew :interlis-db:dbTest --tests '*BackendContractTest' \
   --tests '*BaseMappingStorageTest' --tests '*MultiFileMutationStorageTest' --tests '*SqlConstraintTest'
@@ -262,14 +264,15 @@ Validierung. Er benötigt JDK 25, das gebaute ZIP, Python 3 und für PostGIS Doc
 Das Ergebnisverzeichnis darf noch nicht existieren.
 
 ```sh
+./gradlew :interlis-db:testInstall
 work=$(mktemp -d)/vergleich
 python3 -B tools/filegdb_corpus.py ../ili2db "$work"
-FILEGDB_CORPUS="$work" ./gradlew -Pfilegdb4jDir=../filegdb4j \
+FILEGDB_CORPUS="$work" ./gradlew \
   :interlis-db:dbInteropTest --tests '*FileGdbPostgisCorpusTest'
 python3 -B tools/filegdb_corpus.py --postgis "$work"
 # Mit Python-Bindings für GDAL und OpenFileGDB
 python3 -B tools/filegdb_gdal.py "$work"
-ILI2DB_U_SOURCES="$work/test/data" ./gradlew -Pfilegdb4jDir=../filegdb4j \
+ILI2DB_U_SOURCES="$work/test/data" ./gradlew \
   :interlis-db:dbInteropTest --tests '*FileGdbMappingTest' --tests '*FileGdbNetworkTest' \
   --tests '*FileGdbOptionsTest' --tests '*FileGdbParityTest'
 ```

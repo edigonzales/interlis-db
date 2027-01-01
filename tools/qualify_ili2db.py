@@ -16,13 +16,8 @@ BUILD = PROJECT / "interlis-db/build"
 DOCS = PROJECT / "docs/development"
 TAG = "4607cc3a1171ed8a885ed83076c197a12559b41f"
 TOOLS = ("ili2gpkg", "ili2pg", "ili2duckdb")
-# This qualification installs the standard archive. The optional driver and
-# three-way corpus have their own checks in the FileGDB build.
-SEPARATE_SUITES = {
-    "dbTest": {"FileGdbStorageTest"},
-    "dbInteropTest": {"SchemaReplayTest", "FileGdbMappingTest", "FileGdbNetworkTest",
-                      "FileGdbOptionsTest", "FileGdbParityTest", "FileGdbPostgisCorpusTest"},
-}
+# These corpus jobs run separately from the standard database tests.
+SEPARATE_SUITES = {"dbInteropTest": {"SchemaReplayTest", "FileGdbPostgisCorpusTest"}}
 BACKENDS = {"geoPackage", "postgis"}
 PROBES = set("""
     assoc catalog catobj control controlnosmart custom customexplicit enum enumnosmart expand ext itfcode

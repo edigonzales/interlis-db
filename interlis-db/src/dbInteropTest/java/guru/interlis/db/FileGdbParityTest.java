@@ -15,7 +15,6 @@ import java.util.*;
 import java.util.zip.*;
 
 /** Same inputs, scripts and expected boundaries as the two reference profiles in parity-al. */
-@EnabledIfSystemProperty(named = "filegdb", matches = "true")
 final class FileGdbParityTest {
     @TempDir Path root;
 

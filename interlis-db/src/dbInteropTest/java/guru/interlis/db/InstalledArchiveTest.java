@@ -28,8 +28,10 @@ final class InstalledArchiveTest {
         }
         Path lib = root.resolve("lib");
         try (var files = Files.list(lib)) {
-            assertEquals(Boolean.getBoolean("filegdb"),
-                    files.anyMatch(p -> p.getFileName().toString().startsWith("filegdb4j-jdbc-")));
+            var jars = files.map(p -> p.getFileName().toString()).toList();
+            for (var module : List.of("filegdb4j-jdbc", "filegdb4j-core", "filegdb4j-geometry", "h2")) {
+                assertEquals(1, jars.stream().filter(name -> name.startsWith(module + "-")).count(), module);
+            }
         }
         String name = "interlis-db-" + System.getProperty("interlis.db.version") + ".jar";
         try (var archive = new JarFile(lib.resolve(name).toFile())) {
