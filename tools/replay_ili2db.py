@@ -278,9 +278,8 @@ def verify_catalogs(rows):
         writer.writerow(["Differenz", "Fälle"])
         for line, indexes in sorted(cases.items()):
             writer.writerow([line, " ".join(indexes)])
-    for actual, baseline in [("comparison.csv", "schema.csv"), ("differences.csv", "differences.csv")]:
-        if (work / actual).read_bytes() != (physical / baseline).read_bytes():
-            raise SystemExit(f"Physical comparison changed: compare {work / actual} with {physical / baseline}")
+    import compare_catalog
+    compare_catalog.verify(work, physical)
 
 
 def verify_cross_exports():

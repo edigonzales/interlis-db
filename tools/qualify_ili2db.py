@@ -178,13 +178,17 @@ def check_probes(work, probes, executed):
 
 def hashes():
     result = {}
-    product, = (BUILD / "distributions").glob("interlis-db-*.zip")
-    for path in [product.relative_to(BUILD), *(Path("ili2db-reference") / f"{tool}-5.5.2.zip" for tool in TOOLS)]:
-        with (BUILD / path).open("rb") as stream:
+    directory = Path(os.environ["INTERLIS_DB_ARCHIVES"])
+    version = next(line.split("=", 1)[1] for line in (PROJECT / "gradle.properties").read_text().splitlines()
+                   if line.startswith("version="))
+    products = [directory / f"interlis-db-{vendor}-{version}-bin.zip"
+                for vendor in ("gpkg", "postgis", "duckdb", "filegdb")]
+    for path in [*products, *(BUILD / "ili2db-reference" / f"{tool}-5.5.2.zip" for tool in TOOLS)]:
+        with path.open("rb") as stream:
             digest = hashlib.sha256()
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
-            result[str(path)] = digest.hexdigest()
+            result[path.name] = digest.hexdigest()
     return result
 
 
@@ -220,29 +224,27 @@ def check_reports(work):
     with (work / "suites.csv").open("x", encoding="utf-8", newline="") as stream:
         out = csv.writer(stream)
         out.writerow(["task", "suite", "tests", "skipped"])
-        for task in ("test", "dbTest", "dbInteropTest"):
-            suites = set()
-            for xml in sorted((BUILD / "test-results" / task).glob("TEST-*.xml")):
-                root = ET.parse(xml).getroot()
-                name = root.attrib["name"].split(".")[-1]
-                suites.add(name)
-                tests, skipped = int(root.get("tests")), int(root.get("skipped"))
-                separate = name in SEPARATE_SUITES.get(task, ()) and skipped == tests
-                if not tests or (skipped and not separate) or int(root.get("errors")) or int(root.get("failures")):
-                    raise SystemExit(f"Unexpected result in {xml}")
-                executed = {case.get("name").removesuffix("()") for case in root.findall("testcase")}
-                if task == "dbInteropTest":
-                    interop[name] = executed
-                missing = REQUIRED.get(name, set()) - executed
-                if missing:
-                    raise SystemExit(f"Missing tests in {name}: {sorted(missing)}")
-                out.writerow([task, name, tests, skipped])
-            if not suites:
-                raise SystemExit(f"No results for {task}")
-            if task == "dbInteropTest":
-                required = set(REQUIRED) | {"SchemaExchangeDistributionInteropTest"}
-                if not required <= suites:
-                    raise SystemExit(f"Missing jobs: {required - suites}")
+        task = "dbInteropTest"
+        suites = set()
+        for xml in sorted((BUILD / "test-results" / task).glob("TEST-*.xml")):
+            root = ET.parse(xml).getroot()
+            name = root.attrib["name"].split(".")[-1]
+            suites.add(name)
+            tests, skipped = int(root.get("tests")), int(root.get("skipped"))
+            separate = name in SEPARATE_SUITES.get(task, ()) and skipped == tests
+            if not tests or (skipped and not separate) or int(root.get("errors")) or int(root.get("failures")):
+                raise SystemExit(f"Unexpected result in {xml}")
+            executed = {case.get("name").removesuffix("()") for case in root.findall("testcase")}
+            interop[name] = executed
+            missing = REQUIRED.get(name, set()) - executed
+            if missing:
+                raise SystemExit(f"Missing tests in {name}: {sorted(missing)}")
+            out.writerow([task, name, tests, skipped])
+        if not suites:
+            raise SystemExit(f"No results for {task}")
+        required = set(REQUIRED) | {"SchemaExchangeDistributionInteropTest", "FileGdbParityTest"}
+        if not required <= suites:
+            raise SystemExit(f"Missing jobs: {required - suites}")
     product_version = next(line.split("=", 1)[1] for line in (PROJECT / "gradle.properties").read_text().splitlines()
                            if line.startswith("version="))
     for tool in TOOLS[:2]:
@@ -346,6 +348,8 @@ def main():
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--published-sdks", action="store_true")
     args = parser.parse_args()
+    if not os.environ.get("INTERLIS_DB_ARCHIVES") or not Path(os.environ["INTERLIS_DB_ARCHIVES"]).is_absolute():
+        parser.error("INTERLIS_DB_ARCHIVES must point to the verified Maven downloads (absolute path)")
     work = args.work.resolve()
     if args.workers < 1 or work.is_relative_to(PROJECT):
         parser.error("use positive workers and a new directory outside the project")
@@ -367,9 +371,10 @@ def main():
     run([*gradle, ":interlis-db:downloadIli2dbReferences", ":interlis-db:testInstall"])
     baseline = hashes()
     (work / "archives.sha256").write_text("".join(f"{v}  {k}\n" for k, v in baseline.items()), encoding="utf-8")
-    run([*gradle, f"-PinteropWorkers={args.workers}", "-x", ":interlis-db:downloadIli2dbReferences", ":interlis-db:test", "--rerun", ":interlis-db:check", ":interlis-db:dbTest", "--rerun",
+    run([*gradle, f"-PinteropWorkers={args.workers}", "-x", ":interlis-db:downloadIli2dbReferences",
          ":interlis-db:dbInteropTest", "--rerun"], ILI2DB_JOB_REPORT=str(work / "jobs"),
         ILI2DB_U_SOURCES=str(work / "test/data"), ILI2DB_PROBES=str(work / "probes"))
+    run([sys.executable, "tools/cli_report.py"])
     executed = check_reports(work)
     check_duckdb(work)
     check_cases(work, executed)

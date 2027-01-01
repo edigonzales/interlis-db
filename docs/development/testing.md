@@ -1136,10 +1136,13 @@ Der gemeinsame Abschlusslauf für R bis T mit JDK 25 bestand aus 63 dienstfreien
 Die [Freigabeprüfung](parity-u/README.md) benötigt JDK 25, Python ab 3.9, Docker, das zu DuckDB 1.5.2 passende spatial und einen lokalen Git-Klon von ili2db mit dem Commit von 5.5.2. Das Zielverzeichnis muss neu sein und ausserhalb des Projekts liegen. Für eine lokale Messung mit den benachbarten SDK-Checkouts gilt folgender Aufruf.
 
 ```sh
+# Im Checkout des ausgewählten Commits mit dem heruntergeladenen Manifest
+export INTERLIS_DB_ARCHIVES="$(mktemp -d)"
+java tools/VendorSnapshots.java fetch "$RUN_ID" "$(git rev-parse HEAD)" "$INTERLIS_DB_ARCHIVES" snapshots.tsv
 python3 tools/qualify_ili2db.py ../ili2db "$(mktemp -d)/qualification" --workers 3
 ```
 
-Mit `--published-sdks` verwendet Gradle die im Build deklarierten Artefakte. In GitHub Actions startet **Run workflow** im Workflow **JVM snapshots** ausschliesslich diesen Vergleich. Die automatische Snapshot-Publikation bleibt auf Pushes nach main beschränkt. Die CI archiviert Prüfsummen und CSV-Dateien. Das private Arbeitsverzeichnis enthält auch temporäre Datenbanken und Prozessprotokolle. Nicht als Ganzes hochladen.
+Mit `--published-sdks` verwendet Gradle die im Build deklarierten Artefakte. In GitHub Actions startet **Run workflow** im Workflow **ili2db qualification** diesen Vergleich und den FileGDB-Dreiervergleich. Die automatische Snapshot-Publikation bleibt auf Pushes nach main beschränkt. Die CI archiviert Prüfsummen und CSV-Dateien. Das private Arbeitsverzeichnis enthält auch temporäre Datenbanken und Prozessprotokolle. Nicht als Ganzes hochladen.
 
 Für eine gezielte Wiederholung der Zusatzfälle im lokalen Checkout von 5.5.2 kann man die beiden Verzeichnisse vorgeben. Die Freigabeprüfung selbst extrahiert die Eingaben aus dem festgelegten Commit und prüft die Zuordnung der Dateien.
 
@@ -1204,12 +1207,18 @@ Die zentrale Datei `test/data/CHBase_Part3_CATALOGUEOBJECTS_20110830.ili` enthä
 
 ## Etappe AD
 
-Die [Freigabeprüfung](../../tools/qualify_ili2db.py) läuft wie in [U](#etappe-u). Der lokale Aufruf bindet die drei Geschwisterprojekte interlis-compiler, interlis-transfer und interlis-validator ein. Für die Distributionsprüfung mit veröffentlichten Artefakten `--published-sdks` hinzufügen. Der Lauf startet jeweils mit einem neuen Arbeitsverzeichnis. Die sechs Archive müssen bis zum Ende dieselben SHA-256-Werte behalten.
+Die [Freigabeprüfung](../../tools/qualify_ili2db.py) läuft wie in [U](#etappe-u). Der lokale Aufruf bindet die drei Geschwisterprojekte interlis-compiler, interlis-transfer und interlis-validator ein. Für die Distributionsprüfung mit veröffentlichten Artefakten `--published-sdks` hinzufügen. Der Lauf startet jeweils mit einem neuen Arbeitsverzeichnis. Die sieben Archive müssen bis zum Ende dieselben SHA-256-Werte behalten.
 
 * `ProbeExchangeTest` liest die 72 Aufträge aus [der Messung nach V](parity-after-v/probes.csv). Die Prüfung vergleicht beide Leser und die unabhängig geschriebenen Bestände einschliesslich der gespeicherten Identitäten. Bei Ergänzungen und kombinierten Importen prüft sie die SQL-Werte. Die bestehenden Wechseltests prüfen zusätzlich die umgekehrte Richtung mit einem von interlis-db erzeugten Schema.
 * Die drei BAG-Attribute aus LocalisationCH_V2 dürfen in XTF 2.4 ihre Einträge in einem oder mehreren LocalisedText-Elementen gruppieren. Der Vergleich erhält Typ, Reihenfolge und Inhalt jedes Eintrags. MetaInfo23a liefert absichtlich nur einen leeren Basket mit BID b1. Die Metadaten prüft `CorpusExchangeTest`.
 * `ScriptExchangeTest` prüft mit den ZIPs die Standard-Schemawahl über den PostgreSQL-Suchpfad, wiederholte Schalter, INI-Vorrang, JDBC-Einstellungen und die Weiterverwendung eines exportierten Validierungsprofils. `OperationsDistributionInteropTest`, `OptionDistributionInteropTest`, `NetworkExchangeTest` und `JobExchangeTest` decken SQL, Anhänge, Repository, Protokolle und die beiden Volumenprofile ab. Zugangsdaten und Verbindungen stammen aus den isolierten Testumgebungen.
 * `profiles.csv` gibt je Auftrag und Starter den Status an. `qualified` erscheint erst nach erfolgreicher Prüfung von Tests, Archiven, Katalog, Transfers und Zusatzaufträgen. Eine fehlende Datei bedeutet keine Freigabe. Die Profile mit Referenzfehler und bewusster Abweichung bleiben vom uneingeschränkten Austausch ausgeschlossen.
+
+Der manuelle Vergleich behält die Rohberichte `comparison.csv` und `differences.csv`.
+Er wertet die Ergebnisse aller 348 Schemafälle nach Anbieter, Profil und Modell aus. Die
+Position von Spalten und die Reihenfolge zusammengesetzter Schlüssel dürfen abweichen.
+Fremdschlüssel behalten die Zuordnung der Quell- und Zielspalten. Die 364 Transfervarianten
+und die 344 FileGDB-Vergleiche prüfen Nutzdaten und erwartete Ablehnungen weiterhin separat.
 
 ## Etappe AE
 
@@ -1348,8 +1357,14 @@ Die Nachprüfung meldete keine weiteren Blocker.
 
 ## CLI 3 mit dem installierten Archiv vergleichen
 
-`:interlis-db:testInstall` entpackt einmal pro Build das Prüfarchiv. Die
-Prozesstests starten `bin/interlis-db` oder `bin/interlis-db.bat` und öffnen
+Der Workflow `ili2db qualification` läuft nur manuell. Als `run_id` die numerische ID eines
+erfolgreichen `JVM snapshots`-Push-Laufs auf `main` eingeben. Der Workflow prüft die Herkunft,
+verwendet die Testwerkzeuge des zugehörigen Commits und verifiziert die vier Downloads anhand
+des Manifests, des eingebetteten Anbieters und der Git-Revision. Ohne Manifest oder bei fehlenden
+Maven-Dateien bricht die Qualifikation ab. Die regulären Tests sind im Push-Lauf dokumentiert.
+
+`:interlis-db:testInstall` entpackt die ZIPs unter `build/test-install/<vendor>`.
+Die Prozesstests starten `bin/interlis-db-<vendor>` bzw. die zugehörige Batchdatei und öffnen
 dieselben Testbestände abwechselnd mit den unveränderten Referenz-JARs.
 Die FileGDB-Tests nutzen denselben Treiber wie die Distribution. Für DuckDB
 Spatial gilt weiterhin `-PduckdbSpatial=true`. Die Testfälle geben jeweils

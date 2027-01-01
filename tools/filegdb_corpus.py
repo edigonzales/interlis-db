@@ -32,7 +32,7 @@ def cases(work):
 def run(checkout, work):
     work.mkdir(mode=0o700, parents=True)
     corpus(checkout, work)
-    install, = (BUILD / 'test-install').glob('interlis-db-*')
+    install = BUILD / 'test-install'
     subprocess.run(['javac', '-d', '.', RUNNER], cwd=work, check=True)
     jobs = [item for _, _, item in cases(work)]
 
