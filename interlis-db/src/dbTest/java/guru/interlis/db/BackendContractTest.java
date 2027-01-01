@@ -9,7 +9,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -33,6 +32,7 @@ final class BackendContractTest {
     @AfterAll static void closeServer() { SERVER.close(); }
 
     @Test
+    @org.junit.jupiter.api.Tag("duckdb")
     @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "duckdbSpatial", matches = "true")
     void registerAdditionalProviderAndRollBackWithoutAnotherLauncher() throws Exception {
         var registry = new BackendRegistry(new GeoPackageBackend(), new PostgisBackend(), new DuckDbBackend());
@@ -53,6 +53,7 @@ final class BackendContractTest {
         }
     }
 
+    @org.junit.jupiter.api.Tag("gpkg")
     @Test
     void existingFileAccessNeverCreatesAnEmptyGeoPackage() {
         var target = BackendTestFactory.isolated(work.resolve("missing.gpkg"), Backend.GEOPACKAGE, SERVER);
@@ -67,7 +68,7 @@ final class BackendContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void exportRejectsWrites(Backend backend) throws Exception {
         var target = BackendTestFactory.isolated(work.resolve("export.gpkg"), backend, SERVER);
         var fixture = new BaseDbFixture(work, 24);
@@ -83,7 +84,7 @@ final class BackendContractTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void geometryParametersKeysRollbackAndSessionLifetime(Backend backend) throws Exception {
         var target = BackendTestFactory.isolated(work.resolve("contract.gpkg"), backend, SERVER);
         var fixture = new BaseDbFixture(work, 24);

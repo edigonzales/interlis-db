@@ -5,7 +5,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.w3c.dom.Element;
 
 import java.math.BigDecimal;
@@ -45,7 +44,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void temporalChecksFollowBackendAndPhysicalStorage(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlTemporal";
@@ -106,7 +105,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void textChecksFollowBackendAndPhysicalStorage(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlText";
@@ -151,7 +150,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void uniqueKeysAndRollback(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlUnique";
@@ -207,7 +206,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void numericChecksAndRollback(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlNumeric";
@@ -269,7 +268,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void mandatoryCheckOptionKeepsNullableProfile(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlMandatory";
@@ -302,7 +301,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredScalarColumnsRollBackLateMissingValues(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequired";
@@ -329,7 +328,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredRoleReservesTargetIdInBasket(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequiredRole";
@@ -369,7 +368,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredOneToOneKeepsIdentityAndRollsBack(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequiredPair";
@@ -403,7 +402,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void strictLinksReserveBothEndpointsAndRollBackUnresolvedTargets(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlStrictLinks";
@@ -434,7 +433,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void immediateKeyAllowsOnlyAlreadyStoredTargets(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "ImmediateLinks";
@@ -469,7 +468,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void strictSmart1KeepsSubtypeColumnsNullableInTheSharedTable(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlStrictSmart1";
@@ -493,7 +492,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void strictSmart2BindsRequiredRolesAndKeepsIdsOnUpdate(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlStrictSmart2";
@@ -526,7 +525,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void mandatoryChecksBindForwardReferencesAndEnforceTheBackendProfile(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlMandatoryChecks";
@@ -563,7 +562,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredReferenceAttributesRemainNullableAndRollBackUnresolvedTargets(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequiredReference";
@@ -588,7 +587,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredStructureUsesNullableOwnersAndRollsBackMissingField(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequiredStructure";
@@ -622,7 +621,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void nestedStructureConstraintRollsBackAllOwnerLevels(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlNestedStructure";
@@ -648,7 +647,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredHierarchyFieldsKeepFragmentIdsAndRollBack(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequiredHierarchy";
@@ -680,7 +679,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredHierarchyRolesShareTargetIdAndRejectInvalidTargets(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequiredHierarchyRoles";
@@ -732,7 +731,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredGeometryRollsBackLateMissingValue(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequiredGeometry";
@@ -759,7 +758,7 @@ final class SqlConstraintTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredGeometryFragmentsKeepIdsAndIndexesOnUpdateAndRollback(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             String model = "SqlRequiredGeometryFragments";

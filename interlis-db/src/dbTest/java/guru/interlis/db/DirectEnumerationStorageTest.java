@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,7 +27,7 @@ final class DirectEnumerationStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void storesItfCodesInOwnerAndHelperColumns(Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("enum-itf.gpkg"), backend);
         var model = fixture(work, "enum-collections/" + MODEL + ".ili");
@@ -45,7 +44,7 @@ final class DirectEnumerationStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void writesSeparateLookupTablesForCollectionElementDomains(Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("enum-lookup.gpkg"), backend);
         var model = fixture(work, "enum-collections/" + MODEL + ".ili");
@@ -60,7 +59,7 @@ final class DirectEnumerationStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void helperAndOwnerValuesReferenceTheStoredLookupIds(Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("enum-ids.gpkg"), backend);
         var model = fixture(work, "enum-collections/" + MODEL + ".ili");
@@ -78,7 +77,7 @@ final class DirectEnumerationStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void updatesTheLabelsOfCollectionElements(Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("enum-labels.gpkg"), backend);
         var model = fixture(work, "enum-collections/" + MODEL + ".ili");
@@ -99,7 +98,7 @@ final class DirectEnumerationStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void textPreservesEnumerationTreeNodesWithItfOption(Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("tree-text.gpkg"), backend);
         var model = fixture(work, "enum-collections/" + MODEL + ".ili");

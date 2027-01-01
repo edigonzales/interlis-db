@@ -11,7 +11,7 @@ final class InstalledTool {
     private InstalledTool() { }
 
     static Path script(String backend) {
-        return Path.of(System.getProperty("interlis.db.install"), backend, "bin",
+        return Path.of(System.getProperty("interlis.db.install", System.getProperty("interlis.db.scripts")), backend, "bin",
                 "interlis-db-" + backend + (System.getProperty("os.name").startsWith("Windows") ? ".bat" : ""));
     }
 

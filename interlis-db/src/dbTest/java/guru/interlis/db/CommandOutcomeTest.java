@@ -29,6 +29,7 @@ class CommandOutcomeTest {
         return result;
     }
 
+    @org.junit.jupiter.api.Tag("gpkg")
     @Test void reportsRollbackAndCommitSeparatelyFromValidationAndLogFailures() throws Exception {
         var f = new ProfileFixtures(work, 23);
         var source = f.source("Checks", "CLASS Item = assetcode : MANDATORY TEXT*10; UNIQUE assetcode; END Item;");

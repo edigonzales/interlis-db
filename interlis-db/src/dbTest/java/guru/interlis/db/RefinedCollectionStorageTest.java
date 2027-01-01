@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,7 +28,7 @@ final class RefinedCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void rewritesBaseHelperRowsUsingRefinedValues(Backend backend) throws Exception {
         var fixture = RefinedCollectionFixture.create(work);
         var db = POSTGIS.target(work.resolve("refined.gpkg"), backend);
@@ -59,7 +58,7 @@ final class RefinedCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void refinedTextCollectionsRetainTheirCodesWithDisplayNames(Backend backend) throws Exception {
         var fixture = RefinedCollectionFixture.create(work);
         var db = POSTGIS.target(work.resolve("refined-text.gpkg"), backend);

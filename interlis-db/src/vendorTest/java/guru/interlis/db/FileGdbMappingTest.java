@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.*;
 import java.util.*;
 
+@org.junit.jupiter.api.Tag("filegdb")
 final class FileGdbMappingTest {
     @TempDir Path work;
 

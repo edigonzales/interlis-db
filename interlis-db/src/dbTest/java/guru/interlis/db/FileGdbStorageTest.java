@@ -12,6 +12,7 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 
+@org.junit.jupiter.api.Tag("filegdb")
 final class FileGdbStorageTest {
     @TempDir Path work;
 

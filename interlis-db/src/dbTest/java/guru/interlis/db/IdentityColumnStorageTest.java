@@ -6,8 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,7 +30,7 @@ final class IdentityColumnStorageTest {
     }
 
     @ParameterizedTest(name = "XTF {0}, {1}")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void identityColumnCombinations(int version, Backend backend) throws Exception {
         var fixture = new IdentityColumnFixtures(work, version);
         var profiles = version == 24 ? List.of("newclass", "smart1", "smart2") : List.of("newclass");
@@ -60,7 +58,7 @@ final class IdentityColumnStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void concreteOidUnderAbstractAnyOid(Backend backend) throws Exception {
         checkAbstractOid(POSTGIS.target(work.resolve("abstract-oid.gpkg"), backend));
     }

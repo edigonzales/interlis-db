@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
 
@@ -24,7 +23,7 @@ final class ExternalArrayStorageTest {
     @AfterAll static void stopPostgis() { POSTGIS.close(); }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void numericArrayResolvesAcrossDatasetsAndProtectsItsTarget(Backend backend) throws Exception {
         var fixture = ExternalArrayFixture.create(work);
         var db = POSTGIS.target(work.resolve("external-arrays.gpkg"), backend);
@@ -46,7 +45,7 @@ final class ExternalArrayStorageTest {
         assertCliSuccess(db, "delete", MODEL, "catalogue", null);
     }
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void textArrayKeepsOidWithoutCatalogueRows(Backend backend) throws Exception {
         var fixture = ExternalArrayFixture.create(work);
         var db = POSTGIS.target(work.resolve("external-text-arrays.gpkg"), backend);

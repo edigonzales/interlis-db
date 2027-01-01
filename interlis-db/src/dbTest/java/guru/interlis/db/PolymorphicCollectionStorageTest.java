@@ -4,8 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +33,7 @@ final class PolymorphicCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void storesReferencesInTheDeclaredBaseAndRollsBackMissingTargets(Backend backend) throws Exception {
         var fixture = PolymorphicCollectionFixture.create(work);
         var db = POSTGIS.target(work.resolve("targets.gpkg"), backend);
@@ -65,7 +63,7 @@ final class PolymorphicCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void rejectsReferenceCollectionsWhoseTargetAndOwnerShareATable(Backend backend) throws Exception {
         String model = "SharedRef24";
         var source = work.resolve(model + ".ili");
@@ -93,7 +91,7 @@ final class PolymorphicCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,smart1", "GEOPACKAGE,smart2", "POSTGIS,smart1", "POSTGIS,smart2"})
+    @DatabaseCases({"GEOPACKAGE,smart1", "GEOPACKAGE,smart2", "POSTGIS,smart1", "POSTGIS,smart2"})
     void storesOneTargetPerElementInSmartSchemas(Backend backend, String profile) throws Exception {
         var fixture = PolymorphicCollectionFixture.create(work);
         var db = POSTGIS.target(work.resolve("smart-targets.gpkg"), backend);

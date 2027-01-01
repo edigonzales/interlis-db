@@ -8,7 +8,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -28,6 +27,7 @@ final class DbEventSourceTest {
         POSTGIS.close();
     }
 
+    @org.junit.jupiter.api.Tag("gpkg")
     @Test void headerFollowsProfileIndependentlyOfObjectIds(@TempDir Path work) throws Exception {
         var fixture = new MultiModelFixtures(work, 23);
         var db = POSTGIS.target(work.resolve("header.gpkg"), Backend.GEOPACKAGE);
@@ -48,7 +48,7 @@ final class DbEventSourceTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void streamsTwoSelectionsIntoOneDeliveryWithoutAWriter(Backend backend, int version, @TempDir Path work) throws Exception {
         var fixture = new MultiFileImportFixtures(work, version);
         var source = POSTGIS.target(work.resolve("source.gpkg"), backend);

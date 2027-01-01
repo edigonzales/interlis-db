@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 
@@ -25,7 +24,7 @@ final class AlternativeRoleStorageTest {
     static void stopPostgis() { POSTGIS.close(); }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void selectsOneTargetAndRollsBackAnUnmappedTarget(Backend backend, int version) throws Exception {
         var fixture = new AlternativeRoleFixture(work, version);
         var db = POSTGIS.target(work.resolve("alternatives.gpkg"), backend);
@@ -50,7 +49,7 @@ final class AlternativeRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void switchesEmbeddedTargetAndRejectsAmbiguity(Backend backend, int version) throws Exception {
         var fixture = new AlternativeRoleFixture(work, version);
         var db = POSTGIS.target(work.resolve("embedded-targets.gpkg"), backend);
@@ -79,7 +78,7 @@ final class AlternativeRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void updatesOneEmbeddedOwnerWithoutChangingTheOther(Backend backend, int version) throws Exception {
         var fixture = new AlternativeRoleFixture(work, version);
         var db = POSTGIS.target(work.resolve("embedded-owners.gpkg"), backend);

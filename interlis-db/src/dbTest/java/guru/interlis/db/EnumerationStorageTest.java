@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -40,7 +39,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void itfCodesAndRollback(Backend backend, int version) throws Exception {
         var db = target(backend, "itf");
         var fixtures = new EnumerationFixtures(work, version);
@@ -61,7 +60,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void itfCodesStayOrdinalWithLookupTablesAndForeignKeys(Backend backend, int version) throws Exception {
         var db = target(backend, "itf-and-lookup");
         var fixtures = new EnumerationFixtures(work, version);
@@ -80,7 +79,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void editedTextAndStoredLookupName(Backend backend, int version) throws Exception {
         var fixtures = new EnumerationFixtures(work, version);
         String model = "EnumLabels" + version;
@@ -132,7 +131,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void extendedInlineLabelsFollowTheConcreteType(Backend backend, int version) throws Exception {
         var db = target(backend, "inline-overrides");
         var fixtures = new EnumerationFixtures(work, version);
@@ -153,7 +152,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void singleLookupUsesTheCopiedInlineDefinition(Backend backend, int version) throws Exception {
         var db = target(backend, "inline-single");
         var fixtures = new EnumerationFixtures(work, version);
@@ -177,7 +176,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void perLookupStoresBothInlineDefinitions(Backend backend, int version) throws Exception {
         var db = target(backend, "inline-per-definition");
         var fixtures = new EnumerationFixtures(work, version);
@@ -199,7 +198,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void storedIdsAndInvalidLookupRows(Backend backend, int version) throws Exception {
         var db = target(backend, "stored-ids");
         var fixtures = new EnumerationFixtures(work, version);
@@ -234,7 +233,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void extendedInlineIdsUseTheStoredConcreteDefinition(Backend backend, int version) throws Exception {
         var db = target(backend, "inline-ids");
         var fixtures = new EnumerationFixtures(work, version);
@@ -285,7 +284,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void appendModelsAndRollbackOnLookupConflict(Backend backend, int version) throws Exception {
         var db = target(backend, "append");
         var fixtures = new EnumerationFixtures(work, version);
@@ -325,7 +324,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void numericArrayFailures(Backend backend, int version) throws Exception {
         var fixtures = new EnumerationFixtures(work, version);
         String model = "EnumArrayNumbers" + version;
@@ -362,7 +361,7 @@ final class EnumerationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void alignmentNumericMappingsRollBackUnknownCodes(Backend backend, int version) throws Exception {
         var fixtures = new EnumerationFixtures(work, version);
         String model = "AlignmentLookup" + version;

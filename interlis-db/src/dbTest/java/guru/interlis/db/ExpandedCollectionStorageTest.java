@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,7 +24,7 @@ final class ExpandedCollectionStorageTest {
     @AfterAll static void stopPostgis() { POSTGIS.close(); }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void updateClearsPositionsInDirectExpandedCollections(Backend backend) throws Exception {
         var fixture = ExpandedCollectionFixture.create(work);
         var db = POSTGIS.target(work.resolve("expanded-values.gpkg"), backend);

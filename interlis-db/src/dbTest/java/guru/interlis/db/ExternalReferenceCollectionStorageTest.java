@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,7 +46,7 @@ final class ExternalReferenceCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void resolvesStoredTargetsAndPreservesPublishedSelectionOnAmbiguity(Backend backend) throws Exception {
         Target db = createSchema(backend);
         Path catalog = fixture(work, DIRECTORY + "catalog.xtf");
@@ -92,7 +91,7 @@ final class ExternalReferenceCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void protectsTargetsFromDatasetMutationsWithoutForeignKeys(Backend backend) throws Exception {
         Target db = createSchema(backend);
         Path catalog = fixture(work, DIRECTORY + "catalog.xtf");
@@ -122,7 +121,7 @@ final class ExternalReferenceCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void updatesSingletonsAndRollsBackInvalidFinalTargets(Backend backend) throws Exception {
         Target db = createSchema(backend);
         assertCliSuccess(db, "import", MODEL, "catalog", fixture(work, DIRECTORY + "catalog.xtf"));

@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 
@@ -27,7 +26,7 @@ final class LocalTargetCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,smart1", "GEOPACKAGE,smart2", "POSTGIS,smart1", "POSTGIS,smart2"})
+    @DatabaseCases({"GEOPACKAGE,smart1", "GEOPACKAGE,smart2", "POSTGIS,smart1", "POSTGIS,smart2"})
     void protectsTargetsOfStoredCollectionReferences(Backend backend, String profile) throws Exception {
         var fixture = LocalTargetCollectionFixture.create(work);
         var db = POSTGIS.target(work.resolve("local.gpkg"), backend);

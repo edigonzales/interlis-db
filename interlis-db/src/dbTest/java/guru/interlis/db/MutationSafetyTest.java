@@ -7,7 +7,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -42,7 +41,7 @@ final class MutationSafetyTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void rollbackAfterClearingAndBeforeCommit(Backend backend, int version) throws Exception {
         db = SERVER.target(work.resolve("rollback.gpkg"), backend);
         var fixture = new ProfileFixtures(work, version);
@@ -129,7 +128,7 @@ final class MutationSafetyTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void resetRequiresCompleteModelCoverage(Backend backend, int version) throws Exception {
         db = SERVER.target(work.resolve("mixed.gpkg"), backend);
         var models = new MultiModelFixtures(work, version);
@@ -149,7 +148,7 @@ final class MutationSafetyTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,23", "POSTGIS,23"})
+    @DatabaseCases({"GEOPACKAGE,23", "POSTGIS,23"})
     void sharedStructureTablePreservesObjectIds(Backend backend, int version) throws Exception {
         db = SERVER.target(work.resolve("shared.gpkg"), backend);
         var f = new ProfileFixtures(work, version);
@@ -179,7 +178,7 @@ final class MutationSafetyTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,23", "POSTGIS,23", "GEOPACKAGE,24", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "POSTGIS,23", "GEOPACKAGE,24", "POSTGIS,24"})
     void resetWithoutBasketColumn(Backend backend, int version) throws Exception {
         db = SERVER.target(work.resolve("flat.gpkg"), backend);
         var fixture = new ProfileFixtures(work, version);
@@ -194,6 +193,7 @@ final class MutationSafetyTest {
         }
     }
 
+    @org.junit.jupiter.api.Tag("postgis")
     @Test
     void combinedImportNeverClearsAnExistingUnmanagedTable() throws Exception {
         db = SERVER.target(work.resolve("collision.gpkg"), Backend.POSTGIS);

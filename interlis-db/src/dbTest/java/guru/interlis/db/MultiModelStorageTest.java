@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +34,7 @@ final class MultiModelStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void selectionLanguageVersionsAndLateImportFailure(Backend backend, int version) throws Exception {
         var models = new MultiModelFixtures(work, version);
         var db = POSTGIS.target(work.resolve("selection.gpkg"), backend);
@@ -77,7 +76,7 @@ final class MultiModelStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void datasetChangesRespectIncomingReferences(Backend backend, int version) throws Exception {
         var models = new MultiModelFixtures(work, version);
         var db = POSTGIS.target(work.resolve("mutation.gpkg"), backend);
@@ -141,7 +140,7 @@ final class MultiModelStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void ambiguousTargetRollsBackSurvey(Backend backend, int version) throws Exception {
         var fixture = new ImportedTopicFixtures(work, version);
         var db = POSTGIS.target(work.resolve("target.gpkg"), backend);

@@ -4,8 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -26,7 +24,7 @@ final class CollectionIdentityStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void updatesCollectionsOfStableObjectsWithoutTransferTidOption(Backend backend) throws Exception {
         var fixture = CollectionIdentityFixture.create(work, true);
         var db = POSTGIS.target(work.resolve("collections.gpkg"), backend);
@@ -53,7 +51,7 @@ final class CollectionIdentityStorageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,true", "GEOPACKAGE,false", "POSTGIS,true", "POSTGIS,false"})
+    @DatabaseCases({"GEOPACKAGE,true", "GEOPACKAGE,false", "POSTGIS,true", "POSTGIS,false"})
     void writesCollectionRowsWithoutBasketColumns(Backend backend, boolean tid) throws Exception {
         var fixture = CollectionIdentityFixture.create(work, false);
         var db = POSTGIS.target(work.resolve("basketless.gpkg"), backend);

@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -30,7 +29,7 @@ final class NewClassDirectCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void collectionsInClassFragments(Backend backend) throws Exception {
         var fixture = SmartDirectCollectionFixtures.shared(work);
         var db = POSTGIS.target(work.resolve("newclass-collections.gpkg"), backend);

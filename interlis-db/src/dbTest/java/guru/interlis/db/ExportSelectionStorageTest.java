@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,7 +37,7 @@ final class ExportSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void basketExportBoundsOwnerChecksAndRequiresUniqueBids(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("basket-checks.gpkg"), backend);
@@ -70,7 +69,7 @@ final class ExportSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void omittedTargetsUseExternalResolutionAcrossTheActualSelection(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("basket-references.gpkg"), backend);
@@ -100,7 +99,7 @@ final class ExportSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void topicFiltersQualifiedBasketsAcrossDatasets(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         fixture.addTopics();
@@ -143,7 +142,7 @@ final class ExportSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void modelExportAndUnnamedImportRespectSelectionAndTransactions(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var other = new ProfileFixtures(work, version);
@@ -183,7 +182,7 @@ final class ExportSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void syntheticBidIsExportOnlyAndPreservesAtomicity(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("synthetic-bid.gpkg"), backend);
@@ -226,7 +225,7 @@ final class ExportSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void missingStableBasketOidPreservesPublishedFile(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         Files.writeString(fixture.source, Files.readString(fixture.source)
@@ -244,7 +243,7 @@ final class ExportSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void datasetUnionChecksNamesAndIdentitiesBeforePublishing(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("dataset-union.gpkg"), backend);

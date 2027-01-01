@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,7 +23,7 @@ final class AssociationCollectionStorageTest {
     @AfterAll static void stopPostgis() { POSTGIS.close(); }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void helpersBelongToIndividualLinkRows(Backend backend) throws Exception {
         var fixture = AssociationCollectionFixture.create(work);
         var db = POSTGIS.target(work.resolve("association-collections.gpkg"), backend);
@@ -57,7 +56,7 @@ final class AssociationCollectionStorageTest {
         }
     }
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void structuresUseLinkRowsAndAreReplacedOnUpdate(Backend backend) throws Exception {
         var fixture = AssociationStructureFixture.create(work, 24);
         var db = POSTGIS.target(work.resolve("association-structures.gpkg"), backend);
@@ -79,7 +78,7 @@ final class AssociationCollectionStorageTest {
         }
     }
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void geometryHelperTracksEmbeddedLinkReplacement(Backend backend) throws Exception {
         var fixture = AssociationCollectionFixture.geometries(work);
         var db = POSTGIS.target(work.resolve("link-geometries.gpkg"), backend);

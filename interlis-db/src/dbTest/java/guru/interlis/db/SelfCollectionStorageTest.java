@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
 
@@ -27,7 +26,7 @@ final class SelfCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void storesForwardAndSelfTargetsInTheOwnerTable(Backend backend) throws Exception {
         var fixture = SelfCollectionFixture.create(work);
         var db = POSTGIS.target(work.resolve("self.gpkg"), backend);

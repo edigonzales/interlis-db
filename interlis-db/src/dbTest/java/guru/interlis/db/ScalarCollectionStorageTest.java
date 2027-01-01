@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,7 +35,7 @@ final class ScalarCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void mutatesCollectionRowsAndRollsBackARejectedUpdate(Backend backend) throws Exception {
         var fixture = new ScalarCollectionFixtures(work);
         var db = POSTGIS.target(work.resolve("mutations.gpkg"), backend);
@@ -82,7 +81,7 @@ final class ScalarCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void usesStoredColumnNamesAndProtectsTheExportFromCorruptRows(Backend backend) throws Exception {
         var fixture = new ScalarCollectionFixtures(work);
         var db = POSTGIS.target(work.resolve("stored-collections.gpkg"), backend);

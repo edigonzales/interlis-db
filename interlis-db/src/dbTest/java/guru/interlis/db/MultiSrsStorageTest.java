@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,7 +45,7 @@ final class MultiSrsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void mixedSridMutationsAndInvalidMetadata(Backend backend, int version) throws Exception {
         var fixtures = new CrsFixtures(work, version);
         String model = "MixedSrid" + version;
@@ -64,7 +63,7 @@ final class MultiSrsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void renamedFixedSridColumn(Backend backend, int version) throws Exception {
         var fixtures = new CrsFixtures(work, version);
         String model = "MixedSrid" + version;
@@ -95,7 +94,7 @@ final class MultiSrsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void requiredFixedSrsGeometriesRollBackLateFailure(Backend backend, int version) throws Exception {
         var fixtures = new CrsFixtures(work, version);
         var db = POSTGIS.target(work.resolve("strict-fixed-srs.gpkg"), backend);
@@ -136,7 +135,7 @@ final class MultiSrsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void strictFixedSrsDoesNotAcceptSelectableBasketCrs(Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("strict-basket-crs.gpkg"), backend);
         boolean alternate = version == 23;

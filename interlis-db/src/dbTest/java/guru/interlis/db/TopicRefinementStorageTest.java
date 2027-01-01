@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,7 +33,7 @@ final class TopicRefinementStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void updatesRefinedScalarsInBaseColumns(int version, Backend backend) throws Exception {
         var fixture = new TopicRefinementFixtures(work, version);
         var db = POSTGIS.target(work.resolve("topic-refinement.gpkg"), backend);
@@ -56,7 +55,8 @@ final class TopicRefinementStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, PostGIS]")
-    @CsvSource({"23", "24"})
+    @org.junit.jupiter.api.Tag("postgis")
+    @org.junit.jupiter.params.provider.ValueSource(ints = {23, 24})
     void updatesRefinedBigintWithNumericChecks(int version) throws Exception {
         var fixture = new TopicRefinementFixtures(work, version);
         Files.writeString(fixture.baseSource, Files.readString(fixture.baseSource).replace("9007199254741099", "9999999999"));
@@ -81,7 +81,7 @@ final class TopicRefinementStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void checksRefinedDecimalAgainstBaseRange(int version, Backend backend) throws Exception {
         var fixture = new TopicRefinementFixtures(work, version);
         var db = POSTGIS.target(work.resolve("checked-decimal.gpkg"), backend);
@@ -104,7 +104,7 @@ final class TopicRefinementStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void projectsBaseLeavesAndPreservesExportForUnmappableCode(int version, Backend backend) throws Exception {
         var fixture = new TopicRefinementFixtures(work, version);
         var db = POSTGIS.target(work.resolve("compatible-enum.gpkg"), backend);
@@ -128,7 +128,7 @@ final class TopicRefinementStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsBaseStructureInRefinedAttributeWithoutReplacingExport(int version, Backend backend) throws Exception {
         var fixture = new TopicRefinementFixtures(work, version);
         var db = POSTGIS.target(work.resolve("refined-structure.gpkg"), backend);
@@ -148,7 +148,7 @@ final class TopicRefinementStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void updatesRefinedCollectionsAndRollsBackLateTypeErrors(int version, Backend backend) throws Exception {
         var fixture = new TopicRefinementFixtures(work, version);
         var db = POSTGIS.target(work.resolve("refined-list.gpkg"), backend);
@@ -189,7 +189,7 @@ final class TopicRefinementStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void projectsToIntermediateModelWithInheritedStructureRefinement(int version, Backend backend) throws Exception {
         var fixture = new TopicRefinementFixtures(work, version);
         String leaf = "RefinementLeaf" + version;

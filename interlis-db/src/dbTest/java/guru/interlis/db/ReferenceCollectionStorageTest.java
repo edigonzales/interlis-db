@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,7 +31,7 @@ final class ReferenceCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void rollsBackUnresolvedReferencesAndKeepsSurvivingObjectIds(Backend backend) throws Exception {
         var fixture = new ScalarCollectionFixtures(work);
         var db = POSTGIS.target(work.resolve("references.gpkg"), backend);
@@ -63,7 +62,7 @@ final class ReferenceCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void protectsStoredTargetsAndPreservesExportOnBasketMismatch(Backend backend) throws Exception {
         var fixture = new ScalarCollectionFixtures(work);
         var db = POSTGIS.target(work.resolve("split-references.gpkg"), backend);

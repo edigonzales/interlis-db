@@ -11,6 +11,7 @@ import java.nio.file.*;
 import java.util.*;
 
 /** Exercise option effects after reopening the database, including deliberate failures. */
+@org.junit.jupiter.api.Tag("filegdb")
 final class FileGdbOptionsTest {
     @TempDir Path work;
 

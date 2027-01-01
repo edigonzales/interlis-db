@@ -8,7 +8,6 @@ import guru.interlis.validation.*;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -29,7 +28,7 @@ class ValidationStorageTest {
     @AfterAll static void close() { SERVER.close(); }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void rollbackAcrossFilesAndBeforePublication(Backend backend, int version) throws Exception {
         db = SERVER.target(work.resolve("check.gpkg"), backend);
         var f = new ProfileFixtures(work, version);
@@ -82,7 +81,7 @@ class ValidationStorageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "POSTGIS,24"})
     void failedCombinedImportLeavesNoSchema(Backend backend, int version) throws Exception {
         db = SERVER.target(work.resolve("failed.gpkg"), backend);
         var f = new ProfileFixtures(work, version);
@@ -96,7 +95,7 @@ class ValidationStorageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "POSTGIS,24"})
     void missingExternalObjectRollsBackStatistics(Backend backend, int version) throws Exception {
         db = SERVER.target(work.resolve("external.gpkg"), backend);
         var f = new ProfileFixtures(work, version);
@@ -117,7 +116,7 @@ class ValidationStorageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void mandatoryExternalRoleChecksTheDeliveredAndStoredTargets(Backend backend, int version) throws Exception {
         db = SERVER.target(work.resolve("required.gpkg"), backend);
         var f = new ProfileFixtures(work, version);
@@ -195,6 +194,7 @@ class ValidationStorageTest {
         }
     }
 
+    @org.junit.jupiter.api.Tag("gpkg")
     @org.junit.jupiter.api.Test
     void sharedValidatorConfiguration() throws Exception {
         Path file = work.resolve("config.gpkg");

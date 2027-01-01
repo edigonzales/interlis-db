@@ -1,6 +1,7 @@
 package guru.interlis.db;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
@@ -16,9 +17,10 @@ import static org.junit.jupiter.api.Assertions.*;
 final class InstalledArchiveTest {
     @TempDir Path work;
 
-    @Test void archives() throws Exception {
-        for (var id : List.of("gpkg", "postgis", "duckdb", "filegdb")) oneEntryPointInTheExtractedZip(id);
-    }
+    @Test @Tag("gpkg") void gpkgArchive() throws Exception { oneEntryPointInTheExtractedZip("gpkg"); }
+    @Test @Tag("postgis") void postgisArchive() throws Exception { oneEntryPointInTheExtractedZip("postgis"); }
+    @Test @Tag("filegdb") void filegdbArchive() throws Exception { oneEntryPointInTheExtractedZip("filegdb"); }
+    @Test @Tag("duckdb") void duckdbArchive() throws Exception { oneEntryPointInTheExtractedZip("duckdb"); }
 
     private void oneEntryPointInTheExtractedZip(String id) throws Exception {
         Path bin = InstalledTool.script(id).getParent();
@@ -48,11 +50,11 @@ final class InstalledArchiveTest {
         }
     }
 
-    @Test void geoPackageRejectsOldDeletes() throws Exception {
+    @Test @Tag("gpkg") void geoPackageRejectsOldDeletes() throws Exception {
         verify(new TestDatabase(work, null, "existing"));
     }
 
-    @Test void postgisRejectsOldDeletes() throws Exception {
+    @Test @Tag("postgis") void postgisRejectsOldDeletes() throws Exception {
         try (var server = new PostgisTestServer()) {
             verify(new TestDatabase(work, server.container(), "existing"));
         }
@@ -79,8 +81,7 @@ final class InstalledArchiveTest {
             assertNotNull(id);
             var cli2 = new ArrayList<>(List.of("delete", "--backend", db.postgis ? "postgis" : "gpkg",
                     "--model", "Simple23", "--dataset", "existing"));
-            if (db.postgis) cli2.addAll(List.of("--db-url", db.url, "--db-schema", db.schema, "--db-user", db.user));
-            else cli2.addAll(List.of("--db-file", db.file.toString()));
+            cli2.addAll(db.productOptions());
             for (var args : List.of(previous, reference, cli2)) {
                 var before = db.postgis ? null : Files.readAllBytes(db.file);
                 var rejected = InstalledTool.run(db, args);

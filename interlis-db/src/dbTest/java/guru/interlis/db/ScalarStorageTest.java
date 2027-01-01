@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -51,7 +50,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void correctsRawScalarsAndRollsBackMalformedXml(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -82,7 +81,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void modelExtensionCannotChangeScalarStorage(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -108,7 +107,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void numericPrecisionAndLateOverflow(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -134,7 +133,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void localTemporalValuesAcrossJvmTimeZones(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -171,7 +170,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void storedNameAndUuidAttributes(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -204,7 +203,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void numericOidAttributesKeepTheirLexemeAndRejectInvalidStoredValues(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -226,7 +225,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void blackboxValuesAndAtomicExport(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -261,7 +260,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void decimalArrayPrecisionAndRollback(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -281,7 +280,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void preservesModelNamesAndRejectsDamagedPaths(Backend backend, int version) throws Exception {
         var fixture = new ScalarFixtures(work, version);
         String model = "ScalarMapping" + version;
@@ -314,7 +313,7 @@ final class ScalarStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void storesAlignmentCodesAndLabels(Backend backend, int version) throws Exception {
         var db = target(backend);
         var fixture = new ScalarFixtures(work, version);
@@ -364,14 +363,7 @@ final class ScalarStorageTest {
 
     private static void assertCliInZone(Target db, String operation, String model, String dataset, Path path, String zone)
             throws Exception {
-        String modules = Main.class.getModule().getLayer().configuration().modules().stream()
-                .flatMap(module -> module.reference().location().stream())
-                .filter(uri -> "file".equals(uri.getScheme())).map(uri -> Path.of(uri).toString()).sorted()
-                .collect(Collectors.joining(System.getProperty("path.separator")));
-        var java = Path.of(System.getProperty("java.home"), "bin", "java");
-        var command = new ArrayList<>(List.of(java.toString(), "-Duser.timezone=" + zone,
-                "--enable-native-access=org.xerial.sqlitejdbc", "--module-path", modules,
-                "--module", "guru.interlis.db/guru.interlis.db.Main",
+        var command = new ArrayList<>(List.of(InstalledTool.script(db.postgis ? "postgis" : "gpkg").toString(),
                 operation, "--model", model, "--dataset", dataset));
         command.addAll(db.productOptions());
         DbTestSupport.addFixtureOptions(command, operation, List.of());
@@ -379,6 +371,8 @@ final class ScalarStorageTest {
         command.add(path.toString());
         Path log = Files.createTempFile(path.getParent(), "native-zone-", ".log");
         var builder = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile());
+        builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
+        builder.environment().put("JAVA_OPTS", "-Duser.timezone=" + zone);
         builder.environment().put("INTERLIS_DB_PASSWORD", db.password);
         var process = builder.start();
         try {

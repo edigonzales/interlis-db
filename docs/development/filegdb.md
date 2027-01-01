@@ -272,9 +272,8 @@ FILEGDB_CORPUS="$work" ./gradlew \
 python3 -B tools/filegdb_corpus.py --postgis "$work"
 # Mit Python-Bindings für GDAL und OpenFileGDB
 python3 -B tools/filegdb_gdal.py "$work"
-ILI2DB_U_SOURCES="$work/test/data" ./gradlew \
-  :interlis-db:dbInteropTest --tests '*FileGdbMappingTest' --tests '*FileGdbNetworkTest' \
-  --tests '*FileGdbOptionsTest' --tests '*FileGdbParityTest'
+./gradlew -Pvendor=filegdb :interlis-db:vendorTest
+ILI2DB_U_SOURCES="$work/test/data" ./gradlew :interlis-db:dbInteropTest --tests '*FileGdbParityTest'
 ```
 
 Der Vergleich verwendet die drei Adapter desselben Builds. Bei Erfolg wird

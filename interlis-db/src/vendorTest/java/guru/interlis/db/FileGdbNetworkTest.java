@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.util.List;
 
+@org.junit.jupiter.api.Tag("filegdb")
 final class FileGdbNetworkTest {
     @Test
     void rollbackAndRetry(@TempDir Path work) throws Exception {

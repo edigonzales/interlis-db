@@ -6,7 +6,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +30,7 @@ final class MultiFileImportStorageTest {
         POSTGIS.close();
     }
 
+    @org.junit.jupiter.api.Tag("gpkg")
     @Test
     void rejectsDatabaseAsLaterInputFile() throws Exception {
         Path gpkg = work.resolve("target.gpkg");
@@ -47,7 +47,7 @@ final class MultiFileImportStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void bidAndTidShareTheFinalDatasetNamespace(Backend backend, int version) throws Exception {
         Target db = POSTGIS.target(work.resolve("ids.gpkg"), backend);
         var f = new MultiFileImportFixtures(work, version);
@@ -81,7 +81,7 @@ final class MultiFileImportStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void canonicalUuidTidCollidesWithBasketAcrossAndWithinFiles(Backend backend, int version) throws Exception {
         Target db = POSTGIS.target(work.resolve("uuid.gpkg"), backend);
         var f = new ProfileFixtures(work, version);
@@ -112,7 +112,7 @@ final class MultiFileImportStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void rejectionRollsBackEarlierFiles(Backend backend, int version) throws Exception {
         Target db = POSTGIS.target(work.resolve("rollback.gpkg"), backend);
         var fixture = new MultiFileImportFixtures(work, version);
@@ -145,7 +145,7 @@ final class MultiFileImportStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void batchSelectionAndAuditIncludeFilesWithoutSelectedBaskets(Backend backend, int version) throws Exception {
         Target db = POSTGIS.target(work.resolve("filtered.gpkg"), backend);
         var fixture = new MultiFileImportFixtures(work, version);
@@ -171,7 +171,7 @@ final class MultiFileImportStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void emptyTransfersCreateDatasetAndAuditPerFile(Backend backend, int version) throws Exception {
         Target db = POSTGIS.target(work.resolve("empty.gpkg"), backend);
         var fixture = new MultiFileImportFixtures(work, version);

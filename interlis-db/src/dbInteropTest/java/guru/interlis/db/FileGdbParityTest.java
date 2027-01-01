@@ -58,6 +58,7 @@ final class FileGdbParityTest {
     }
 
     @TestFactory
+    @Tag("reference")
     @EnabledIfEnvironmentVariable(named = "ILI2DB_U_SOURCES", matches = ".+")
     List<DynamicTest> mapping() throws Exception {
         Path data = Path.of(System.getenv("ILI2DB_U_SOURCES"));
@@ -119,6 +120,8 @@ final class FileGdbParityTest {
     }
 
     @TestFactory
+    @Tag("product")
+    @Tag("filegdb")
     List<DynamicTest> cli() throws Exception {
         return cases(
                 "cli",

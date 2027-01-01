@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,7 +28,7 @@ final class CatalogueReferenceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void missingTargetAndInvalidForeignKeyMetadata(Backend backend, int version) throws Exception {
         var fixture = new CatalogueFixtures(work, "CatalogueSurvey" + version, version);
         var db = POSTGIS.target(work.resolve("catalogue-new-class.gpkg"), backend);
@@ -54,7 +53,7 @@ final class CatalogueReferenceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void ambiguousTargetAndMultipleStoredValues(Backend backend, int version) throws Exception {
         var fixture = new CatalogueFixtures(work, "CatalogueSurvey" + version, version);
         var db = POSTGIS.target(work.resolve("catalogue-smart2.gpkg"), backend);

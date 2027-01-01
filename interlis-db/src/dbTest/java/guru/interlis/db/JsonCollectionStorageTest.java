@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
 
@@ -24,7 +23,7 @@ final class JsonCollectionStorageTest {
     @AfterAll static void stopPostgis() { POSTGIS.close(); }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void scalarJsonStoresExactNumbersAndRejectsWrongTokenTypes(Backend backend) throws Exception {
         var fixture = JsonCollectionFixture.scalars(work);
         var db = POSTGIS.target(work.resolve("json-collections.gpkg"), backend);
@@ -43,7 +42,7 @@ final class JsonCollectionStorageTest {
         assertExportRejected(db, fixture.model(), "json", output, fixture.model() + ".Data.Asset.Amount");
     }
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void jsonReferencesKeepWireKeysAndRejectDamagedObjects(Backend backend) throws Exception {
         var fixture = JsonCollectionFixture.references(work);
         var db = POSTGIS.target(work.resolve("json-references.gpkg"), backend);
@@ -61,7 +60,7 @@ final class JsonCollectionStorageTest {
         assertExportRejected(db, fixture.model(), "json", output, "Invalid JSON reference");
     }
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void nestedCollectionsUseArraysEvenForOneChild(Backend backend) throws Exception {
         var fixture = JsonCollectionFixture.nested(work, 24);
         var db = POSTGIS.target(work.resolve("json-nested.gpkg"), backend);

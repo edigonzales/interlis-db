@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +26,7 @@ final class ExternalTextReferenceStorageTest {
     static void stopPostgis() { POSTGIS.close(); }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void keepsExternalIdentifiersInAppendedModels(Backend backend, int version) throws Exception {
         var fixture = new ExternalTextReferenceFixture(work, version);
         var db = POSTGIS.target(work.resolve("external-text.gpkg"), backend);
@@ -47,7 +46,7 @@ final class ExternalTextReferenceStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void changesAndClearsEmbeddedTextWithoutReplacingTheObject(Backend backend, int version) throws Exception {
         var fixture = new ExternalTextReferenceFixture(work, version);
         var db = POSTGIS.target(work.resolve("embedded-text.gpkg"), backend);
@@ -74,7 +73,7 @@ final class ExternalTextReferenceStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void rollsBackMissingLocalLinkAndKeepsTextAfterTargetDeletion(Backend backend, int version) throws Exception {
         var fixture = new ExternalTextReferenceFixture(work, version);
         var db = POSTGIS.target(work.resolve("text-links.gpkg"), backend);
@@ -100,7 +99,7 @@ final class ExternalTextReferenceStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void rejectsMultipleEmbeddedTextLinksAndPreservesThePreviousExport(Backend backend, int version) throws Exception {
         var fixture = new ExternalTextReferenceFixture(work, version);
         var db = POSTGIS.target(work.resolve("embedded-link.gpkg"), backend);

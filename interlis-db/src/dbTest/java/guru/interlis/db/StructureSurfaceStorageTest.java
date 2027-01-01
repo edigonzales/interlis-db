@@ -3,7 +3,6 @@ package guru.interlis.db;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 
@@ -25,7 +24,7 @@ final class StructureSurfaceStorageTest {
     }
 
     @ParameterizedTest(name = "{0} XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void replacesIndexedSurfacesAndRollsBackALateError(PostgisTestServer.Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("surfaces.gpkg"), backend);
         var fixture = new StructureSurfaceFixtures(work, version);

@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -49,7 +48,7 @@ final class DatasetMutationTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void datasetLifecycle(Backend backend, int version) throws Exception {
         this.version = version;
         replace(database(backend, "replace"));
@@ -58,7 +57,7 @@ final class DatasetMutationTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void geometryStructuresAndLinks(Backend backend, int version) throws Exception {
         this.version = version;
         deleteRelations(database(backend, "delete-relations"));
@@ -69,7 +68,7 @@ final class DatasetMutationTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void mutationOfReferencedObjects(Backend backend, int version) throws Exception {
         this.version = version;
         deleteReferenced(database(backend, "delete-reference"));
@@ -79,7 +78,7 @@ final class DatasetMutationTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void stableUpdateRejectsClassWithoutOidInDeliveredTopic(Backend backend, int version) throws Exception {
         this.version = version;
         String model = "DbMutStable" + version;
@@ -112,7 +111,7 @@ final class DatasetMutationTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void importStatisticsFollowTheDatasetTransaction(Backend backend, int version) throws Exception {
         this.version = version;
         String model = "DbMutation" + version;

@@ -5,7 +5,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,7 +38,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}, {2}")
-    @CsvSource({"GEOPACKAGE,23,newClass", "GEOPACKAGE,24,newClass", "POSTGIS,23,newClass", "POSTGIS,24,newClass",
+    @DatabaseCases({"GEOPACKAGE,23,newClass", "GEOPACKAGE,24,newClass", "POSTGIS,23,newClass", "POSTGIS,24,newClass",
             "GEOPACKAGE,23,strict", "GEOPACKAGE,24,strict", "POSTGIS,23,strict", "POSTGIS,24,strict",
             "GEOPACKAGE,23,smart2", "GEOPACKAGE,24,smart2", "POSTGIS,23,smart2", "POSTGIS,24,smart2"})
     void sharedStructureRejectsNewOwnerColumn(Backend backend, int version, String profile) throws Exception {
@@ -76,7 +75,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void extensionMatchesJointEnumAndStructureLayout(Backend backend, int version) throws Exception {
         var fixture = new ProfileFixtures(work, version);
         var db = POSTGIS.target(work.resolve("added.gpkg"), backend);
@@ -105,7 +104,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void strictSchemaAddsNewTableWithMandatoryColumns(Backend backend, int version) throws Exception {
         var fixture = new ProfileFixtures(work, version);
         var db = POSTGIS.target(work.resolve("strict-addition.gpkg"), backend);
@@ -139,7 +138,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart2ReusesDomainSourcesAndRollsBackDdl(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, true, false);
         var db = POSTGIS.target(work.resolve("smart2-extension.gpkg"), backend);
@@ -175,7 +174,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart2RejectsExpansionOfEmbeddedLinkWithAttributes(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, false);
         var db = POSTGIS.target(work.resolve("referenced-hierarchy.gpkg"), backend);
@@ -199,7 +198,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart2RejectsNewOwnerOfInheritedStructure(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, false);
         Files.writeString(fixture.originalSource, Files.readString(fixture.originalSource)
@@ -221,7 +220,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart2LinkTableRejectsNewTargetOutsideModelSelection(Backend backend, int version) throws Exception {
         var fixture = new Smart2LinkExtensionFixtures(work, version);
         var catalog = fixture.catalog;
@@ -250,7 +249,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart2LinkExportRejectsMultipleStoredTargets(Backend backend, int version) throws Exception {
         var fixture = new Smart2LinkExtensionFixtures(work, version);
         var catalog = fixture.catalog;
@@ -281,7 +280,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart2RetargetsRoleWithLegacyUnsuffixedColumn(Backend backend, int version) throws Exception {
         var fixture = new SmartReferenceExtensionFixtures(work, version);
         var catalog = fixture.catalog;
@@ -320,7 +319,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart2RejectsTwoPopulatedAlternativesOfReferenceAttribute(Backend backend, int version) throws Exception {
         var fixture = new SmartReferenceExtensionFixtures(work, version, true);
         var catalog = fixture.catalog;
@@ -344,7 +343,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart2RejectsWideningAndReadsStoredRole(Backend backend, int version) throws Exception {
         var fixture = new SmartReferenceExtensionFixtures(work, version);
         var catalog = fixture.catalog;
@@ -375,7 +374,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart1AddsIndependentHierarchyAndPreservesStoredTable(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, true);
         var db = POSTGIS.target(work.resolve("smart1-extension.gpkg"), backend);
@@ -403,7 +402,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart1SharedTableRejectsNewSubtypeField(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, true);
         var db = POSTGIS.target(work.resolve("new-shared-column.gpkg"), backend);
@@ -426,7 +425,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart1SharedTableAppliesScalarChecksToSubtypeFields(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, true);
         var db = POSTGIS.target(work.resolve("shared-scalar-checks.gpkg"), backend);
@@ -450,7 +449,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart1RejectsNewFragmentWhenRootLacksDiscriminator(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, false);
         fixture.leaveOnlyOriginalEntry();
@@ -476,7 +475,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void newClassRejectsHierarchyExtensionWhenRootLacksDiscriminator(Backend backend, int version) throws Exception {
         var fixture = new ProfileFixtures(work, version);
         var original = fixture.source("Original", "CLASS Entry = Label : TEXT*20; END Entry;");
@@ -511,7 +510,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart1FragmentSharesIdentityWithRoot(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, false);
         fixture.leaveOnlyOriginalEntry();
@@ -531,7 +530,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart1SubtypeStructureUpdatePreservesExistingOwners(Backend backend, int version) throws Exception {
         var fixture = new Smart1StructureExtensionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("subtype-memos.gpkg"), backend);
@@ -562,7 +561,7 @@ final class ModelExtensionStorageTest {
 
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void smart1RejectsChangingExistingTypeCheck(Backend backend, int version) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, true);
         var db = POSTGIS.target(work.resolve("checked-subtype.gpkg"), backend);
@@ -586,7 +585,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}, {2}")
-    @CsvSource({"GEOPACKAGE,23,smart1", "GEOPACKAGE,24,smart1", "POSTGIS,23,smart1", "POSTGIS,24,smart1",
+    @DatabaseCases({"GEOPACKAGE,23,smart1", "GEOPACKAGE,24,smart1", "POSTGIS,23,smart1", "POSTGIS,24,smart1",
             "GEOPACKAGE,23,smart2", "GEOPACKAGE,24,smart2", "POSTGIS,23,smart2", "POSTGIS,24,smart2"})
     void smartExtensionsRequireStoredRoleTargetMappings(Backend backend, int version, String profile) throws Exception {
         var fixture = new SmartModelExtensionFixtures(work, version, false, false);
@@ -626,7 +625,7 @@ final class ModelExtensionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}, {2}")
-    @CsvSource({"GEOPACKAGE,23,smart1", "GEOPACKAGE,24,smart1", "POSTGIS,23,smart1", "POSTGIS,24,smart1",
+    @DatabaseCases({"GEOPACKAGE,23,smart1", "GEOPACKAGE,24,smart1", "POSTGIS,23,smart1", "POSTGIS,24,smart1",
             "GEOPACKAGE,23,smart2", "GEOPACKAGE,24,smart2", "POSTGIS,23,smart2", "POSTGIS,24,smart2"})
     void smartParentExportIgnoresCopiesOfInheritedFieldsInAnotherModel(Backend backend, int version, String profile)
             throws Exception {

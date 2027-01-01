@@ -5,8 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,7 +44,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsSiblingClassWithoutReplacingExport(int version, Backend backend) throws Exception {
         var fixture = new TopicInheritanceFixtures(work, version);
         var db = POSTGIS.target(work.resolve("sibling-class.gpkg"), backend);
@@ -65,7 +63,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsAbstractBasketWithoutReplacingExport(int version, Backend backend) throws Exception {
         var fixture = new TopicInheritanceFixtures(work, version);
         var db = POSTGIS.target(work.resolve("abstract-basket.gpkg"), backend);
@@ -88,7 +86,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rollsBackWhenInheritedReferenceTargetsWrongBasket(int version, Backend backend) throws Exception {
         var fixture = new TopicInheritanceFixtures(work, version);
         var db = POSTGIS.target(work.resolve("wrong-basket.gpkg"), backend);
@@ -111,7 +109,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void mutatesNewClassFragmentsWithIncomingReferences(int version, Backend backend) throws Exception {
         var fixture = new TopicInheritanceFixtures(work, version);
         var db = POSTGIS.target(work.resolve("topic-mutation.gpkg"), backend);
@@ -186,7 +184,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void projectsOnlyReachableBaseTopicsAndPreservesExportOnFailure(int version, Backend backend) throws Exception {
         var fixture = new TopicInheritanceFixtures(work, version);
         var db = POSTGIS.target(work.resolve("base-export.gpkg"), backend);
@@ -232,7 +230,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void resolvesStructureReferencesAgainstProjectedObjects(int version, Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("base-structure-reference.gpkg"), backend);
         String parent = "StructureLinkBase" + version;
@@ -300,7 +298,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void resolvesDirectReferencesAgainstProjectedObjects(Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("base-direct-reference.gpkg"), backend);
         var source = Files.writeString(work.resolve("DirectLinkBase.ili"), """
@@ -355,7 +353,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsRolesWhenProjectionDropsTheirTarget(int version, Backend backend) throws Exception {
         var fixture = new TopicInheritanceFixtures(work, version);
         var db = POSTGIS.target(work.resolve("base-role-export.gpkg"), backend);
@@ -399,7 +397,7 @@ final class TopicInheritanceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void requiresReachableExportModelsAndPreservesPublishedFile(int version, Backend backend) throws Exception {
         var fixture = new ExportModelsFixtures(work, version);
         var db = POSTGIS.target(work.resolve("export-models.gpkg"), backend);

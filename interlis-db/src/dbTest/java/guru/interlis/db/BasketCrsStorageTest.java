@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,19 +37,19 @@ final class BasketCrsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF 23]")
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void alternateTopicsDuringMutations(Backend backend) throws Exception {
         mutateAlternate(target(backend, "alternate-mutation"), new AlternateCrsFixtures(work));
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF 24]")
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void deferredDomainsDuringMutations(Backend backend) throws Exception {
         mutateDeferred(target(backend, "deferred-mutation"), new CrsFixtures(work, 24));
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF 23]")
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void alternateSchemaAndUnknownTopic(Backend backend) throws Exception {
         var fixtures = new AlternateCrsFixtures(work);
         var db = target(backend, "alternate");
@@ -80,7 +79,7 @@ final class BasketCrsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF 24]")
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void rejectsMissingMultiSrsAndAmbiguousDomains(Backend backend) throws Exception {
         var fixtures = new CrsFixtures(work, 24);
         String model = "DeferredCrs24";
@@ -101,7 +100,7 @@ final class BasketCrsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF 24]")
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void deferredImportRollbackAndCorruptStoredDomains(Backend backend) throws Exception {
         var fixtures = new CrsFixtures(work, 24);
         var db = target(backend, "deferred");

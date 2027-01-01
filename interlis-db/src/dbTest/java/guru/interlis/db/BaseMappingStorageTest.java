@@ -8,7 +8,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -56,7 +55,7 @@ final class BaseMappingStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void storesBaseMappingsAndRejectsDamagedAttribute(Backend backend, int version) throws Exception {
         var fixture = new BaseDbFixture(work, version);
         var db = POSTGIS.target(work.resolve("base-mapping.gpkg"), backend);
@@ -86,7 +85,7 @@ final class BaseMappingStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void applicationColumnsKeepValuesAndDatabaseDefaults(Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("application-columns.gpkg"), backend);
         var fixture = new ProfileFixtures(work, version);
@@ -192,7 +191,7 @@ final class BaseMappingStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void failedSchemaCreationPreservesTarget(Backend backend, int version) throws Exception {
         var fixture = new BaseDbFixture(work, version);
         var db = POSTGIS.target(work.resolve("native.gpkg"), backend);
@@ -248,7 +247,7 @@ final class BaseMappingStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void lateImportFailuresRollBack(Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("rollback.gpkg"), backend);
         var base = new BaseDbFixture(work, version);
@@ -284,7 +283,7 @@ final class BaseMappingStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void damagedStructuresAndRolesKeepPreviousExport(Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("stored.gpkg"), backend);
         var base = new BaseDbFixture(work, version);
@@ -312,6 +311,7 @@ final class BaseMappingStorageTest {
         }
     }
 
+    @org.junit.jupiter.api.Tag("gpkg")
     @Test
     void widePolymorphicProjectionInGeoPackage24() throws Exception {
         var attributes = new StringBuilder();

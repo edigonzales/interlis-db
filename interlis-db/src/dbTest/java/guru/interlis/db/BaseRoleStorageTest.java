@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +26,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsOneToOneRoleWhenProjectionDropsTarget(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         var db = POSTGIS.target(work.resolve("roles.gpkg"), backend);
@@ -46,7 +45,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsAnEmbeddedRoleWhenProjectionDropsItsSecondAlternative(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         var db = POSTGIS.target(work.resolve("alternative-target.gpkg"), backend);
@@ -66,7 +65,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void omitsClearedRoleOnSecondAlternativeOwner(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         var db = POSTGIS.target(work.resolve("alternative-owner.gpkg"), backend);
@@ -82,7 +81,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsAnAnonymousLinkWhenProjectionDropsItsSecondAlternative(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         var db = POSTGIS.target(work.resolve("alternative-link.gpkg"), backend);
@@ -101,7 +100,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsAttributedRoleWhenProjectionDropsTarget(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         var db = POSTGIS.target(work.resolve("filing.gpkg"), backend);
@@ -118,7 +117,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsADispatchWhenProjectionDropsItsThirdTarget(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         var db = POSTGIS.target(work.resolve("dispatch.gpkg"), backend);
@@ -137,7 +136,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsAnIdentifiedLinkWhenProjectionDropsItsTarget(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         var db = POSTGIS.target(work.resolve("identified-link.gpkg"), backend);
@@ -156,7 +155,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsAnAttributedLinkOnAClassWithSubtypes(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         Files.writeString(fixture.extensionModel, Files.readString(fixture.extensionModel).replace("  END Work;", """
@@ -171,7 +170,7 @@ final class BaseRoleStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void preservesOrderedPositionsAndRejectsCorruption(int version, Backend backend) throws Exception {
         var fixture = new BaseRoleFixtures(work, version);
         var db = POSTGIS.target(work.resolve("ordered.gpkg"), backend);

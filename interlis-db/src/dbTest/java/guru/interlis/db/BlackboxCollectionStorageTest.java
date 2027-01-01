@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,7 +30,7 @@ final class BlackboxCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void preservesEmptyBinaryElementsAndBoundsExportReads(Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("binary.gpkg"), backend);
         var fixture = new ScalarCollectionFixtures(work);
@@ -60,7 +59,7 @@ final class BlackboxCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void preservesPublishedTransferWhenStoredXmlCannotBeExported(Backend backend) throws Exception {
         var db = POSTGIS.target(work.resolve("xml.gpkg"), backend);
         var fixture = new ScalarCollectionFixtures(work);

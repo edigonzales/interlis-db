@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -49,7 +48,7 @@ final class ExternalReferenceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void basketAndDatasetReferences(Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("external.gpkg"), backend);
         String model = "DbExternal" + version;
@@ -69,7 +68,7 @@ final class ExternalReferenceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void topicAndSplitDatasetReferences(Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("topics.gpkg"), backend);
         String model = "DbExternalTopics" + version;
@@ -133,7 +132,7 @@ final class ExternalReferenceStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void equalExternalTidsInOneBlockRequireDistinctTargetBids(Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("target-bids.gpkg"), backend);
         var fixture = new MultiFileImportFixtures(work, version);

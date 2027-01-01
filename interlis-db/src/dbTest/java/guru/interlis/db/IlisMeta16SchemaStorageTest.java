@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -24,7 +23,7 @@ final class IlisMeta16SchemaStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, {1}")
-    @CsvSource({"GEOPACKAGE, newclass", "GEOPACKAGE, smart1", "GEOPACKAGE, smart2",
+    @DatabaseCases({"GEOPACKAGE, newclass", "GEOPACKAGE, smart1", "GEOPACKAGE, smart2",
             "POSTGIS, newclass", "POSTGIS, smart1", "POSTGIS, smart2"})
     void rejectsUnsupportedSchemaBeforeCreatingTarget(Backend backend, String profile) throws Exception {
         var source = Path.of("../testdata/conformance/metamodel/IlisMeta16.ili");

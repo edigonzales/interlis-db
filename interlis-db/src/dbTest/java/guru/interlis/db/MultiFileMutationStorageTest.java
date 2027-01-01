@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,7 +29,7 @@ final class MultiFileMutationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void lateUpdateFailureRestoresBothBasketsAndStatistics(Backend backend, int version) throws Exception {
         Target db = POSTGIS.target(work.resolve("rollback.gpkg"), backend);
         var fixture = new MultiFileImportFixtures(work, version);
@@ -62,7 +61,7 @@ final class MultiFileMutationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void lateReplaceFailuresRestorePreviousDataset(Backend backend, int version) throws Exception {
         Target db = POSTGIS.target(work.resolve("replace-rollback.gpkg"), backend);
         var fixture = new MultiFileImportFixtures(work, version);
@@ -116,7 +115,7 @@ final class MultiFileMutationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void repeatedBasketDiscardsIntermediateReferencesAndProtectsItsFinalState(Backend backend, int version) throws Exception {
         Target db = POSTGIS.target(work.resolve("repeated-basket.gpkg"), backend);
         var fixture = new MultiFileImportFixtures(work, version);

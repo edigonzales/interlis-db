@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +26,7 @@ final class DirectGeometryCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void storesOptionalValuesInGeometryFragments(Backend backend) throws Exception {
         var fixture = DirectGeometryCollectionFixtures.geometry(work);
         var db = POSTGIS.target(work.resolve("geometry-fragments.gpkg"), backend);
@@ -88,7 +87,7 @@ final class DirectGeometryCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void rejectsDirectGeometryWithMultipleElements(Backend backend) throws Exception {
         var fixture = DirectGeometryCollectionFixtures.geometry(work);
         var db = POSTGIS.target(work.resolve("unsupported-geometry.gpkg"), backend);
@@ -100,7 +99,7 @@ final class DirectGeometryCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void rejectsASecondBagPointWithoutLosingTheFirst(Backend backend) throws Exception {
         var fixture = DirectGeometryCollectionFixtures.geometry(work);
         var db = POSTGIS.target(work.resolve("bag.gpkg"), backend);

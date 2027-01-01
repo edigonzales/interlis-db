@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
 
@@ -20,7 +19,7 @@ final class GeometryOwnerCollectionStorageTest {
     @AfterAll static void stopPostgis() { POSTGIS.close(); }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void smartGeometryHelpersShareOwnerIdentity(Backend backend) throws Exception {
         var fixture = DirectGeometryCollectionFixtures.hierarchy(work);
         var db = POSTGIS.target(work.resolve("geometry-owners.gpkg"), backend);
@@ -35,7 +34,7 @@ final class GeometryOwnerCollectionStorageTest {
         }
     }
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void genericPointUsesOnlyActiveSrsColumn(Backend backend) throws Exception {
         var fixture = DirectGeometryCollectionFixtures.genericPoints(work);
         var db = POSTGIS.target(work.resolve("generic-points.gpkg"), backend);

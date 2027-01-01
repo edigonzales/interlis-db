@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,7 +31,7 @@ final class TranslationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsBrokenOriginalSources(int version, Backend backend) throws Exception {
         var fixture = new TranslationFixtures(work, version);
         var db = POSTGIS.target(work.resolve("translation-sources.gpkg"), backend);
@@ -65,7 +64,7 @@ final class TranslationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsUnavailableOutputLanguage(int version, Backend backend) throws Exception {
         var fixture = new TranslationFixtures(work, version);
         var db = POSTGIS.target(work.resolve("translation-language.gpkg"), backend);
@@ -79,7 +78,7 @@ final class TranslationStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [XTF {0}, {1}]")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void mutatesTranslatedBasketWithStableIds(int version, Backend backend) throws Exception {
         var fixture = new TranslationFixtures(work, version);
         var db = POSTGIS.target(work.resolve("translation-mutation.gpkg"), backend);

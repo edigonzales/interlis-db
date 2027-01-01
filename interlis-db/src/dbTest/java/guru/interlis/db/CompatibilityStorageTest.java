@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -40,7 +39,7 @@ final class CompatibilityStorageTest {
         }
     }
 
-    @ParameterizedTest @EnumSource(Backend.class)
+    @ParameterizedTest @DatabaseCases
     void validationRulesLeaveUnrelatedAndLateViolationsFatal(Backend backend) throws Exception {
         var db = SERVER.target(work.resolve("validation.gpkg"), backend);
         var fixtures = new ProfileFixtures(work, 23);
@@ -65,7 +64,7 @@ final class CompatibilityStorageTest {
         run(db, 0, "--validate", "--validConfig", relax.toString());
     }
 
-    @ParameterizedTest @EnumSource(Backend.class)
+    @ParameterizedTest @DatabaseCases
     void partialSmartProfilesPreserveIndependentTransformations(Backend backend) throws Exception {
         var source = new StructureMappingFixtures(work, 24).mixedModel("Places");
         for (String mapping : List.of("--coalesceJson", "--expandStruct")) {
@@ -87,7 +86,7 @@ final class CompatibilityStorageTest {
         }
     }
 
-    @ParameterizedTest @EnumSource(Backend.class)
+    @ParameterizedTest @DatabaseCases
     void metaConfigRoundTripAndScriptBoundaries(Backend backend) throws Exception {
         var db = SERVER.target(work.resolve("source.gpkg"), backend);
         var source = Files.writeString(work.resolve("Places.ili"), fixture("Places.ili"));
@@ -110,7 +109,7 @@ final class CompatibilityStorageTest {
         }
     }
 
-    @ParameterizedTest @EnumSource(Backend.class)
+    @ParameterizedTest @DatabaseCases
     void localRepositoryBatchScriptsAndDatasetIsolation(Backend backend) throws Exception {
         var db = SERVER.target(work.resolve("isolated.gpkg"), backend);
         Files.writeString(work.resolve("delivery-v1.ili"), fixture("Places.ili"));
@@ -170,7 +169,7 @@ final class CompatibilityStorageTest {
         assertTrue(Files.readString(log).matches("(?s).*\\d{4}-\\d{2}-\\d{2} .*export done.*"));
     }
 
-    @ParameterizedTest @EnumSource(Backend.class)
+    @ParameterizedTest @DatabaseCases
     void strictSchemaRequiresMandatoryTransformedColumns(Backend backend) throws Exception {
         var db = SERVER.target(work.resolve("strict.gpkg"), backend);
         var model = Files.writeString(work.resolve("Places.ili"), """

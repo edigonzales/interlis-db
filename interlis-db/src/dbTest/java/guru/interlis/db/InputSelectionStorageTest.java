@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,7 +25,7 @@ final class InputSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void malformedSkippedBasketRollsBackSelectedDataAndStatistics(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("selected-import.gpkg"), backend);
@@ -45,7 +44,7 @@ final class InputSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void resolvesExternalReferenceFromStorageButNotFromSkippedInput(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("selected-references.gpkg"), backend);
@@ -70,7 +69,7 @@ final class InputSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void filtersAndRollsBackImportMetadataWithoutBasketColumn(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("unpartitioned-selection.gpkg"), backend);
@@ -97,7 +96,7 @@ final class InputSelectionStorageTest {
     }
 
     @ParameterizedTest(name = "{0}, XTF {1}")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void skippedBasketStillProtectsReferencedObjectDuringUpdate(Backend backend, int version) throws Exception {
         var fixture = new ExportSelectionFixtures(work, version);
         var db = POSTGIS.target(work.resolve("selected-update.gpkg"), backend);

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Files;
@@ -53,7 +52,7 @@ final class ArrayStorageTest {
     }
 
     private static Stream<Arguments> fullTransfers() {
-        return Arrays.stream(Backend.values()).flatMap(backend ->
+        return Arrays.stream(Backend.values()).filter(b -> DatabaseCases.Provider.selected(b.name())).flatMap(backend ->
                 Stream.of("2.3", "2.4").map(version -> Arguments.of(backend, version)));
     }
 
@@ -145,7 +144,7 @@ final class ArrayStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF 2.4]")
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void directNullElementKeepsExport(Backend backend) throws Exception {
         withDatabase(backend, db -> {
             createSchema(db, "2.4", "TEXT*40", false);
@@ -192,6 +191,7 @@ final class ArrayStorageTest {
         });
     }
 
+    @org.junit.jupiter.api.Tag("postgis")
     @Test
     void failedImportLeavesConcurrentPostgisSchemaIntact() throws Exception {
         var file = work.resolve("array.gpkg");

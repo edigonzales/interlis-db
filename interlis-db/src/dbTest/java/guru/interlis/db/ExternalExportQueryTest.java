@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Repeat the audit measurement on a dedicated server. Never reset another test's query counters. */
 final class ExternalExportQueryTest {
+    @org.junit.jupiter.api.Tag("postgis")
     @Test
     void queriesGrowPerBlockOfDistinctTargets(@TempDir Path work) throws Exception {
         try (var postgres = postgisContainer()) {

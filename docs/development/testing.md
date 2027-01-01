@@ -2,7 +2,23 @@
 
 Für das FileGDB-Backend gibt es [Bau- und Prüfanweisungen](filegdb.md#prüfungen)
 und einen [Vergleich mit GeoPackage und PostGIS](filegdb.md#reproduzierbarer-vergleich).
-Die Standarddistribution enthält den Treiber. Mit `-Pfilegdb4jDir=../filegdb4j` lässt sich ein lokaler Treiber testen.
+Das FileGDB-ZIP enthält den Treiber. Mit `-Pfilegdb4jDir=../filegdb4j` lässt sich ein lokaler Treiber testen.
+
+## Reguläre CI
+
+Jeder Push und Pull Request baut vier ZIPs und führt `check` einmal dienstfrei aus. Vier parallele Jobs
+verwenden dieselben ZIPs über `INTERLIS_DB_ARCHIVES`. Lokal ohne diese Variable baut Gradle das
+gewählte Paket selbst. Beispiel für einen einzelnen Job mit Docker und JDK 25
+
+```sh
+./gradlew -Pvendor=postgis -PduckdbSpatial=true :interlis-db:vendorTest :interlis-db:dbTest
+```
+
+Gültig sind `gpkg`, `postgis`, `duckdb` und `filegdb`. Ohne `-Pvendor` laufen alle Anbieter.
+`vendorTest` prüft das entpackte Paket, inklusive Schemaanlage und XTF-Rundlauf.
+Der DuckDB-Rundlauf befüllt vor `dbTest` den Spatial-Cache. `dbTest` arbeitet direkt mit Java.
+Gemeinsame Fälle nutzen `@DatabaseCases`, einzelne Datenbankfälle den JUnit-Tag des Anbieters.
+`dbInteropTest` ist ausschliesslich für manuelle Referenzvergleiche vorgesehen.
 
 ## Referenzjob aus Etappe E
 
@@ -1330,7 +1346,7 @@ Anhangsverzeichnis. Die Gegenprobe kombiniert jeden der acht Aufträge mit jedem
 der vier Anbieter und prüft jeweils eine gültige und eine fremde Zieloption.
 Die Nachprüfung meldete keine weiteren Blocker.
 
-## CLI 2 mit dem installierten Archiv vergleichen
+## CLI 3 mit dem installierten Archiv vergleichen
 
 `:interlis-db:testInstall` entpackt einmal pro Build das Prüfarchiv. Die
 Prozesstests starten `bin/interlis-db` oder `bin/interlis-db.bat` und öffnen
@@ -1355,7 +1371,7 @@ im JUnit-Bericht fehl. Die Referenz bleibt 5.5.2.
 
 Für den Rückwechsel vor dem Umbau eine Kopie von `ili2gpkg-5.5.2.zip` aus der
 **vorigen interlis-db-Distribution** aufbewahren. `python3 tools/verify_cli_switch.py
-PFAD_ZU_BIN/interlis-db PFAD_ZUR_KOPIE/ili2gpkg-5.5.2.zip` prüft Anlage, Import,
+PFAD_ZU_BIN/interlis-db-gpkg PFAD_ZUR_KOPIE/ili2gpkg-5.5.2.zip` prüft Anlage, Import,
 abgewiesene alte Syntax und den Rückwechsel auf einer temporären GeoPackage-Kopie.
 
 Beim Vergleich von `SqlColsAsText` bleiben bereits gespeicherte UUID-Texte unverändert.

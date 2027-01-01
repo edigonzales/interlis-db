@@ -4,7 +4,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,7 +30,7 @@ final class StrokeGeometryStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{index}] {arguments}")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void renamedLineColumnAndWrongGeometryMetadata(int version, Backend backend) throws Exception {
         var fixture = new StrokeGeometryFixtures(work, version);
         var db = POSTGIS.target(work.resolve("renamed.gpkg"), backend);
@@ -59,7 +58,7 @@ final class StrokeGeometryStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{index}] {arguments}")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void chordToleranceAndCoordinateLimitRollback(int version, Backend backend) throws Exception {
         var xml = new StrokeFixtures(work, version);
         var db = POSTGIS.target(work.resolve("arcs.gpkg"), backend);
@@ -102,7 +101,7 @@ final class StrokeGeometryStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{index}] {arguments}")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsXyzSchema(int version, Backend backend) throws Exception {
         var xml = new StrokeFixtures(work, version);
         var db = POSTGIS.target(work.resolve("xyz.gpkg"), backend);
@@ -115,7 +114,7 @@ final class StrokeGeometryStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{index}] {arguments}")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void rejectsWrongPolygonStorageWithoutReplacingExport(int version, Backend backend) throws Exception {
         var fixture = new StrokeGeometryFixtures(work, version);
         var db = POSTGIS.target(work.resolve("polygons.gpkg"), backend);

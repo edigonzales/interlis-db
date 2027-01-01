@@ -6,8 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
@@ -40,7 +38,7 @@ final class CrsDefaultsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void defaultSettingsAndMissingCrs(Backend backend, int version) throws Exception {
         var fixture = new CrsFixtures(work, version);
         for (int epsg : List.of(21781, 4326)) {
@@ -72,7 +70,7 @@ final class CrsDefaultsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void declaredCrsSurvivesRemovalOfSchemaDefault(Backend backend, int version) throws Exception {
         var fixture = new CrsFixtures(work, version);
         var db = POSTGIS.target(work.resolve("declared.gpkg"), backend);
@@ -90,7 +88,7 @@ final class CrsDefaultsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF 24]")
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void staticGenericAssignment(Backend backend) throws Exception {
         var fixture = new CrsFixtures(work, 24);
         var db = POSTGIS.target(work.resolve("static-generic.gpkg"), backend);
@@ -119,6 +117,7 @@ final class CrsDefaultsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [GEOPACKAGE, XTF {0}]")
+    @org.junit.jupiter.api.Tag("gpkg")
     @ValueSource(ints = {23, 24})
     void competingGeoPackageIdRejectsLegacyHeader(int version) throws Exception {
         var fixture = new CrsFixtures(work, version);
@@ -150,6 +149,7 @@ final class CrsDefaultsStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [POSTGIS, XTF {0}]")
+    @org.junit.jupiter.api.Tag("postgis")
     @ValueSource(ints = {23, 24})
     void changedPostgisCatalogRejectsExport(int version) throws Exception {
         // spatial_ref_sys is shared by all schemas in a database.

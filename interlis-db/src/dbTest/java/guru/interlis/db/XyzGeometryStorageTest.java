@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -32,7 +31,7 @@ final class XyzGeometryStorageTest {
     }
 
     @ParameterizedTest(name = "XTF {0}, {1}")
-    @CsvSource({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
+    @DatabaseCases({"23, GEOPACKAGE", "24, GEOPACKAGE", "23, POSTGIS", "24, POSTGIS"})
     void keepsStoredXyzWhenAReplacementHasWrongDimensions(int version, Backend backend) throws Exception {
         var fixture = new XyzGeometryFixtures(work, version);
         var db = POSTGIS.target(work.resolve("xyz-storage.gpkg"), backend);

@@ -5,7 +5,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -38,7 +37,7 @@ final class ForeignKeyProfileTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void deferredForeignKeysAndImportRollback(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             var fixtures = new ProfileFixtures(work, version);
@@ -87,7 +86,7 @@ final class ForeignKeyProfileTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void indexesWithoutForeignKeys(Backend backend, int version) throws Exception {
         withDatabase(backend, db -> {
             var fixtures = new ProfileFixtures(work, version);

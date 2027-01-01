@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Uses isolated databases with the matching Spatial extension. */
 @EnabledIfSystemProperty(named = "duckdbSpatial", matches = "true")
+@org.junit.jupiter.api.Tag("duckdb")
 final class DuckDbStorageTest {
     @TempDir Path work;
 

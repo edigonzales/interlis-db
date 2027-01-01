@@ -5,7 +5,6 @@ import guru.interlis.db.PostgisTestServer.Backend;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +34,7 @@ final class Smart1DirectCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void updatesSharedAndSeparateOwnersAndRejectsACollectionOfTheWrongSubtype(Backend backend) throws Exception {
         var shared = SmartDirectCollectionFixtures.shared(work);
         var branches = SmartDirectCollectionFixtures.branches(work);
@@ -76,7 +75,7 @@ final class Smart1DirectCollectionStorageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void rejectsAddingACollectionToAnExistingSharedOwner(Backend backend) throws Exception {
         var shared = SmartDirectCollectionFixtures.shared(work);
         var db = POSTGIS.target(work.resolve("existing-collection-owner.gpkg"), backend);

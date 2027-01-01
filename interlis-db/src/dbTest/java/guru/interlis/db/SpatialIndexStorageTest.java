@@ -6,8 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -44,13 +42,13 @@ final class SpatialIndexStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void pointUpdatesAndRollback(Backend backend, int version) throws Exception {
         points(POSTGIS.target(work.resolve("points.gpkg"), backend), new SpatialIndexFixtures(work, version), version);
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF {1}]")
-    @CsvSource({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
+    @DatabaseCases({"GEOPACKAGE,23", "GEOPACKAGE,24", "POSTGIS,23", "POSTGIS,24"})
     void straightAndCurvedEnvelopes(Backend backend, int version) throws Exception {
         var db = POSTGIS.target(work.resolve("geometries.gpkg"), backend);
         var fixtures = new SpatialIndexFixtures(work, version);
@@ -84,7 +82,7 @@ final class SpatialIndexStorageTest {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}, XTF 24]")
-    @EnumSource(Backend.class)
+    @DatabaseCases
     void collectionIndexesAndNulls(Backend backend) throws Exception {
         collections(POSTGIS.target(work.resolve("collections.gpkg"), backend), new SpatialIndexFixtures(work, 24));
     }

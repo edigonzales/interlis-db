@@ -6,7 +6,6 @@ import guru.interlis.execution.CancellationToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -36,7 +35,7 @@ final class UnifiedCommandStorageTest {
         }
     }
 
-    @ParameterizedTest @EnumSource(Backend.class)
+    @ParameterizedTest @DatabaseCases
     void lifecycle(Backend backend) throws Exception {
         var db = SERVER.target(work.resolve("test.gpkg"), backend);
         var fixtures = new ProfileFixtures(work, 23);

@@ -26,7 +26,11 @@ dependencies.add('compileOnly', vendors.gpkg[0])
 def testDrivers = configurations.create('testDrivers') { canBeConsumed = false; canBeResolved = false }
 vendors.values().each { dependencies.add('testDrivers', it[0]) }
 configurations.testRuntimeOnly.extendsFrom(testDrivers)
+def selectedVendor = providers.gradleProperty('vendor').orNull
+if (selectedVendor != null && !vendors.containsKey(selectedVendor)) throw new GradleException('Unknown vendor')
+def supplied = providers.environmentVariable('INTERLIS_DB_ARCHIVES').orNull
 def vendorArchives = [:]
+def testedArchives = files()
 def testInstall = tasks.register('testInstall', Sync) {
     into layout.buildDirectory.dir('test-install')
 }
@@ -78,9 +82,12 @@ vendors.each { id, spec ->
         }
     }
     vendorArchives[id] = archive
+    if (selectedVendor != null && selectedVendor != id) return
+    def input = supplied ? new File(supplied, "$product-$version-bin.zip") : archive.flatMap { it.archiveFile }
+    testedArchives.from(input)
     testInstall.configure {
-        dependsOn archive
-        from({ zipTree(archive.get().archiveFile.get().asFile) }) {
+        if (!supplied) dependsOn archive
+        from({ zipTree(input) }) {
             eachFile { path = id + '/' + path.substring(path.indexOf('/') + 1) }
             includeEmptyDirs = false
         }
@@ -91,7 +98,7 @@ tasks.named('assemble') { dependsOn vendorArchives.values() }
 
 def ili2dbReferenceVersion = '5.5.2'
 def ili2dbReferenceDirectory = layout.buildDirectory.dir('ili2db-reference')
-def duckdbSpatial = providers.gradleProperty('duckdbSpatial').map { it.toBoolean() }.getOrElse(false)
+def duckdbSpatial = selectedVendor == 'duckdb' || providers.gradleProperty('duckdbSpatial').map { it.toBoolean() }.getOrElse(false)
 def offline = gradle.startParameter.offline
 def downloadIli2dbReferences = tasks.register('downloadIli2dbReferences') {
     group = 'verification'
@@ -162,6 +169,11 @@ sourceSets.test.java.srcDir('src/cliTest/java')
 
 testing.suites {
     dbTest(JvmTestSuite)
+    vendorTest(JvmTestSuite) {
+        sources.resources.srcDir('src/dbInteropTest/resources')
+        // Share fixture assertions without resolving reference archives. Only vendor-tagged tests run.
+        sources.java.srcDir('src/dbInteropTest/java')
+    }
 
     dbInteropTest(JvmTestSuite) {
         targets.configureEach {
@@ -182,7 +194,7 @@ testing.suites {
         }
     }
 
-    matching { it.name in ['dbTest', 'dbInteropTest'] }.configureEach {
+    matching { it.name in ['dbTest', 'vendorTest', 'dbInteropTest'] }.configureEach {
         useJUnitJupiter(libs.versions.junit.get())
         sources.java.srcDir('src/dbTestSupport/java')
         sources.java.srcDir('src/cliTest/java')
@@ -209,14 +221,14 @@ testing.suites {
     }
 }
 
-tasks.named('processDbInteropTestResources') {
+tasks.matching { it.name in ['processDbInteropTestResources', 'processVendorTestResources'] }.configureEach {
     from(rootProject.file('docs/development/parity-after-ae')) {
         include 'cli.csv', 'mapping.csv'
         into 'after-ae'
     }
 }
 
-['dbTest', 'dbInteropTest'].each { suiteName ->
+['dbTest', 'vendorTest', 'dbInteropTest'].each { suiteName ->
     configurations["${suiteName}RuntimeOnly"].extendsFrom(testDrivers)
     javaModuleTesting.whitebox(testing.suites.getByName(suiteName)) {
         requires.add('org.junit.jupiter.api')
@@ -232,15 +244,41 @@ tasks.named('processDbInteropTestResources') {
 
 tasks.withType(Test).configureEach { jvmArgs '--add-modules=org.xerial.sqlitejdbc' }
 
-tasks.named('dbInteropTest') {
+tasks.named('dbTest') {
+    if (selectedVendor == 'duckdb') dependsOn 'vendorTest'
+    mustRunAfter 'vendorTest'
+    // The timezone tests need separate JVMs running the packaged CLI.
     dependsOn testInstall
-    inputs.files(vendorArchives.values()).withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(testedArchives).withPathSensitivity(PathSensitivity.NONE)
+    systemProperty 'interlis.db.scripts', layout.buildDirectory.dir('test-install').get().asFile.absolutePath
+    if (selectedVendor) {
+        systemProperty 'db.vendor', selectedVendor
+        useJUnitPlatform {
+            if (selectedVendor in ['filegdb', 'duckdb']) includeTags selectedVendor
+            else excludeTags(*(vendors.keySet().toList() - selectedVendor))
+        }
+    }
+}
+
+tasks.named('vendorTest') {
+    useJUnitPlatform {
+        includeTags(*(selectedVendor ? [selectedVendor] : vendors.keySet().toList()))
+        excludeTags 'reference'
+    }
+}
+tasks.named('dbInteropTest') {
+    useJUnitPlatform { excludeTags 'product' }
+}
+
+tasks.withType(Test).matching { it.name in ['vendorTest', 'dbInteropTest'] }.configureEach {
+    dependsOn testInstall
+    inputs.files(testedArchives).withPathSensitivity(PathSensitivity.NONE)
     systemProperty 'interlis.db.install', layout.buildDirectory.dir("test-install").get().asFile.absolutePath
     systemProperty 'interlis.db.version', project.version
     def inventory = rootProject.file('docs/development/cli-migration.csv')
     inputs.file(inventory).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty 'interlis.db.inventory', inventory.absolutePath
-    def calls = layout.buildDirectory.file('reports/interop-calls.tsv').get().asFile
+    def calls = layout.buildDirectory.file(name == 'vendorTest' ? 'reports/vendor-calls.tsv' : 'reports/interop-calls.tsv').get().asFile
     systemProperty 'interlis.db.calls', calls.absolutePath
     outputs.file(calls)
     doFirst {
