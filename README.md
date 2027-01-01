@@ -10,7 +10,7 @@ Die [Migrationstabelle](docs/development/cli-migration.csv) ordnet den bisherige
 ihre neuen Namen und Wirkungen zu. [Beispiele und Prozessvertrag](docs/architecture/cli.md)
 beschreiben insbesondere die Vorgaben für IDs, Validierung und Rundung.
 Die ZIPs enthalten jeweils den passenden JDBC-Treiber für GeoPackage, PostgreSQL/PostGIS, DuckDB und
-[FileGDB](docs/development/filegdb.md). DuckDB benötigt zusätzlich Spatial.
+[FileGDB](docs/development/filegdb.md). DuckDB installiert Spatial beim ersten Datenbankzugriff automatisch. Mit `--offline` muss die passende Erweiterung bereits lokal vorhanden sein.
 
 ## Voraussetzungen
 

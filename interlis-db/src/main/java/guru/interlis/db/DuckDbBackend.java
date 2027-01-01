@@ -46,6 +46,19 @@ final class DuckDbBackend implements BackendProvider {
             connection = DriverManager.getConnection("jdbc:duckdb:" + file, properties);
             try (var sql = connection.createStatement()) {
                 sql.execute("SET autoinstall_known_extensions=false");
+                boolean installed;
+                try (var rows = sql.executeQuery(
+                        "SELECT installed FROM duckdb_extensions() WHERE extension_name = 'spatial'")) {
+                    installed = rows.next() && rows.getBoolean(1);
+                }
+                if (!installed) {
+                    if (options.offline()) throw new DbException.Operational("DuckDB Spatial is missing. Run once online to install it.");
+                    try {
+                        sql.execute("INSTALL spatial FROM core");
+                    } catch (SQLException failure) {
+                        throw new DbException.Operational("Cannot install DuckDB Spatial from core", failure);
+                    }
+                }
                 sql.execute("LOAD spatial");
             }
             connection.setAutoCommit(false);
@@ -70,7 +83,7 @@ final class DuckDbBackend implements BackendProvider {
         Path directory = Files.createTempDirectory(target.getParent(), ".interlis-db-");
         Path staged = directory.resolve(target.getFileName());
         try {
-            try (var db = open(new ConnectionOptions(staged, null, options.schema(), null, options.parameters()), Access.CREATE, password)) {
+            try (var db = open(new ConnectionOptions(staged, null, options.schema(), null, options.parameters(), false, options.offline()), Access.CREATE, password)) {
                 install(db, plan, indexes, token);
                 initial.run(db);
                 token.throwIfCancellationRequested();

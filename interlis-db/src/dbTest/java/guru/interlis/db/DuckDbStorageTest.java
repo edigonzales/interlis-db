@@ -15,10 +15,24 @@ import java.util.List;
 import static guru.interlis.db.BackendProfile.Access.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Uses the matching pre-installed spatial extension. All data is private to one test. */
+/** Uses isolated databases with the matching Spatial extension. */
 @EnabledIfSystemProperty(named = "duckdbSpatial", matches = "true")
 final class DuckDbStorageTest {
     @TempDir Path work;
+
+    @Test void offlineCreationWithEmptyCacheDoesNotDownloadOrPublish() throws Exception {
+        Path cache = Files.createDirectory(work.resolve("extensions"));
+        Path file = work.resolve("offline.duckdb");
+        var options = new BackendRegistry.ConnectionOptions(file, null, "survey", null,
+                java.util.Map.of("extension_directory", cache.toString()), false, true);
+        var failure = assertThrows(DbException.Operational.class, () -> new DuckDbBackend().create(
+                options, null, false, null, CancellationToken.none(), null));
+        assertTrue(failure.getMessage().contains("Run once online"));
+        assertFalse(Files.exists(file));
+        try (var paths = Files.walk(cache)) {
+            assertFalse(paths.anyMatch(Files::isRegularFile));
+        }
+    }
 
     private String run(int expected, String... arguments) {
         var cli = new ArrayList<>(List.of("--dbfile", work.resolve("places.duckdb").toString(), "--dbschema", "survey",

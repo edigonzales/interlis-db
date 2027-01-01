@@ -23,7 +23,7 @@ record CommandTarget(BackendRegistry.Target target, String password) {
             var user = args.has("db-user") ? args.get("db-user") : jdbc.user();
             if (user == null || user.isBlank()) throw new DbException("Missing database user");
             var options = new BackendRegistry.ConnectionOptions(null, postgresUrl(args), schema, user,
-                    jdbc.properties(), args.enabled("setup-pg-extensions"));
+                    jdbc.properties(), args.enabled("setup-pg-extensions"), args.enabled("offline"));
             return new CommandTarget(new BackendRegistry.Target(provider, options), password == null ? jdbc.password() : password);
         }
         reject(args, "db-url", "db-host", "db-name", "db-port", "db-user", "setup-pg-extensions");
@@ -39,7 +39,7 @@ record CommandTarget(BackendRegistry.Target target, String password) {
             if (disabled != null) properties.put("measurements", Boolean.toString(!Boolean.parseBoolean(disabled)));
         } else if (Files.isDirectory(file)) throw new DbException("Expected a database file");
         return new CommandTarget(new BackendRegistry.Target(provider,
-                new BackendRegistry.ConnectionOptions(file, null, schema, null, Map.copyOf(properties))), null);
+                new BackendRegistry.ConnectionOptions(file, null, schema, null, Map.copyOf(properties), false, args.enabled("offline"))), null);
     }
 
     private static void reject(Parsed args, String... names) {

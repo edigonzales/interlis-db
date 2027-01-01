@@ -22,10 +22,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Prepare matching DuckDB spatial extension
+      - name: Create a DuckDB database with the packaged CLI
         run: |
-          ./gradlew :interlis-db:installDist
-          java --enable-native-access=ALL-UNNAMED -cp 'interlis-db/build/install/interlis-db/lib/*' tools/InstallDuckDbSpatial.java
+          ./gradlew :interlis-db:testInstall
+          interlis-db/build/test-install/duckdb/bin/interlis-db-duckdb schemaimport --stroke-arcs \
+            --db-file "$RUNNER_TEMP/check.duckdb" --model Places --mapping none --default-epsg 2056 \
+            interlis-db/src/dbTestSupport/resources/Places.ili
       - name: Verify modules and installed CLI with GeoPackage, PostGIS, DuckDB and FileGDB
         run: |
           ./gradlew -PduckdbSpatial=true check :interlis-db:dbTest :interlis-db:distZip \
@@ -70,10 +72,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Prepare matching DuckDB spatial extension
+      - name: Create a DuckDB database with the packaged CLI
         run: |
-          ./gradlew :interlis-db:installDist
-          java --enable-native-access=ALL-UNNAMED -cp 'interlis-db/build/install/interlis-db/lib/*' tools/InstallDuckDbSpatial.java
+          ./gradlew :interlis-db:testInstall
+          interlis-db/build/test-install/duckdb/bin/interlis-db-duckdb schemaimport --stroke-arcs \
+            --db-file "$RUNNER_TEMP/check.duckdb" --model Places --mapping none --default-epsg 2056 \
+            interlis-db/src/dbTestSupport/resources/Places.ili
       - name: Verify release jobs and full schema and transfer matrices
         run: python3 tools/qualify_ili2db.py --published-sdks reference-ili2db "$RUNNER_TEMP/qualification"
       - name: Retain failed qualification test reports

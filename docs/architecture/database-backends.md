@@ -73,7 +73,7 @@ Der räumliche Adapter verantwortet Kodierung, Parameter und Registrierung zusam
 
 [DuckDbProfileTest](../../interlis-db/src/test/java/guru/interlis/db/DuckDbProfileTest.java) prüft die gemeinsame Planung gegen eine lokale DuckDB im Speicher. Die Fixture besitzt einen technischen Schlüssel, eine EPSG-Spalte und einen XY-Punkt als WKB. Der Test prüft beide Koordinaten. Die räumliche Erweiterung wird dafür nicht benötigt. Die Einschränkungen bezeichnen die hier belegten Adapterfähigkeiten. Sie sind keine Aussage über die allgemeinen Fähigkeiten von DuckDB.
 
-Der [DuckDB-Adapter](../../interlis-db/src/main/java/guru/interlis/db/DuckDbBackend.java) verwendet dieselbe JDBC-Version 1.5.2.1 wie ili2duckdb 5.5.2. Im Gegenversuch konnte die Referenz eine mit 2.0.1 erzeugte Datei nicht öffnen. Der Treiber ist Laufzeitabhängigkeit im Hauptpaket und im DuckDB-Starter. Die beiden anderen Starter benötigen ihn nicht. Die passende lokale Erweiterung `spatial` ist Voraussetzung. Der Ersatz lädt sie beim Öffnen und führt kein INSTALL aus.
+Der [DuckDB-Adapter](../../interlis-db/src/main/java/guru/interlis/db/DuckDbBackend.java) verwendet dieselbe JDBC-Version 1.5.2.1 wie ili2duckdb 5.5.2. Im Gegenversuch konnte die Referenz eine mit 2.0.1 erzeugte Datei nicht öffnen. Nur das DuckDB-ZIP enthält diesen Treiber. Beim Öffnen deaktiviert der Adapter implizite Installationen, prüft `duckdb_extensions()` und installiert fehlendes Spatial mit `INSTALL spatial FROM core`. DuckDB bestimmt Plattform und Version. `--offline` verbietet diesen Download. Fehler beim Laden einer vorhandenen Erweiterung führen zum Abbruch.
 
 | Bereich | Getesteter Vertrag und Grenzen |
 |---|---|

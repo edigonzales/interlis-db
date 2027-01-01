@@ -39,9 +39,9 @@ final class BackendRegistry {
     }
 
     record ConnectionOptions(Path file, String url, String schema, String user, Map<String, String> parameters,
-                             boolean setupPgExt) {
+                             boolean setupPgExt, boolean offline) {
         ConnectionOptions(Path file, String url, String schema, String user, Map<String, String> parameters) {
-            this(file, url, schema, user, parameters, false);
+            this(file, url, schema, user, parameters, false, true);
         }
         ConnectionOptions(Path file, String url, String schema, String user) {
             this(file, url, schema, user, Map.of());
