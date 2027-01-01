@@ -1,6 +1,6 @@
 package guru.interlis.db;
 
-import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Run the original JAR and the installed product from the same directory, switching installations between steps. */
 final class DistributionInteropTest {
-    private static final PostgisTestServer POSTGIS = new PostgisTestServer();
+    // reset() drops schemas. Keep those DDL operations out of concurrent geometry_columns scans.
+    private final PostgisTestServer postgres = new PostgisTestServer();
     @TempDir Path work;
     private String name;
     private TestDatabase db;
@@ -44,7 +45,7 @@ final class DistributionInteropTest {
         throw new AssertionError("Unclassified error: " + text);
     }
 
-    @AfterAll static void shutdown() { POSTGIS.close(); }
+    @AfterEach void shutdown() { postgres.close(); }
     @Test void geoPackage() throws Exception { compare(false); }
     @Test void postgis() throws Exception { compare(true); }
 
@@ -59,7 +60,7 @@ final class DistributionInteropTest {
 
     private void transfer(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
-        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "transfer");
+        db = new TestDatabase(work, pg ? postgres.container() : null, "transfer");
         var tools = List.of("reference", "replacement");
         for (var tool : tools) unpack(tool);
         for (var file : List.of("Update.ili", "UpdateWithRef.xtf", "Assoc4.ili", "Assoc4a.xtf")) {
@@ -112,7 +113,7 @@ final class DistributionInteropTest {
 
     private void blockedSchemas(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
-        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "blocked");
+        db = new TestDatabase(work, pg ? postgres.container() : null, "blocked");
         var tools = List.of("reference", "replacement");
         for (var dist : tools) unpack(dist);
         for (var file : List.of("AssocNtoN_OR.ili", "AssocNtoN_OR.xtf", "MultiPoint2.ili")) {
@@ -168,7 +169,7 @@ final class DistributionInteropTest {
 
     private void mappingOptions(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
-        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "mapping");
+        db = new TestDatabase(work, pg ? postgres.container() : null, "mapping");
         var tools = List.of("reference", "replacement");
         for (var dist : tools) unpack(dist);
         for (var file : List.of("Assoc1.ili", "Assoc1b.xtf", "Enum23b.ili", "Enum23b.xtf",
@@ -257,7 +258,7 @@ final class DistributionInteropTest {
 
     private void schema(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
-        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "catalog");
+        db = new TestDatabase(work, pg ? postgres.container() : null, "catalog");
         var tools = List.of("reference", "replacement");
         for (var dist : tools) unpack(dist);
         for (var file : List.of("Inheritance1.ili", "Enum23b.ili", "Enum23b.xtf")) {
@@ -440,7 +441,7 @@ final class DistributionInteropTest {
 
     private void compare(boolean pg) throws Exception {
         name = (pg ? "ili2pg" : "ili2gpkg") + "-" + System.getProperty("ili2db.reference.version");
-        db = new TestDatabase(work, pg ? POSTGIS.container() : null, "exchange");
+        db = new TestDatabase(work, pg ? postgres.container() : null, "exchange");
         for (String file : List.of("Assoc1.ili", "Assoc1a.xtf", "Assoc1b.xtf", "Assoc1z.xtf", "Rounding24.ili", "Rounding24.xtf")) {
             try (var stream = getClass().getResourceAsStream("/ili2db-5.5.2/" + file)) {
                 Files.copy(java.util.Objects.requireNonNull(stream), work.resolve(file));

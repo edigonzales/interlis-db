@@ -76,6 +76,12 @@ jobs:
           java --enable-native-access=ALL-UNNAMED -cp 'interlis-db/build/install/interlis-db/lib/*' tools/InstallDuckDbSpatial.java
       - name: Verify release jobs and full schema and transfer matrices
         run: python3 tools/qualify_ili2db.py --published-sdks reference-ili2db "$RUNNER_TEMP/qualification"
+      - name: Retain failed qualification test reports
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: qualification-test-results
+          path: interlis-db/build/test-results/**/TEST-*.xml
       - name: Retain qualification summaries
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

@@ -66,8 +66,11 @@ Die Mischläufe prüfen beispielsweise den Import mit ili2db und den Export
 mit `interlis-db` in derselben Datenbank. DB-Tests legen GeoPackage-Dateien in
 `@TempDir` an. Für PostgreSQL 16 mit PostGIS 3.4 startet Testcontainers
 einen Container pro Klasse. Die Fälle erhalten getrennte Schemata.
-Tests, die den datenbankweiten Katalog verändern, verwenden einen separaten
-Container. JUnit führt je Suite bis zu zwei Fälle parallel aus.
+Tests, die während des Laufs Schemata löschen, benötigen getrennte Kataloge.
+`DistributionInteropTest` startet deshalb pro PostGIS-Testmethode einen eigenen
+Container. So kann ein `DROP SCHEMA CASCADE` keine parallele Abfrage von
+`geometry_columns` stören. JUnit führt standardmässig zwei Fälle parallel aus,
+in der vollständigen Qualifikation drei Interoperabilitätsfälle.
 
 Der [Linux-Push-Workflow](../../.github/workflows/database-tests.yml) führt
 `dbTest` und `dbInteropTest` ohne Namensfilter aus. Externe Korpora benötigen die unten beschriebenen Voraussetzungen.
