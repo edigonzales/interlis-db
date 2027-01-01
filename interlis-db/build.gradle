@@ -82,8 +82,15 @@ vendors.each { id, spec ->
         }
     }
     vendorArchives[id] = archive
-    if (selectedVendor != null && selectedVendor != id) return
     def input = supplied ? new File(supplied, "$product-$version-bin.zip") : archive.flatMap { it.archiveFile }
+    publishing.publications.create("${id}Binary", MavenPublication) {
+        artifactId = product
+        artifact(supplied ? input : archive) {
+            extension = 'zip'
+            classifier = 'bin'
+        }
+    }
+    if (selectedVendor != null && selectedVendor != id) return
     testedArchives.from(input)
     testInstall.configure {
         if (!supplied) dependsOn archive

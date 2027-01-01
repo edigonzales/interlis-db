@@ -12,6 +12,18 @@ beschreiben insbesondere die Vorgaben für IDs, Validierung und Rundung.
 Die ZIPs enthalten jeweils den passenden JDBC-Treiber für GeoPackage, PostgreSQL/PostGIS, DuckDB und
 [FileGDB](docs/development/filegdb.md). DuckDB installiert Spatial beim ersten Datenbankzugriff automatisch. Mit `--offline` muss die passende Erweiterung bereits lokal vorhanden sein.
 
+## Maven-Snapshots
+
+Nach erfolgreichen Unit-Tests und allen vier Datenbankjobs publiziert die CI auf `main` gemeinsam
+in [Maven](https://jars.sogeo.services/snapshots/guru/interlis/). Für den Download der CLI
+verwende die Gruppe `guru.interlis`, den Programmnamen als Artefakt-ID, Typ `zip` und
+Klassifikator `bin`. Das gemeinsame `interlis-db`-JAR und das Quellen-JAR bleiben separat.
+
+Der Push-Lauf bewahrt die geprüften ZIPs sieben Tage und das Manifest `snapshot-manifest`
+bis zu 90 Tage auf. Die tatsächliche Verfügbarkeit der zeitgestempelten Maven-Dateien hängt
+von der Bereinigung des Maven-Servers ab. Ein abgebrochener Upload kann einzelne Artefakte
+hinterlassen. Nur das nach der Downloadprüfung ausgestellte Manifest belegt einen vollständigen Satz.
+
 ## Voraussetzungen
 
 Java 25, für den Build ein JDK 25 und der mitgelieferte Gradle-Wrapper. Unter Windows verwende `gradlew.bat` und z. B. `interlis-db-gpkg.bat`. Das GeoPackage-Beispiel benötigt keinen Datenbankserver.

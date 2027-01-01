@@ -48,7 +48,7 @@ subprojects { library ->
             maven(configureSnapshotRepository)
         }
     }
-    library.tasks.named('publishMavenJavaPublicationToJvmSnapshotsRepository') {
+    library.tasks.withType(PublishToMavenRepository).matching { it.name.endsWith('ToJvmSnapshotsRepository') }.configureEach {
         doFirst { requireMainSnapshot(library.version.toString()) }
     }
 }
