@@ -54,7 +54,7 @@ final class MetaConfigExport {
         if (validatorConfig != null) {
             if (validatorConfig.contains("\"") || validatorConfig.lines().count() != 1
                     || !validatorConfig.equals(validatorConfig.strip()) || validatorConfig.contains("://")) {
-                throw new DbException("Expected a local --validConfig name or ilidata identifier");
+                throw new DbException("Expected a local validator configuration name or ilidata identifier");
             }
             text.append("org.interlis2.validator.config=\"").append(validatorConfig).append("\"\n");
         }

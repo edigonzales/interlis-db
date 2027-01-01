@@ -13,12 +13,12 @@ import java.util.*;
 import static guru.interlis.db.CommandLineParser.Action.*;
 import static guru.interlis.db.JobOption.*;
 
-/** Resolve one internal CLI invocation without opening a DB or publishing any output. */
+/** Resolve one CLI invocation without opening a DB or publishing any output. */
 final class CommandResolver {
     record Resolved(Request request, String password, List<String> warnings, JobResources resources)
             implements AutoCloseable {
-        void execute(java.io.PrintWriter diagnostics, CancellationToken token) throws IOException, java.sql.SQLException {
-            new DatabaseApplication(TransferRule.DEFAULT, request, password, token, diagnostics).execute();
+        void execute(java.io.PrintWriter diagnostics, CancellationToken token, JobResult result) throws IOException, java.sql.SQLException {
+            new DatabaseApplication(request, password, token, diagnostics, result).execute();
         }
 
         @Override public void close() throws IOException { resources.close(); }
@@ -57,7 +57,7 @@ final class CommandResolver {
                 if (key.toggle) value.put("profileValue", inherited.text());
             }
             if (key.toggle) value.put("value", settings.enabled(key));
-            origins.put(key.key, value);
+            origins.put(CommandLineParser.settingName(key), value);
         }
         result.put("settings", origins);
         if (Set.of(IMPORT, UPDATE, REPLACE, EXPORT, VALIDATE).contains(args.action())) {
@@ -143,6 +143,7 @@ final class CommandResolver {
         var topics = settings.list(TOPICS);
         DatabaseCommand command;
         if (action == SCHEMAIMPORT) {
+            protectPaths(execution, null);
             var source = args.inputs().isEmpty() ? null : absolute(args.inputs().getFirst());
             if (models.isEmpty()) {
                 if (source == null) throw new DbException("Expected model or ILI");
@@ -151,8 +152,7 @@ final class CommandResolver {
             var create = schema(selection, source);
             command = switch (args.get("schema-mode")) {
                 case "create" -> create;
-                case "extend" -> new ExtendSchema(create, create.specified().contains(DEFAULT_SRS_CODE),
-                        create.specified().contains(ONE_GEOM_PER_TABLE) || create.specified().contains(GPKG_MULTI_GEOM_PER_TABLE));
+                case "extend" -> new ExtendSchema(create);
                 case null, default -> new EnsureSchema(create);
             };
         } else if (writing) {
@@ -190,7 +190,7 @@ final class CommandResolver {
                 command = checking ? new ValidateData(query) : new ExportData(query, args.path("output"));
             }
         }
-        var request = new Request(List.of(), connection.target(), selection.names(), selection.origin(), command, execution);
+        var request = new Request(connection.target(), selection.names(), selection.origin(), command, execution);
         protectPaths(execution, command);
         if (!args.enabled("explain-config") && request.target().profile() == FileGdbBackend.PROFILE) {
             try {

@@ -365,7 +365,7 @@ final class DbDatasetWrite {
         }
     }
 
-    /** ili2db --deleteData clears the complete model payload and all dataset and basket rows.
+    /** Clearing data clears the complete model payload and all dataset and basket rows.
      * Import history, metadata, unrelated SQL tables and the key allocator survive. */
     static void clearData(Database db, DbMapping mapping, CancellationToken token) throws SQLException {
         var models = mapping.models().stream()
@@ -379,13 +379,13 @@ final class DbDatasetWrite {
                         token.throwIfCancellationRequested();
                         String path = rows.getString(1);
                         if (path == null || !models.contains(StoredLayout.MetadataScope.modelName(path))) {
-                            throw new DbException("--deleteData requires the complete schema model selection: " + path);
+                            throw new DbException("Clearing data requires the complete schema model selection: " + path);
                         }
                     }
                 }
             }
             if (!incomingReferences(db, mapping).isEmpty()) {
-                throw new DbException("--deleteData cannot leave references from unselected tables");
+                throw new DbException("Clearing data cannot leave references from unselected tables");
             }
             var tables = new ArrayList<>(mapping.storageTables().reversed().stream().map(db::table).toList());
             tables.add(db.technicalTable(BASKET));
@@ -400,12 +400,12 @@ final class DbDatasetWrite {
     static void deleteDataset(Database db, List<String> models, String dataset, CancellationToken token)
             throws SQLException {
         token.throwIfCancellationRequested();
-        // The compatible starter may omit --models. Resolve names and the physical key under the
+        // The caller may omit model names. Resolve names and the physical key under the
         // same locks as deletion. A dataset without baskets has no model to bind.
         db.lock(() -> List.of(db.technicalTable(BASKET), db.technicalTable(DATASET)));
         var settings = StoredLayout.readSettings(db, models);
         if (!settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.BASKET_COLUMN)) {
-            throw new DbException("Dataset operations require a schema created with --create-basket-col");
+            throw new DbException("Dataset operations require a schema with a basket column");
         }
         db.setRowIdColumn(settings.rowIdColumn());
         long id = findDataset(db, dataset).orElseThrow(() -> new DbException("Dataset does not exist: " + dataset));

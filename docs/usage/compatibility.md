@@ -1,3 +1,7 @@
+> **Historischer Stand vor CLI 2.** Die unten genannten Starter werden nicht mehr gebaut.
+> Aktuelle Befehle stehen im [CLI-Vertrag](../architecture/cli.md). Für die Umstellung
+> von Skripten gibt es eine [Migrationstabelle](../development/cli-migration.csv).
+
 # Kompatible Starter für ili2gpkg, ili2pg und ili2duckdb 5.5.2
 
 **Für die unten beschriebenen XTF-Jobs kann die entpackte Distribution ausgetauscht werden.** Die drei ZIPs enthalten interlis-db und nennen die Implementierung bei `--version`. Die Namen der Archive und der ausführbaren JARs entsprechen der Referenz. Der Versionsbestandteil 5.5.2 bezeichnet das Aufrufprofil. Der [Optionsnachweis](ili2db-process.md) und die [Auftragsprüfung mit Rückwechsel](../development/parity-u/README.md) zeigen die Grenzen.

@@ -37,14 +37,12 @@ final class DbEventSourceTest {
         var models = List.of(fixture.warehouse, fixture.workshop);
         try (var read = db.open(Access.EXPORT)) {
             var mapping = DbSchemaReader.read(read, models, token);
-            for (var profile : List.of(Set.<TransferRule>of(), TransferRule.DEFAULT)) {
-                for (var ids : DatabaseCommand.IdPolicy.values()) {
-                    var events = new java.util.ArrayList<TransferEvent>();
-                    new DbEventSource(read, mapping, events::add, token, profile, ids)
-                            .emit(models, List.of("one"), List.of(), List.of(), List.of());
-                    var header = (TransferEvent.StartTransfer) events.getFirst();
-                    assertEquals(!profile.contains(TransferRule.COMPLETE_HEADER) ? 1 : 2, header.models().size(), profile + " " + ids);
-                }
+            for (var ids : DatabaseCommand.IdPolicy.values()) {
+                var events = new java.util.ArrayList<TransferEvent>();
+                new DbEventSource(read, mapping, events::add, token, ids)
+                        .emit(models, List.of("one"), List.of(), List.of(), List.of());
+                var header = (TransferEvent.StartTransfer) events.getFirst();
+                assertEquals(2, header.models().size(), ids.name());
             }
         }
     }
@@ -65,7 +63,7 @@ final class DbEventSourceTest {
         var token = CancellationToken.none();
         var models = List.of(fixture.model);
         var options = new ImportSession.Options("copy", "unused", ImportSession.WriteMode.IMPORT, false, true,
-                new ImportSession.InputSelection(Set.of(), Set.of()), true, true, false, false);
+                new ImportSession.InputSelection(Set.of(), Set.of()), true, true);
         try (var read = source.open(Access.EXPORT); var write = target.open(Access.IMPORT)) {
             var mapping = DbSchemaReader.read(read, models, token);
             try (var delivery = new ImportSession(write, mapping, options, token)) {

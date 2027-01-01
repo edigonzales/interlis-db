@@ -228,7 +228,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
             var kind = table.object().kind();
             boolean strictLinkTable = mapping.supportsStrictLinkTable(table);
             if (!strictLinkTable && kind != SymbolKind.CLASS && kind != SymbolKind.VIEW && kind != SymbolKind.STRUCTURE) {
-                throw DbMapping.unsupported("--sql-not-null at " + table.object().name().declared());
+                throw DbMapping.unsupported("strict nullability at " + table.object().name().declared());
             }
             var columns = new HashSet<String>();
             for (var column : table.columns()) {
@@ -269,7 +269,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                 boolean directGeometry = fixedGeometry(mapping, column);
                 boolean singleColumn = column.simpleScalar() || column.array().isPresent() || column.jsonValue().isPresent();
                 if (!singleColumn && !directGeometry) {
-                    throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
+                    throw DbMapping.unsupported("strict nullability at " + column.slot().name().declared());
                 }
                 if (column.slot() instanceof AttributeSlot attribute && requiredAttribute(mapping, kind, attribute)
                         && (newClass || mapping.isAssignableTo(table.object().symbol(), mapping.attributeOwner(attribute)))) {
@@ -287,7 +287,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
             for (var secondary : table.secondaryGeometries()) {
                 var column = secondary.column();
                 if (!fixedGeometry(mapping, column)) {
-                    throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
+                    throw DbMapping.unsupported("strict nullability at " + column.slot().name().declared());
                 }
                 if (column.slot() instanceof AttributeSlot attribute && requiredAttribute(mapping, kind, attribute)
                         && (newClass || mapping.isAssignableTo(table.object().symbol(), mapping.attributeOwner(attribute)))) {
@@ -452,7 +452,7 @@ record SchemaPlan(DbMapping mapping, SqlNames.Options names, List<ModelFile> mod
                     key.add(active.getFirst().name());
                 }
                 if (rule.basket()) {
-                    if (!mapping.hasBasketColumn()) throw new DbException("UNIQUE (BASKET) requires --create-basket-col");
+                    if (!mapping.hasBasketColumn()) throw new DbException("UNIQUE (BASKET) requires a basket column");
                     key.add(Ili2dbLayout.T_BASKET);
                 }
                 keys.add(List.copyOf(key));

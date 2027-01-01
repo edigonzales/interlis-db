@@ -16,6 +16,13 @@ BUILD = PROJECT / "interlis-db/build"
 DOCS = PROJECT / "docs/development"
 TAG = "4607cc3a1171ed8a885ed83076c197a12559b41f"
 TOOLS = ("ili2gpkg", "ili2pg", "ili2duckdb")
+# This qualification installs the standard archive. The optional driver and
+# three-way corpus have their own checks in the FileGDB build.
+SEPARATE_SUITES = {
+    "dbTest": {"FileGdbStorageTest"},
+    "dbInteropTest": {"SchemaReplayTest", "FileGdbMappingTest", "FileGdbNetworkTest",
+                      "FileGdbOptionsTest", "FileGdbParityTest", "FileGdbPostgisCorpusTest"},
+}
 BACKENDS = {"geoPackage", "postgis"}
 PROBES = set("""
     assoc catalog catobj control controlnosmart custom customexplicit enum enumnosmart expand ext itfcode
@@ -176,7 +183,7 @@ def check_probes(work, probes, executed):
 
 def hashes():
     result = {}
-    product, = (BUILD / "verification").glob("*-candidate.zip")
+    product, = (BUILD / "distributions").glob("interlis-db-*.zip")
     for path in [product.relative_to(BUILD), *(Path("ili2db-reference") / f"{tool}-5.5.2.zip" for tool in TOOLS)]:
         with (BUILD / path).open("rb") as stream:
             digest = hashlib.sha256()
@@ -225,7 +232,8 @@ def check_reports(work):
                 name = root.attrib["name"].split(".")[-1]
                 suites.add(name)
                 tests, skipped = int(root.get("tests")), int(root.get("skipped"))
-                if not tests or (skipped and name != "SchemaReplayTest") or int(root.get("errors")) or int(root.get("failures")):
+                separate = name in SEPARATE_SUITES.get(task, ()) and skipped == tests
+                if not tests or (skipped and not separate) or int(root.get("errors")) or int(root.get("failures")):
                     raise SystemExit(f"Unexpected result in {xml}")
                 executed = {case.get("name").removesuffix("()") for case in root.findall("testcase")}
                 if task == "dbInteropTest":

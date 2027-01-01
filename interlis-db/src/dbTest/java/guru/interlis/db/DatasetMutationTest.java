@@ -118,9 +118,9 @@ final class DatasetMutationTest {
         String model = "DbMutation" + version;
         var db = database(backend, "statistics");
         Path ili = copyModel(model);
-        var rejected = cli(db, "schemaimport", model, null, ili, CancellationToken.none(), "--create-import-tabs");
+        var rejected = cli(db, "schemaimport", model, null, ili, CancellationToken.none(), "--create-import-tabs", "--create-basket-col=false");
         assertEquals(2, rejected.code(), rejected::diagnostics);
-        assertTrue(rejected.diagnostics().contains("--create-import-tabs requires --create-basket-col"), rejected::diagnostics);
+        assertTrue(rejected.diagnostics().contains("--create-import-tabs requires a basket column"), rejected::diagnostics);
         assertSchemaWithIdentityColumns(db, model, ili, "--create-import-tabs", "--create-fk");
         Path original = delivery("initial-statistics", model, new Basket("before", item(model, "item", "original")),
                 new Basket("empty", ""));

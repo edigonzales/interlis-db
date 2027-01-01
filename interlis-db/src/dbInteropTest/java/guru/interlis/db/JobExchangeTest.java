@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import static guru.interlis.db.DbTestSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Release qualification. Only the directory behind the fixed launcher path changes. */
+/** Run the same lifecycle and volume checks with the original JAR and the installed product script. */
 @EnabledIfEnvironmentVariable(named = "ILI2DB_JOB_REPORT", matches = ".+")
 @Execution(ExecutionMode.SAME_THREAD)
 final class JobExchangeTest {

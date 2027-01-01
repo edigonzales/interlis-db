@@ -147,7 +147,7 @@ final class MultiSrsStorageTest {
         if (alternate) options.addAll(List.of("--alt-srs-model", "Current23=Old23"));
         var result = schemaWithIdentityColumns(db, model, ili, CancellationToken.none(), options.toArray(String[]::new));
         assertEquals(1, result.code(), result::diagnostics);
-        assertTrue(result.diagnostics().contains("--sql-not-null at " + model + ".Data.Station.Location"), result::diagnostics);
+        assertTrue(result.diagnostics().contains("strict nullability at " + model + ".Data.Station.Location"), result::diagnostics);
         assertMissingTarget(db);
     }
 
@@ -217,9 +217,10 @@ final class MultiSrsStorageTest {
                         """);
             }
             var failure = cli(db, "replace", model, "own", invalid, CancellationToken.none());
-            assertEquals(1, failure.code(), failure::diagnostics);
+            assertEquals(db.postgis() ? 1 : 3, failure.code(), failure::diagnostics);
             String sqlCode = db.postgis() ? "23514" : "19";
-            assertEquals("Database operation failed (SQL code " + sqlCode + ")", failure.diagnostics().strip());
+            assertEquals(List.of("Error: Database operation failed (SQL code " + sqlCode + ")"),
+                    failure.diagnostics().lines().filter(line -> line.startsWith("Error:")).toList());
             assertEquals("2", scalar(sql, "SELECT count(*) FROM " + assets));
             assertEquals("2", scalar(sql, "SELECT count(*) FROM " + baskets));
             assertEquals("2", scalar(sql, "SELECT count(*) FROM " + datasets));

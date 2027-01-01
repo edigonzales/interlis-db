@@ -43,6 +43,7 @@ final class DbTestSupport {
     }
 
     static class Target {
+        // Remember the explicit identity policy selected by this fixture's schema creation.
         boolean importTid = true;
         final PostgreSQLContainer postgres;
         final boolean postgis;
@@ -92,11 +93,6 @@ final class DbTestSupport {
                     "--db-port", postgres.getFirstMappedPort().toString(), "--db-name", postgres.getDatabaseName(),
                     "--db-schema", schema, "--db-user", user)
                     : List.of("--backend", "gpkg", "--db-file", file.toString());
-        }
-
-        List<String> nativeOptions() {
-            return postgis ? List.of("--pg-url", url, "--schema", schema, "--user", user)
-                    : List.of("--gpkg", file.toString());
         }
 
         boolean postgis() { return postgis; }
@@ -222,28 +218,25 @@ final class DbTestSupport {
 
     static CliResult cli(Target db, String operation, String model, String dataset, Path path,
                          CancellationToken token, String... options) {
-        if (System.getProperty("interlis.db.install") != null) {
-            var args = new ArrayList<>(List.of(operation, "--model", model));
-            if (dataset != null) args.addAll(List.of("--dataset", dataset));
-            args.addAll(db.productOptions());
-            addFixtureOptions(args, operation, List.of(options));
-            if (!db.importTid) args.remove("--import-tid");
-            if (operation.equals("export")) args.add("--output");
-            if (path != null) args.add(path.toString());
-            var result = InstalledTool.run(db, args);
-            if (result.code() == 0 && operation.equals("schemaimport") && !args.contains("extend"))
-                db.importTid = args.contains("--create-tid-col");
-            return result;
-        }
         var diagnostics = new StringWriter();
         var print = new PrintWriter(diagnostics);
         var args = new ArrayList<>(List.of(operation, "--model", model));
         if (dataset != null) args.addAll(List.of("--dataset", dataset));
-        args.addAll(db.nativeOptions());
-        args.addAll(List.of(options));
+        args.addAll(db.productOptions());
+        addFixtureOptions(args, operation, List.of(options));
+        if (!db.importTid) args.remove("--import-tid");
+        if (operation.equals("export")) args.add("--output");
         if (path != null) args.add(path.toString());
-        int code = Main.run(args.toArray(String[]::new), print, print, db.password, token);
-        return new CliResult(code, diagnostics.toString());
+        CliResult result;
+        if (System.getProperty("interlis.db.install") != null) {
+            result = InstalledTool.run(db, args);
+        } else {
+            int code = Main.run(args.toArray(String[]::new), print, print, db.password, token);
+            result = new CliResult(code, diagnostics.toString());
+        }
+        if (result.code() == 0 && operation.equals("schemaimport") && !args.contains("extend"))
+            db.importTid = args.contains("--create-tid-col");
+        return result;
     }
 
     /** Explicit storage choices of the fixtures created before CLI 2. */

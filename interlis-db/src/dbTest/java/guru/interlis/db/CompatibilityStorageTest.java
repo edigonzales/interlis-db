@@ -28,8 +28,8 @@ final class CompatibilityStorageTest {
         cli.addAll(List.of("--modeldir", work.toString(), "--models", "Places"));
         cli.addAll(List.of(args));
         var diagnostic = new StringWriter();
-        var profile = target.postgis ? DatabaseCommand.Profile.ILI2PG : DatabaseCommand.Profile.ILI2GPKG;
-        assertEquals(expected, Ili2dbCli.run(profile, cli.toArray(String[]::new),
+        var profile = target.postgis ? "postgis" : "gpkg";
+        assertEquals(expected, FixtureArguments.run(profile, cli.toArray(String[]::new),
                 new PrintWriter(diagnostic), CancellationToken.none()), diagnostic::toString);
         return diagnostic.toString();
     }
@@ -104,7 +104,7 @@ final class CompatibilityStorageTest {
             assertEquals("4", scalar(sql, "SELECT sum(amount) FROM " + copy.table("item") + " WHERE t_ili_tid IS NOT NULL"));
         }
         Files.writeString(script, "UPDATE " + copy.table("item") + " SET amount=7; COMMIT;");
-        run(copy, 1, "--delete", "--dataset", "original", "--postScript", script.toString());
+        run(copy, 2, "--delete", "--dataset", "original", "--postScript", script.toString());
         try (var sql = copy.connect()) {
             assertEquals("4", scalar(sql, "SELECT sum(amount) FROM " + copy.table("item")));
         }
@@ -144,7 +144,7 @@ final class CompatibilityStorageTest {
         var post = Files.writeString(work.resolve("post.sql"), "UPDATE " + table + " SET amount=8;\nUPDATE missing_table SET amount=1;");
         var other = Files.writeString(work.resolve("other.xtf"), xml.replace("BID=\"b", "BID=\"other")
                 .replace("TID=\"", "TID=\"x").replace("Bern", "Thun"));
-        run(db, 1, "--import", "--dataset", "other", "--preScript", pre.toString(), "--postScript", post.toString(), other.toString());
+        run(db, 3, "--import", "--dataset", "other", "--preScript", pre.toString(), "--postScript", post.toString(), other.toString());
         try (var sql = db.connect()) {
             assertEquals("3", scalar(sql, "SELECT sum(amount) FROM " + table));
             assertEquals("1", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_dataset")));

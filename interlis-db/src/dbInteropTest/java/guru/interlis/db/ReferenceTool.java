@@ -78,8 +78,14 @@ final class ReferenceTool {
             if (expectedError == null) {
                 assertEquals(0, process.exitValue(), () -> logText(log, db.password));
                 var options = List.of(args);
-                if (options.contains("--schemaimport") || options.contains("--doSchemaImport"))
-                    db.importTid = options.contains("--createTidCol");
+                if (options.contains("--schemaimport") || options.contains("--doSchemaImport")) {
+                    // An extension inherits the original layout even when the switch is omitted.
+                    try (var sql = db.connect()) {
+                        db.importTid = "1".equals(DbTestSupport.scalar(sql, "SELECT count(*) FROM "
+                                + db.table("t_ili2db_settings")
+                                + " WHERE tag='ch.ehi.ili2db.TidHandling' AND setting='property'"));
+                    }
+                }
             } else {
                 String output = logText(log, db.password);
                 assertNotEquals(0, process.exitValue(), output);

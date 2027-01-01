@@ -405,7 +405,7 @@ final class BaseMappingStorageTest {
                 }
             };
             var cancelled = cli(db, "import", model, "fail", broken, afterFirstObject);
-            assertEquals(130, cancelled.code(), cancelled::diagnostics);
+            assertEquals(4, cancelled.code(), cancelled::diagnostics);
             assertEquals(Long.toString(before + 3), scalar(sql, sequenceValue));
         } else {
             // The trigger fires after the line and first place have both reached the transaction.
@@ -462,7 +462,7 @@ final class BaseMappingStorageTest {
         Path input = Files.writeString(work.resolve("structure-rollback.xtf"), fixture.replace("legacy-", "structure-fail-"));
         var rows = storedIds(db, sql, "report", "detail", "nestedrecord", "nestedouter", "nestedinner", "nestedleaf");
         var rejected = cli(db, "import", model, "structure-fail", input, CancellationToken.none());
-        assertEquals(1, rejected.code(), rejected::diagnostics);
+        assertEquals(3, rejected.code(), rejected::diagnostics);
         assertTrue(rejected.diagnostics().contains(db.postgis ? "SQL code P0052" : "SQL code"), rejected::diagnostics);
         assertRolledBack(db, sql, "structure-fail", rows);
     }
@@ -842,7 +842,7 @@ final class BaseMappingStorageTest {
         Path input = Files.writeString(work.resolve("class-rollback.xtf"), fixture.replace("legacy-", "class-fail-"));
         var rows = storedIds(db, sql, "mast", "tower", "arelay");
         var rejected = cli(db, "import", model, "class-fail", input, CancellationToken.none());
-        assertEquals(1, rejected.code(), rejected::diagnostics);
+        assertEquals(3, rejected.code(), rejected::diagnostics);
         assertTrue(rejected.diagnostics().contains(db.postgis ? "SQL code P0054" : "SQL code"), rejected::diagnostics);
         assertRolledBack(db, sql, "class-fail", rows);
     }

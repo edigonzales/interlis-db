@@ -148,7 +148,6 @@ class CommandResolverTest {
             assertEquals("editor", options.user());
             assertEquals(Map.of("ssl", "true"), options.parameters());
             assertEquals("jdbc:postgresql://localhost:5432/gis", options.url());
-            assertTrue(result.request().arguments().isEmpty());
             assertFalse(result.toString().contains("environment"));
         }
         var error = assertThrows(DbException.class, () -> resolve("validate", "--backend", "postgis",

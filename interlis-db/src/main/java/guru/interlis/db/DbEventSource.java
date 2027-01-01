@@ -64,19 +64,17 @@ final class DbEventSource {
     private final TransferReceiver receiver;
     private final ReadProjection layout;
     private final RowValues decoder;
-    private final java.util.Set<TransferRule> rules;
 
     DbEventSource(Database db, DbMapping mapping, TransferReceiver receiver, CancellationToken token) throws SQLException {
-        this(db, mapping, receiver, token, TransferRule.DEFAULT, DatabaseCommand.IdPolicy.AUTO);
+        this(db, mapping, receiver, token, DatabaseCommand.IdPolicy.AUTO);
     }
 
     DbEventSource(Database db, DbMapping mapping, TransferReceiver receiver, CancellationToken token,
-                  java.util.Set<TransferRule> rules, DatabaseCommand.IdPolicy ids) throws SQLException {
+                  DatabaseCommand.IdPolicy ids) throws SQLException {
         token.throwIfCancellationRequested();
         this.db = db;
         this.mapping = mapping;
         this.receiver = receiver;
-        this.rules = rules;
         this.token = token;
         layout = ReadProjection.prepare(db, mapping, token, ids);
         decoder = new RowValues(db, mapping, layout, token);
@@ -96,12 +94,12 @@ final class DbEventSource {
         var plan = mapping.plan();
         if (crsModel != null) {
             if (mapping.crsPair().filter(pair -> pair.assignment().names().contains(crsModel)).isEmpty()) {
-                throw new DbException("Unknown --exportCrsModels target: " + crsModel);
+                throw new DbException("Unknown CRS model target: " + crsModel);
             }
             // 5.5.2 projects the basket, but keeps both selected 2.3 models in the transfer header.
             outputModels = List.of(crsModel);
         }
-        if (domains != null && mapping.version() != LanguageVersion.ILI24) throw new DbException("--domains requires INTERLIS 2.4");
+        if (domains != null && mapping.version() != LanguageVersion.ILI24) throw new DbException("Domain selection requires INTERLIS 2.4");
         var output = outputModels.stream().map(name -> plan.models().stream()
                 .filter(model -> model.name().declared().last().equals(name)).findFirst().orElseThrow().symbol()).toList();
         if (!mapping.hasBasketColumn()) {
@@ -205,7 +203,7 @@ final class DbEventSource {
     }
 
     private void startTransfer(List<SymbolRef> output, Set<SymbolRef> exported) throws SQLException {
-        boolean allModels = mapping.version() == LanguageVersion.ILI23 && rules.contains(TransferRule.COMPLETE_HEADER);
+        boolean allModels = mapping.version() == LanguageVersion.ILI23;
         var header = output.isEmpty() ? mapping.models().stream()
                 .filter(ref -> allModels || exported.isEmpty() || exported.contains(ref)) : output.stream();
         receiver.accept(header(mapping, header));
@@ -261,7 +259,7 @@ final class DbEventSource {
         }
         receiver.accept(new TransferEvent.StartBasket(bid, topic.output().symbol(), List.of(), BasketKind.FULL,
                 Consistency.COMPLETE, Optional.empty(), Optional.empty(), stableOid,
-                !rules.contains(TransferRule.TRANSFER_DOMAINS) ? bindings : DbDomains.transferBindings(topic.stored(), bindings)));
+                DbDomains.transferBindings(topic.stored(), bindings)));
         var selection = new GeometrySelection(bindings,
                 mapping.crsPair().map(pair -> pair.epsgCodes(topic.rowTopic())).orElse(Map.of()));
         var projection = topic.projected() ? new DbBaseProjection(mapping, topic.output()) : null;

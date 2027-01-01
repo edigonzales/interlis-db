@@ -41,7 +41,8 @@ final class TranslationStorageTest {
         assertCliSuccess(db, "import", fixture.original, "original", input, "--model", fixture.translated);
         var output = work.resolve("sources-export.xtf");
         assertCliSuccess(db, "export", fixture.translated, "original", output, "--model", fixture.original);
-        fixture.assertScalarDelivery(output, false, "original", "text");
+        fixture.assertScalarDelivery(output, false, "original", "text", version == 23
+                ? java.util.List.of(fixture.translated, fixture.original) : java.util.List.of(fixture.original));
         var published = Files.readAllBytes(output);
         String catalog = db.table("t_ili2db_model");
         try (var sql = db.connect()) {

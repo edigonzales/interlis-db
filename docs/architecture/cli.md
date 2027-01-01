@@ -1,11 +1,10 @@
 # Eine CLI für interlis-db
 
-**Entscheidungsentwurf · Variante C** · [Refactoring-Plan](../development/cli-refactoring-plan.md) · [Migrationstabelle](../development/cli-migration.csv)
+**CLI 2 · JSON 1** · [Refactoring-Plan](../development/cli-refactoring-plan.md) · [Migrationstabelle](../development/cli-migration.csv)
 
-Dieser Entwurf beschreibt die nächste inkompatible CLI-Version. Als Ausgangspunkt dient
-[main, 13b037e](https://github.com/edigonzales/interlis-db/tree/13b037e0495410a7f133d9ef3e17a510cf5511a4)
-einschliesslich FileGDB und der Korrektur des MetaConfig-Exports. Bis zur Umstellung gelten
-[die native Bedienung](../usage/database.md) und [die bisherigen Starter](../usage/compatibility.md).
+Dieser Vertrag löst beide früheren Aufrufarten ab. Die bisherigen
+Starter und ihre Defaults sind in der [historischen Dokumentation](../usage/compatibility.md)
+beschrieben. Das bisherige Datenbank- und INI-Format bleibt erhalten.
 
 ## Entscheidung
 
@@ -21,7 +20,7 @@ bei jeder Datenbankoperation verpflichtend. Es gibt weder automatische Syntaxerk
 noch eine Option `--compatibility`.
 
 Der entscheidende Grund liegt in den bisherigen Defaults. Derselbe fachliche Import
-kann heute je nach Starter andere IDs speichern und eine andere Prüfung ausführen.
+konnte je nach Starter andere IDs speichern und eine andere Prüfung ausführen.
 Einheitliche Optionsnamen allein würden diesen Unterschied verdecken. Mit einem
 einzigen Einstieg lässt sich die Wirkung anhand des Auftrags, seiner Konfiguration
 und des gespeicherten Schemas erklären. Der Preis ist die einmalige Skriptmigration.
@@ -132,7 +131,7 @@ bei den bisherigen Startern nicht.
 
 | Entscheidung | Neue Vorgabe | Bisherige native Wirkung gezielt wählen |
 |---|---|---|
-| Anlage und Erweiterung | `ensure`, ausschliesslich additive Änderungen | Für garantiert neue Ziele `--schema-mode create`. Für `--add-models` künftig `--schema-mode extend`. |
+| Anlage und Erweiterung | `ensure`, ausschliesslich additive Änderungen | Für garantiert neue Ziele `--schema-mode create`. Für `--add-models` jetzt `--schema-mode extend`. |
 | Vererbung und Attribute | Smart1, alle neun globalen Transformationen des heutigen kompatiblen Starters | `--mapping none` für separate Klassen und leere Transformationsmenge. Danach einzelne Transformationen und bei Bedarf `--inheritance smart1` oder `smart2`. |
 | Pflichtspalten | `--sql-nullability model` berücksichtigt auch Gruppen alternativer Geometriespalten | `nullable` für die bisher lockere Anlage. `strict` entspricht dem bisherigen nativen `--sql-not-null` und weist inkompatible Gruppen zurück. |
 | Raumbezug | Domäne, dann Modellzuordnung, dann expliziter Fallback | Bei Abhängigkeit von der nativen LV95-Vorgabe `--default-epsg 2056` ergänzen. Kein Überschreiben expliziter Domänen. |
@@ -293,11 +292,11 @@ Ein exportiertes Profil ist keine vollständige Sicherung aller Parameter oder D
 
 ## Architektur im DB-Modul
 
-Heute erledigen `Main.NativeOptions` und `Ili2dbCli` ähnliche Aufgaben mit verschiedenen
-Defaults. `JobConfig.merge` erzeugt aus INI-Schlüsseln künstliche CLI-Namen und ruft
-`Ili2dbCli.configurable` auf. `MetaConfigExport` schneidet Bindestriche von CLI-Namen ab.
-`DatabaseCommand.Profile` vermischt Anbieter, Syntax und Transferregeln. Der Umbau trennt
-diese Entscheidungen an den bestehenden Übergängen.
+`Main` verwendet für alle Anbieter dieselbe Grammatik. `CommandResolver` löst
+die Eingaben in typisierte Aufträge auf. `JobProfileReader` liest die bisherigen
+INI-Schlüssel an der Dateigrenze. `DatabaseApplication` erhält den gebundenen
+Auftrag und den registrierten Anbieter. Der Starter beeinflusst die
+Transferregeln nicht.
 
 ```mermaid
 flowchart TD

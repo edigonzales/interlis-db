@@ -13,7 +13,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class CommandHostTest {
+class MainTest {
     @TempDir Path work;
 
     private JsonObject run(int code, String... args) {
@@ -21,7 +21,7 @@ class CommandHostTest {
         argv.add("--json");
         var stdout = new StringWriter();
         var stderr = new StringWriter();
-        int actual = CommandHost.run(argv.toArray(String[]::new), new PrintWriter(stdout), new PrintWriter(stderr),
+        int actual = Main.run(argv.toArray(String[]::new), new PrintWriter(stdout), new PrintWriter(stderr),
                 "secret-key", () -> code == 4);
         assertEquals(code, actual, stderr::toString);
         assertFalse((stdout.toString() + stderr).contains("secret-key"));
@@ -31,19 +31,23 @@ class CommandHostTest {
     }
 
     @Test void versionUsageIoAndCancellation() {
-        assertEquals(2, run(0, "version").get("cliVersion").getAsInt());
+        var version = run(0, "version");
+        assertEquals(2, version.get("cliVersion").getAsInt());
+        assertEquals(1, version.get("formatVersion").getAsInt());
         run(2, "help");
         run(2, "import", "--dbpwd", "secret-key");
         run(2, "validate", "--backend", "postgis", "--db-url", "jdbc:postgresql://secret-key@host/db", "--db-user", "u");
-        run(3, "validate", "--backend", "gpkg", "--db-file", "missing.gpkg", "--job-profile", work.resolve("missing.ini").toString());
+        run(2, "validate", "--backend", "gpkg", "--db-file", "missing.gpkg");
+        run(3, "validate", "--backend", "gpkg", "--db-file", "missing.gpkg", "--model", "Places",
+                "--job-profile", work.resolve("missing.ini").toString());
         run(4, "validate", "--backend", "gpkg", "--db-file", "missing.gpkg", "--model", "Places");
         var help = new StringWriter();
-        assertEquals(0, CommandHost.run(new String[]{"help", "export"}, new PrintWriter(help),
+        assertEquals(0, Main.run(new String[]{"help", "export"}, new PrintWriter(help),
                 new PrintWriter(Writer.nullWriter()), null, CancellationToken.none()));
         assertTrue(help.toString().contains("--export-id"));
         var closed = new PrintWriter(new StringWriter());
         closed.close();
-        assertEquals(3, CommandHost.run(new String[]{"version", "--json"}, closed,
+        assertEquals(3, Main.run(new String[]{"version", "--json"}, closed,
                 new PrintWriter(Writer.nullWriter()), null, CancellationToken.none()));
     }
 
@@ -77,7 +81,7 @@ class CommandHostTest {
             if (override) args.add("--disable-validation=false");
             var config = run(0, args.toArray(String[]::new)).getAsJsonObject("configuration");
             assertEquals(override ? "on" : "off", config.get("validation").getAsString());
-            var setting = config.getAsJsonObject("settings").getAsJsonObject("disableValidation");
+            var setting = config.getAsJsonObject("settings").getAsJsonObject("disable-validation");
             assertEquals("schema.ini", setting.get("source").getAsString());
             assertEquals("true", setting.get("profileValue").getAsString());
             assertEquals(override ? "cli" : "profile", setting.get("origin").getAsString());

@@ -109,7 +109,7 @@ abstract class JdbcValues {
         return new Text(MILLISECOND_TIMESTAMP.format(timestamp(value, context)));
     }
 
-    abstract void bindTimestamp(PreparedStatement statement, int index, Text value, String context, boolean ili2db) throws SQLException;
+    abstract void bindTimestamp(PreparedStatement statement, int index, Text value, String context) throws SQLException;
 
     static LocalDateTime timestamp(String value, String context) {
         try {
@@ -162,10 +162,9 @@ abstract class JdbcValues {
             statement.setString(index, MILLISECOND_TIME.format(time));
         }
 
-        @Override void bindTimestamp(PreparedStatement statement, int index, Text value, String context, boolean ili2db) throws SQLException {
+        @Override void bindTimestamp(PreparedStatement statement, int index, Text value, String context) throws SQLException {
             var timestamp = timestamp(value.value(), context);
-            // ili2gpkg interprets a zone-less XMLDateTime in the JVM zone and writes UTC.
-            if (ili2db) timestamp = LocalDateTime.ofInstant(Timestamp.valueOf(timestamp).toInstant(), java.time.ZoneOffset.UTC);
+            // INTERLIS XMLDateTime is local. Keep the wall clock across JVM time zones.
             statement.setString(index, MILLISECOND_TIMESTAMP.format(timestamp) + "Z");
         }
 
@@ -235,7 +234,7 @@ abstract class JdbcValues {
             statement.setObject(index, time);
         }
 
-        @Override void bindTimestamp(PreparedStatement statement, int index, Text value, String context, boolean ili2db) throws SQLException {
+        @Override void bindTimestamp(PreparedStatement statement, int index, Text value, String context) throws SQLException {
             var timestamp = timestamp(value.value(), context);
             statement.setObject(index, timestamp);
         }

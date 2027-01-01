@@ -22,7 +22,7 @@ class CommandOutcomeTest {
                 "--db-file", work.resolve("checks.gpkg").toString(), "--repository", work.toString()));
         argv.addAll(List.of(args));
         var stdout = new StringWriter();
-        int actual = CommandHost.run(argv.toArray(String[]::new), new PrintWriter(stdout), err, null, CancellationToken.none());
+        int actual = Main.run(argv.toArray(String[]::new), new PrintWriter(stdout), err, null, CancellationToken.none());
         var result = JsonParser.parseString(stdout.toString()).getAsJsonObject();
         assertEquals(code, actual, result::toString);
         assertEquals(code, result.get("exitCode").getAsInt());

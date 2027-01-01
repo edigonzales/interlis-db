@@ -150,19 +150,19 @@ record DbArray(Optional<CollectionKind> collection, Optional<Wrapper> wrapper, K
     private void requireSingleTextFormat(String text, String context) {
         if (!(kind == Kind.TEXT || kind == Kind.ENUMERATION || kind == Kind.BOOLEAN || kind == Kind.UUID
                 || kind == Kind.INTEGER || kind == Kind.DECIMAL || temporal())) {
-            throw invalid("Unverified --sqlColsAsText array representation", context);
+            throw invalid("Unverified scalar text array representation", context);
         }
         if (text.isEmpty() || text.stripLeading().startsWith("[")) {
-            throw invalid("Ambiguous --sqlColsAsText array representation", context);
+            throw invalid("Ambiguous scalar text array representation", context);
         }
         if (kind == Kind.DECIMAL && (text.length() > MAX_DECIMAL_LENGTH || text.contains("E") || text.contains("e"))) {
-            throw invalid("Unsupported --sqlColsAsText decimal representation", context);
+            throw invalid("Unsupported scalar text decimal representation", context);
         }
     }
 
     String singleText(List<Object> values, BackendProfile profile, String context) {
         if (values.size() != 1 || profile.arrays() != BackendProfile.ArrayStorage.JSON_TEXT) {
-            throw invalid("--sqlColsAsText cannot round-trip this array with ili2db", context);
+            throw invalid("Scalar text cannot round-trip this array with ili2db", context);
         }
         Object value = values.getFirst();
         // The scalar text profile stores the name even when the normal array codec uses numeric IDs.

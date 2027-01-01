@@ -6,6 +6,23 @@ import java.util.*;
 final class FixtureArguments {
     private FixtureArguments() { }
 
+    static int run(String backend, String[] fixture, java.io.PrintWriter log, guru.interlis.execution.CancellationToken token) {
+        var call = product(backend, List.of(fixture));
+        return Main.run(call.args().toArray(String[]::new), log, log, call.password(), token);
+    }
+
+    static DatabaseCommand.Request resolve(String backend, String... fixture) throws java.io.IOException {
+        var call = product(backend, List.of(fixture));
+        return request(call.args().toArray(String[]::new));
+    }
+
+    static DatabaseCommand.Request request(String... args) throws java.io.IOException {
+        try (var resolved = CommandResolver.resolve(CommandLineParser.parse(args), null,
+                guru.interlis.execution.CancellationToken.none())) {
+            return resolved.request();
+        }
+    }
+
     record Invocation(List<String> args, String password) {
         @Override public String toString() { return args.getFirst(); }
     }

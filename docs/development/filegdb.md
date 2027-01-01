@@ -1,13 +1,10 @@
-# File Geodatabase mit ili2filegdb
+# File Geodatabase mit interlis-db
 
-Der Entwicklungsstand umfasst den Starter `ili2filegdb`, den nativen Parameter
-`--filegdb` und das FileGDB-Layout 1 für INTERLIS 2.3 und 2.4. Zum Ausprobieren
-eine Arbeitskopie oder ein neues Verzeichnis verwenden. Massstab sind die
-beiden Starter ili2gpkg und ili2pg aus diesem Projekt. Alle 104 auf FileGDB
-anwendbaren Optionen sind mit Beispielen abgedeckt. Der Name 5.5.2 am ZIP
-bezeichnet das CLI-Referenzprofil. Es gibt keine Freigabe durch Esri.
-Der [Optionsvergleich](filegdb-options.md) enthält den Prüfstand für jede
-der 120 Parameterformen aus dem gemeinsamen Inventar.
+`interlis-db` unterstützt mit `--backend filegdb` das FileGDB-Layout 1 für
+INTERLIS 2.3 und 2.4. Eine Arbeitskopie oder ein neues Verzeichnis verwenden.
+Die Abbildung wird mit GeoPackage und PostGIS verglichen. Es gibt keine Freigabe
+durch Esri. Der [historische Optionsvergleich](filegdb-options.md) verwendet
+die alten Aufrufe. Die [Migrationstabelle](cli-migration.csv) zeigt CLI 2.
 
 ## Bauen und ausprobieren
 
@@ -17,27 +14,26 @@ Stand mit benachbarten Transfer- und Validator-Projekten gilt folgender Aufruf.
 
 ```sh
 ./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator \
-  -Pfilegdb4jDir=../filegdb4j :interlis-db:ili2filegdbZip :interlis-db:installDist
+  -Pfilegdb4jDir=../filegdb4j :interlis-db:distZip :interlis-db:installDist
 work=$(mktemp -d)
-unzip -q interlis-db/build/distributions/ili2filegdb-5.5.2.zip -d "$work/app"
+unzip -q interlis-db/build/distributions/interlis-db-*.zip -d "$work/app"
 cp interlis-db/src/dbTestSupport/resources/BaseMapping24.ili "$work/"
 cp interlis-db/src/dbTestSupport/resources/BaseMapping24.xtf "$work/"
 cd "$work"
-java -jar app/ili2filegdb-5.5.2.jar --schemaimport --dbfile base.gdb \
-  --models BaseMapping24 --modeldir . --noSmartMapping --sqlEnableNull \
-  --createBasketCol --createTidCol --createFkIdx --createGeomIdx \
-  --defaultSrsCode 2056 BaseMapping24.ili
-java -jar app/ili2filegdb-5.5.2.jar --import --dbfile base.gdb \
-  --models BaseMapping24 --modeldir . --dataset test --importTid --importBid BaseMapping24.xtf
-java -jar app/ili2filegdb-5.5.2.jar --export --dbfile base.gdb \
-  --models BaseMapping24 --modeldir . --dataset test --exportTid output.xtf
+cli=$(find "$work/app" -type f -path "*/bin/interlis-db")
+"$cli" schemaimport --backend filegdb --db-file base.gdb \
+  --model BaseMapping24 --mapping none --sql-nullability nullable \
+  --create-basket-col --create-tid-col --create-fk-idx --create-geom-index \
+  --default-epsg 2056 BaseMapping24.ili
+"$cli" import --backend filegdb --db-file base.gdb \
+  --model BaseMapping24 --dataset test --import-tid --import-bid BaseMapping24.xtf
+"$cli" export --backend filegdb --db-file base.gdb \
+  --model BaseMapping24 --dataset test --export-id transfer --output output.xtf
 ```
 
-Die entpackte JAR und das Verzeichnis `libs` gehören zusammen. Das Ergebnis ist
-ein Verzeichnis `base.gdb`. In `place.aselect` und im Rückexport steht für
-`legacy-place-1` der Wert `Brücke`. `--import --doSchemaImport` verbindet
-Schemaanlage und Import zu einer Transaktion. Bei der nativen CLI aus dem
-obigen Build ersetzt `--filegdb base.gdb` die Backend-Auswahl. Ohne die
+Das Ergebnis ist ein Verzeichnis `base.gdb`. In `place.aselect` und im Rückexport
+steht für `legacy-place-1` der Wert `Brücke`. `import --with-schema` verbindet
+Schemaanlage und Import zu einer Transaktion. Ohne die
 Gradle-Property bleiben der Treiber und H2 ausserhalb der Standarddistribution.
 
 ## Dateiformat und Transaktionen
@@ -49,14 +45,14 @@ Gradle-Property bleiben der Treiber und H2 ausserhalb der Standarddistribution.
 * Das Profil zielt auf ArcGIS Pro 3.2+ mit nativen INT64-Feldern. Die
   physische OBJECTID vergibt FileGDB. Die technische ID, Fremdschlüssel und
   Positionen sind BIGINT. TIDs und BIDs bleiben Zeichenketten. Bei
-  `--t_id_Name objectid` weicht die physische ID auf `FID_1` aus.
+  `--id-column objectid` weicht die physische ID auf `FID_1` aus.
   `T_KEY_OBJECT` enthält Layoutversion und Zähler. Der INTERLIS-Adapter
   setzt Version 1 voraus. Ein allgemeines JDBC-Programm kann geeignete
   Bestände ohne INTERLIS-Metadaten öffnen.
 * BOOLEAN nutzt SMALLINT, Festkomma nutzt Dezimaltext, UUID und XML nutzen
   Textfelder. Datum, Zeit und lokaler Zeitstempel bleiben typisiert. Die
   zeitliche Auflösung beträgt eine Millisekunde. Binärwerte sind VARBINARY.
-  `--createSingleEnumTab`, `--createEnumTabs` und `--createEnumTabsWithId`
+  `--enum-tables single`, `--enum-tables per-definition` und `--enum-tables with-id`
   steuern die Ablage von Aufzählungen. IDs der Aufzählungswerte werden aus
   demselben Zähler wie die technischen IDs vergeben.
   Array- und JSON-Abbildungen liegen als JSON-Text vor. Referenzarrays
@@ -70,12 +66,12 @@ Gradle-Property bleiben der Treiber und H2 ausserhalb der Standarddistribution.
   `T_RingOrder` die für FileGDB gedrehten Ringe. Bei Namenskonflikten
   ergänzt der Treiber Unterstriche. Bei externen Änderungen der Ringfolge
   das Feld auf NULL setzen. Ohne passenden Eintrag gilt die WKB-Orientierung. Messfelder sind für Linien und Flächen standardmässig
-  aktiv. `--disableGeometryFields` schaltet sie bei Neuanlage ab.
+  aktiv. `--disable-geometry-fields` schaltet sie bei Neuanlage ab.
   Die Wahl bleibt in `T_ILI2DB_SETTINGS` gespeichert, wird bei einer
-  Schemaerweiterung übernommen und mit `--exportMetaConfig` ausgegeben.
+  Schemaerweiterung übernommen und mit `export-job-profile` ausgegeben.
   Die Berechnung ist planar in den Einheiten des CRS. Bei vorhandenen Klassen
   entscheidet die Katalogregistrierung, welche Felder der Treiber aktualisiert.
-* `--createGeomIdx` aktiviert räumliche Indizes. `--createFkIdx` erzeugt
+* `--create-geom-index` aktiviert räumliche Indizes. `--create-fk-idx` erzeugt
   einfache Attributindizes für Fremdschlüssel und zusätzliche Suchschlüssel
   wie T_Id und T_Ili_Tid. Geänderte Indizes werden vor der Veröffentlichung
   neu aufgebaut. Die Sortierung benötigt Speicher proportional zur
@@ -84,10 +80,10 @@ Gradle-Property bleiben der Treiber und H2 ausserhalb der Standarddistribution.
   Bei geänderten Tabellen baut die erste Gleichheitsabfrage eines indizierten
   Ganzzahlfelds eine temporäre Zuordnung der Schlüssel zu den OBJECTIDs auf.
   Der zusätzliche Speicher hängt von der Anzahl der indizierten Werte ab.
-* `--createFk` aktiviert die Prüfung der geplanten Referenzen vor dem
+* `--create-fk` aktiviert die Prüfung der geplanten Referenzen vor dem
   Commit. `T_ILI2DB_FGDB_RULES` beschreibt zusätzlich Eindeutigkeit und
-  bedingte Pflichtrollen. Mit `--createTextChecks`, `--createNumChecks` und
-  `--createDateTimeChecks` bleiben die unterstützten Werteprüfungen nach dem
+  bedingte Pflichtrollen. Mit `--create-text-checks`, `--create-num-checks` und
+  `--create-date-time-checks` bleiben die unterstützten Werteprüfungen nach dem
   Wiederöffnen aktiv. Diese Prüfungen gehören zum INTERLIS-Adapter.
   Fremde Schreiber und direkte SQL-Aufrufe können sie umgehen. Den Katalog
   und die Regel- und Modelltabellen vor Fremdänderungen schützen.
@@ -104,8 +100,8 @@ Gradle-Property bleiben der Treiber und H2 ausserhalb der Standarddistribution.
 * SQL und Dateipfade dürfen nur aus vertrauenswürdigen Quellen stammen.
   XTF-Dateien, Logs, Skriptziele und Anhänge ausserhalb des GDB-Verzeichnisses
   halten. Die CLI prüft auch symbolisch verknüpfte Elternverzeichnisse. Die Skripte
-  `--preScript` und `--postScript` erlauben die gemeinsamen DML-Befehle.
-  `--createscript` und `--dropscript` sind für den FileGDB-Treiber bestimmt.
+  `--pre-script` und `--post-script` erlauben die gemeinsamen DML-Befehle.
+  `--create-script` und `--drop-script` sind für den FileGDB-Treiber bestimmt.
   Beim Trennen der Anweisungen Semikolons in Modelltexten beachten.
 
 ## Prüfungen
@@ -193,12 +189,12 @@ die bei der Ablage gedrehten Aussen- und Innenringe samt Kreisbögen um. Die gem
 CHBase-Prüfungen für 2.3 und 2.4 bestehen damit. GDAL liest die Fläche mit
 Innenring als Teil einer MULTISURFACE mit Shape_Area 494,889877812752 und
 Shape_Length 137,324516073771. Der XTF-Rückexport erhält beide Bögen der
-Lieferung. Mit `--strokeArcs` enthält er 176 Koordinaten und keinen Bogen.
+Lieferung. Mit `--stroke-arcs` enthält er 176 Koordinaten und keinen Bogen.
 
 Beim BaseMapping24-Lauf erzeugten die gewählten Optionen 214 ATX- und 12
 SPX-Dateien. GDAL las `T_Id` und `T_basket` als Integer64 und unterschied
 für `aselect` Leertext und NULL. Der gefilterte Rückexport mit
-`--baskets legacy-basket-1` liefert mit `--disableValidation` einen Basket
+`--basket legacy-basket-1` liefert mit `--disable-validation` einen Basket
 mit `Brücke`. Bei aktiver Validierung meldet diese Teilauswahl einen
 unvollständigen Prüfumfang. Die absichtlich lückenhaften Rollenpositionen
 des OrderedInterop-Beispiels lösen `ORDER_POSITION_GAP` aus. Der separate
@@ -249,11 +245,11 @@ in ein frisch entpacktes CLI-Verzeichnis kopieren und dort ausführen.
 ```sh
 javac FileGdbTransferCheck.java
 java FileGdbTransferCheck generate
-java -Xmx128m -jar ili2filegdb-5.5.2.jar --import --doSchemaImport \
-  --createTidCol --createBasketCol --createFkIdx --dataset parcel --importTid \
-  --importBid --models DbMutation24 --modeldir . --dbfile batch.gdb input.xtf
-java -Xmx128m -jar ili2filegdb-5.5.2.jar --export --exportTid --dataset parcel \
-  --models DbMutation24 --modeldir . --dbfile batch.gdb output.xtf
+JAVA_OPTS=-Xmx128m "$cli" import --backend filegdb --with-schema \
+  --create-tid-col --create-basket-col --create-fk-idx --dataset parcel --import-tid \
+  --import-bid --model DbMutation24 --repository . --db-file batch.gdb input.xtf
+JAVA_OPTS=-Xmx128m "$cli" export --backend filegdb --export-id transfer --dataset parcel \
+  --model DbMutation24 --db-file batch.gdb --output output.xtf
 java FileGdbTransferCheck verify
 ```
 

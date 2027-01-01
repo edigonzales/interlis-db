@@ -123,7 +123,7 @@ final class ModelExtensionStorageTest {
             var before = DbSchemaCatalog.read(sql, db.postgis(), db.schema());
             var checkpoints = new AtomicInteger();
             var cancelled = schemaWithIdentityColumns(db, addition, source, cancelDuringDdl(checkpoints, 2), "--add-models");
-            assertEquals(130, cancelled.code(), cancelled::diagnostics);
+            assertEquals(4, cancelled.code(), cancelled::diagnostics);
             assertEquals(2, checkpoints.get());
             before.assertSameAs(DbSchemaCatalog.read(sql, db.postgis(), db.schema()));
             assertEquals(existing, scalar(sql, originalSql));
@@ -158,7 +158,7 @@ final class ModelExtensionStorageTest {
             var checkpoints = new AtomicInteger();
             var cancelled = schemaWithIdentityColumns(db, fixture.added, fixture.addedSource,
                     cancelDuringDdl(checkpoints, 2), "--add-models", "--model-file", fixture.originalSource.toString());
-            assertEquals(130, cancelled.code(), cancelled::diagnostics);
+            assertEquals(4, cancelled.code(), cancelled::diagnostics);
             assertEquals(2, checkpoints.get());
             before.assertSameAs(DbSchemaCatalog.read(sql, db.postgis(), db.schema()));
             assertEquals(ids, fixture.originalRows(db));
@@ -388,7 +388,7 @@ final class ModelExtensionStorageTest {
             var checkpoints = new AtomicInteger();
             var cancelled = schemaWithIdentityColumns(db, fixture.added, fixture.addedSource,
                     cancelDuringDdl(checkpoints, 2), "--add-models");
-            assertEquals(130, cancelled.code(), cancelled::diagnostics);
+            assertEquals(4, cancelled.code(), cancelled::diagnostics);
             assertEquals(2, checkpoints.get());
             before.assertSameAs(DbSchemaCatalog.read(sql, db.postgis(), db.schema()));
 

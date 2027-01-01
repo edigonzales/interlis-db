@@ -34,10 +34,12 @@ final class ModelSourcesStorageTest {
     void modelSourcesAndUnselectedTopic(Backend backend, int version) throws Exception {
         var fixture = new ModelSourceFixtures(work, version);
         var db = POSTGIS.target(work.resolve("sources.gpkg"), backend);
+        var missing = Files.move(fixture.typesFile, work.resolve("missing.txt"));
         var failed = schemaWithIdentityColumns(db, fixture.stored, fixture.storedFile, CancellationToken.none(),
                 "--model-file", fixture.middleFile.toString());
         assertEquals(1, failed.code(), failed::diagnostics);
         assertTrue(failed.diagnostics().contains(fixture.types), failed::diagnostics);
+        Files.move(missing, fixture.typesFile);
         fixture.schema(db);
         fixture.removeSources();
         fixture.run(db, "import", "native", fixture.input);

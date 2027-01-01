@@ -2,9 +2,13 @@
 
 Die CLI erstellt ili2db-kompatible Datenbankschemata für INTERLIS 2.3 und 2.4. Sie importiert und exportiert XTF mit GeoPackage und PostgreSQL/PostGIS. Das [Referenzprofil](docs/usage/database.md#referenzprofil) beschreibt die unterstützten Abbildungen für ili2db 5.5.2.
 
-Für bestehende `java -jar`-Jobs gibt es drei [kompatible Starter für ili2gpkg, ili2pg und ili2duckdb 5.5.2](docs/usage/compatibility.md). Die [geprüften Auftragsfolgen](docs/development/parity-u/README.md) umfassen Anlage, Import, Update, Validierung, Export und Rückwechsel auf GeoPackage und PostGIS. Für DuckDB gelten die [geprüften XY-Jobs](docs/development/parity-v/README.md) und ein [eigenes Inventar mit 112 Optionen](docs/usage/ili2duckdb-5.5.2.md).
-
-Der [Stand der Featureparität und der Plan für die verbleibenden Lücken](docs/development/feature-parity-plan.md) ergänzen den [Nachweis für 120 Referenzoptionen](docs/usage/ili2db-process.md).
+Ab **CLI 2** gibt es einen Starter `interlis-db`. Bestehende ili2db-Datenbanken und
+unterstützte INI-Profile bleiben verwendbar. Skripte müssen einmalig umgestellt werden.
+Die [Migrationstabelle](docs/development/cli-migration.csv) ordnet den bisherigen Optionen
+ihre neuen Namen und Wirkungen zu. [Beispiele und Prozessvertrag](docs/architecture/cli.md)
+beschreiben insbesondere die Vorgaben für IDs, Validierung und Rundung.
+GeoPackage und PostGIS sind die primären Ziele. DuckDB benötigt Spatial,
+FileGDB den optionalen JDBC-Treiber.
 
 ## Voraussetzungen
 
@@ -15,16 +19,22 @@ Java 25, für den Build ein JDK 25 und der mitgelieferte Gradle-Wrapper. Unter W
 Führe die Befehle in einer Shell im Repository aus. Das Beispiel legt ein neues temporäres Verzeichnis an.
 
 ```sh
-./gradlew --include-build ../interlis-transfer --include-build ../interlis-validator :interlis-db:installDist
+./gradlew :interlis-db:installDist
 cli=interlis-db/build/install/interlis-db/bin/interlis-db
 data=interlis-db/src/dbTestSupport/resources
 work=$(mktemp -d)
-"$cli" schemaimport --gpkg "$work/demo.gpkg" --model BaseMapping24 "$data/BaseMapping24.ili"
-"$cli" import --gpkg "$work/demo.gpkg" --model BaseMapping24 "$data/BaseMapping24.xtf"
-"$cli" export --gpkg "$work/demo.gpkg" --model BaseMapping24 "$work/export.xtf"
+"$cli" schemaimport --schema-mode create --mapping none --sql-nullability nullable --default-epsg 2056 --backend gpkg --db-file "$work/demo.gpkg" --model BaseMapping24 "$data/BaseMapping24.ili"
+"$cli" import --backend gpkg --db-file "$work/demo.gpkg" --model BaseMapping24 "$data/BaseMapping24.xtf"
+"$cli" export --backend gpkg --db-file "$work/demo.gpkg" --model BaseMapping24 --output "$work/export.xtf"
 ```
 
 Die Datei `$work/export.xtf` enthält das Modell `BaseMapping24` und einen Basket des Topics `Data`. Ohne zusätzliche Identitätsspalten erzeugt der Export neue IDs.
+
+`interlis-db help import` zeigt die Optionen pro Befehl. `interlis-db version --json`
+nennt die Produktversion, CLI- und JSON-Version und die verfügbaren Anbieter.
+Für PostgreSQL kommt das Passwort aus `INTERLIS_DB_PASSWORD` oder der über
+`--db-params` gewählten lokalen Datei. Eine Validator-Konfiguration wird mit
+`--config` angegeben. Das Auftragsprofil für die DB bleibt getrennt unter `--job-profile`.
 
 ## Dokumentation
 

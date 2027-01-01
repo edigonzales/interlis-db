@@ -79,9 +79,11 @@ final class MultiModelFixtures {
                 version, workshop, prefix + "-workshop-entry", "workshop");
     }
 
-    static void assertSingleDelivery(Path output, int version, String model) throws Exception {
+    static void assertSingleDelivery(Path output, int version, String model, String... additional) throws Exception {
         var data = readDataSection(output, version);
-        assertEquals(List.of(model), headerModels(data, version));
+        var expected = new java.util.ArrayList<>(List.of(model));
+        if (version == 23) expected.addAll(List.of(additional));
+        assertEquals(expected, headerModels(data, version));
         assertEquals(1, children(data).size());
         assertEntry(basket(data, version, model + ".Data", "fixture-warehouse-basket"),
                 version, model, "fixture-warehouse-entry", "warehouse");

@@ -160,7 +160,7 @@ final class LayoutSettingsCodec {
         boolean multiSrs = "True".equals(epsgNames);
         var srsModels = Optional.ofNullable(settings.get(Ili2dbLayout.SRS_MODEL_ASSIGNMENT)).map(assignment ->
                 DbCrsPair.Models.parse(assignment, assignment.split("=", 2)[0]));
-        if (srsModels.isPresent() && !multiSrs) throw unsupported("SETTINGS.srsModelAssignment requires --multiSrs");
+        if (srsModels.isPresent() && !multiSrs) throw unsupported("SETTINGS.srsModelAssignment requires multiple CRS support");
         srsModels = srsModels.filter(pair -> !Collections.disjoint(models, pair.names()));
         if (srsModels.isPresent() && !srsModels.orElseThrow().names().containsAll(models)) {
             throw unsupported("unrelated models selected with CRS pair: " + srsModels.orElseThrow().original());

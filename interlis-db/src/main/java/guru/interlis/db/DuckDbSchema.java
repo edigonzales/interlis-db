@@ -62,7 +62,7 @@ final class DuckDbSchema extends SchemaDialect {
     // The reference allocates equal space to each component, reserving one digit for collisions.
     private String indexName(String table, List<String> columns, String suffix) {
         int width = (nameLength - suffix.length() - 2) / (columns.size() + 1) - 1;
-        if (width < 1) throw new DbException("Index on " + table + " exceeds --maxNameLength");
+        if (width < 1) throw new DbException("Index on " + table + " exceeds maximum identifier length");
         var name = new StringJoiner("_").add(SqlNames.shorten(table, width));
         for (String column : columns) name.add(SqlNames.shorten(column, width));
         String base = Ili2dbLayout.foldedName(name.add(suffix).toString());

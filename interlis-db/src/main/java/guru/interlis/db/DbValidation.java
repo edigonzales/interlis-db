@@ -4,7 +4,6 @@ import guru.interlis.execution.CancellationToken;
 import guru.interlis.transfer.TransferEvent;
 import guru.interlis.transfer.TransferReader;
 import guru.interlis.validation.*;
-import guru.interlis.validation.jts.JtsGeometryEngine;
 
 import java.sql.SQLException;
 import java.util.Map;
@@ -19,7 +18,6 @@ final class DbValidation implements AutoCloseable {
     private final boolean round;
     private final InMemoryValidationStorage storage;
     private final DatasetValidationSession session;
-    private final boolean roundArcSupports;
     private final boolean externalModelPaths;
     private final java.io.PrintWriter diagnostics;
     private final ValidationPolicy.Findings findings;
@@ -27,16 +25,15 @@ final class DbValidation implements AutoCloseable {
     private int inputs;
 
     DbValidation(Database db, DbMapping mapping, boolean validate, boolean round, boolean partial, CancellationToken token,
-                 java.util.Set<TransferRule> rules, boolean standaloneCheck, java.io.PrintWriter diagnostics, ValidationPolicy policy) {
-        stored = validate && rules.contains(TransferRule.STORED_REFERENCES) ? new ValidationReferences(db, mapping, token) : null;
-        roundArcSupports = rules.contains(TransferRule.ARC_ROUNDING);
-        externalModelPaths = rules.contains(TransferRule.EXTERNAL_MODEL_PATHS) && !standaloneCheck;
+                 boolean standaloneCheck, java.io.PrintWriter diagnostics, ValidationPolicy policy) {
+        stored = validate ? new ValidationReferences(db, mapping, token) : null;
+        externalModelPaths = !standaloneCheck;
         this.diagnostics = diagnostics;
         this.mapping = mapping;
         this.token = token;
         this.round = round;
         if (validate || round) {
-            var bindings = RuntimeBindings.empty().withGeometry(rules.contains(TransferRule.BOUNDARY_CONTACTS) ? new BoundaryGeometry() : JtsGeometryEngine.standard());
+            var bindings = RuntimeBindings.empty().withGeometry(new BoundaryGeometry());
             ValidationPlanningResult result;
             try {
                 result = policy.config().isPresent() ? ValidatorConfig.plan(mapping, bindings, policy.config().get())
@@ -49,7 +46,7 @@ final class DbValidation implements AutoCloseable {
             }
             plan = ready.plan();
         } else plan = null;
-        boolean openReferences = rules.contains(TransferRule.STORED_REFERENCES) && mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.EXTERNAL_REFERENCE_TEXT);
+        boolean openReferences = mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.EXTERNAL_REFERENCE_TEXT);
         var options = new DatasetOptions(ValidationOptions.defaults().withNumericRounding(round),
                 partial ? DatasetScope.PARTIAL_DATASET : DatasetScope.SUPPLIED_DATASET);
         try {
@@ -85,8 +82,7 @@ final class DbValidation implements AutoCloseable {
                 if (event instanceof TransferEvent.StartBasket basket) {
                     current = selection.includes(mapping.plan(), basket) ? basket : null;
                 } else if (event instanceof TransferEvent.ObjectEvent object && current != null) {
-                    event = !roundArcSupports ? plan.roundNumbers(current, object, token)
-                            : plan.roundNumbersIncludingArcSupports(current, object, token);
+                    event = plan.roundNumbersIncludingArcSupports(current, object, token);
                 }
             }
             receiver.accept(event);

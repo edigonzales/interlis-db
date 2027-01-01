@@ -38,7 +38,7 @@ record JdbcParameters(String user, String password, Map<String, String> properti
                 case "sslrootcert", "sslcert", "sslkey" -> postgres && !value.isBlank();
                 default -> false;
             };
-            if (!valid) throw new DbException("Unsupported or invalid JDBC property in --dbparams");
+            if (!valid) throw new DbException("Unsupported or invalid JDBC property in the JDBC parameters");
             result.put(key, value);
         }
         return new JdbcParameters(user, password, Map.copyOf(result));

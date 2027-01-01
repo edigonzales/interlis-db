@@ -33,7 +33,7 @@ final class ModelSourceFixtures {
     final Path storedFile;
     final Path middleFile;
     private final Path sharedFile;
-    private final Path typesFile;
+    final Path typesFile;
     private final Path structureFile;
     private final Path libraryFile;
 

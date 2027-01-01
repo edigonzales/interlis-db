@@ -90,7 +90,7 @@ final class FileGdbBackend implements BackendProvider {
                 boolean stored = storedMeasurements(connection);
                 if (explicit != null && measurements != stored)
                     throw new DbException(
-                            "--disableGeometryFields conflicts with the existing FileGDB layout");
+                            "Disabling geometry fields conflicts with the existing FileGDB layout");
                 measurements = stored;
             }
             var db =

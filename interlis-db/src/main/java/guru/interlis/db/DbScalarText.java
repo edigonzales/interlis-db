@@ -81,7 +81,7 @@ final class DbScalarText {
 
     static Set<SymbolRef> rawSlots(DbMapping mapping) {
         if (!mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.SCALAR_TEXT)) {
-            throw new DbException("--raw-scalar-text requires SETTINGS.SqlColsAsText=enable");
+            throw new DbException("Raw scalar text requires SETTINGS.SqlColsAsText=enable");
         }
         return mapping.tables().stream().flatMap(table -> table.columns().stream())
                 .filter(column -> column.scalarText(mapping.schemaOptions()))

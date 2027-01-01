@@ -1,6 +1,5 @@
 package guru.interlis.db;
 
-import guru.interlis.db.DatabaseCommand.Profile;
 import guru.interlis.db.PostgisTestServer.Backend;
 import guru.interlis.execution.CancellationToken;
 import guru.interlis.transfer.TransferEvent;
@@ -52,7 +51,7 @@ class ValidationStorageTest {
         assertEquals(empty, counts());
         assertTrue(run(1, "--import", a + ";" + b).contains("UNIQUE"));
         assertEquals(empty, counts());
-        assertTrue(run(1, "--import", "--baskets", "one-basket", a + ";" + b).contains("Incomplete validation scope"));
+        assertTrue(run(5, "--import", "--baskets", "one-basket", a + ";" + b).contains("Incomplete validation scope"));
         assertEquals(empty, counts());
         run(1, "--import", a + ";" + broken);
         assertEquals(empty, counts());
@@ -238,7 +237,7 @@ class ValidationStorageTest {
                 language=fr
                 """);
         var err = new StringWriter();
-        int status = Main.run(new String[]{"import", "--gpkg", file.toString(), "--config", config.toString(), data.toString()},
+        int status = Main.run(new String[]{"import", "--backend", "gpkg", "--db-file", file.toString(), "--config", config.toString(), data.toString()},
                 new PrintWriter(err), new PrintWriter(err), null, CancellationToken.none());
         assertEquals(1, status, err.toString());
         assertTrue(err.toString().contains("Montant positif requis"), err.toString());
@@ -253,15 +252,15 @@ class ValidationStorageTest {
         assertTrue(log.contains("Absent"), log);
         assertEquals(empty, counts());
         String original = Files.readString(messages);
-        run(1, "--export", "--validConfig", config.toString(), messages.toString());
+        run(2, "--export", "--validConfig", config.toString(), messages.toString());
         for (var input : List.of(config, messages, base)) {
-            String inactive = run(1, "--export", "--metaConfig", job.toString(), input.toString());
-            assertTrue(inactive.contains("separate from"), inactive);
+            String inactive = run(2, "--export", "--metaConfig", job.toString(), input.toString());
+            assertTrue(inactive.contains("Output conflicts"), inactive);
         }
         var output = new StringWriter();
-        assertEquals(1, Main.run(new String[]{"export", "--gpkg", file.toString(), "--config", config.toString(), messages.toString()},
+        assertEquals(2, Main.run(new String[]{"export", "--backend", "gpkg", "--db-file", file.toString(), "--config", config.toString(), "--output", messages.toString()},
                 new PrintWriter(output), new PrintWriter(output), null, CancellationToken.none()));
-        assertTrue(output.toString().contains("separate from"), output.toString());
+        assertTrue(output.toString().contains("Output conflicts"), output.toString());
         assertEquals(original, Files.readString(messages));
         run(0, "--import", "--disableValidation", data.toString());
         log = run(1, "--validate", "--metaConfig", job.toString());
@@ -286,7 +285,7 @@ class ValidationStorageTest {
         var args = new ArrayList<>(db.referenceOptions());
         args.addAll(List.of(arguments));
         var error = new StringWriter();
-        int result = Ili2dbCli.run(db.postgis ? Profile.ILI2PG : Profile.ILI2GPKG, args.toArray(String[]::new),
+        int result = FixtureArguments.run(db.postgis ? "postgis" : "gpkg", args.toArray(String[]::new),
                 new PrintWriter(error, true), CancellationToken.none());
         assertEquals(expected, result, () -> arguments[0] + " " + error);
         return error.toString();

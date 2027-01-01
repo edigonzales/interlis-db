@@ -185,7 +185,7 @@ record StoredLayout(Map<String, String> classNames, Set<String> unselectedOwners
                 stmt.setString(1, Ili2dbLayout.PREFIX + Ili2dbLayout.SRID_PROPERTY);
                 stmt.setString(2, Ili2dbLayout.PREFIX + Ili2dbLayout.GEOMETRY_TYPE_PROPERTY);
                 try (var rows = stmt.executeQuery()) {
-                    if (rows.next()) throw new DbException("Geometry columns require --defaultSrsAuth EPSG");
+                    if (rows.next()) throw new DbException("Geometry columns require the default CRS authority EPSG");
                 }
             }
         }

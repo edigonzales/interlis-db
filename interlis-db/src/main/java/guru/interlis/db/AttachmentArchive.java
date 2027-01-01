@@ -38,7 +38,7 @@ final class AttachmentArchive implements AutoCloseable {
                 }
                 if (entry.isDirectory()) continue;
                 if (base == null && !name.toLowerCase(Locale.ROOT).endsWith(".xtf")) {
-                    throw new DbException("ZIP attachments require --attachmentsPath");
+                    throw new DbException("ZIP attachments require an attachment directory");
                 }
                 var target = work.resolve(name);
                 Files.createDirectories(target.getParent());

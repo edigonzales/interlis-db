@@ -310,6 +310,6 @@ final class SchemaDelta {
     }
 
     private static DbException extensionChange(String table, String path, String reason) {
-        return new DbException("--add-models would change existing table " + table + " for " + path + " (requires " + reason + ")");
+        return new DbException("Schema extension would change existing table " + table + " for " + path + " (requires " + reason + ")");
     }
 }

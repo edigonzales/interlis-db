@@ -35,8 +35,8 @@ final class MutationSafetyTest {
         cli.addAll(List.of("--modeldir", "%ILI_FROM_DB"));
         cli.addAll(List.of(args));
         var error = new StringWriter();
-        var profile = db.postgis() ? DatabaseCommand.Profile.ILI2PG : DatabaseCommand.Profile.ILI2GPKG;
-        assertEquals(expected, Ili2dbCli.run(profile, cli.toArray(String[]::new),
+        var profile = db.postgis() ? "postgis" : "gpkg";
+        assertEquals(expected, FixtureArguments.run(profile, cli.toArray(String[]::new),
                 new PrintWriter(error, true), token), () -> List.of(args) + " " + error);
         return error.toString();
     }
@@ -72,7 +72,7 @@ final class MutationSafetyTest {
         run(1, "--import", "--deleteData", "--dataset", "live", next.toString());
         run(1, "--import", "--deleteData", "--topics", "Inventory.Unknown", next.toString());
         run(1, "--replace", "--dataset", "live", "--baskets", "unknown", next.toString());
-        run(1, "--delete", "--dataset", "live", "--baskets", "unknown");
+        run(2, "--delete", "--dataset", "live", "--baskets", "unknown");
         run(1, "--update", "--dataset", "live", live.toString());
         assertEquals(original, snapshot());
 
@@ -83,7 +83,7 @@ final class MutationSafetyTest {
             var args = new ArrayList<>(List.of(operation, "--dataset", "live", "--preScript", pre.toString(),
                     "--postScript", post.toString()));
             if (!operation.equals("--delete")) args.addAll(List.of("--importBid", "--importTid", live.toString()));
-            assertTrue(run(1, args.toArray(String[]::new)).contains("SQL code"));
+            assertTrue(run(3, args.toArray(String[]::new)).contains("SQL code"));
             assertEquals(original, snapshot());
         }
 
@@ -91,10 +91,10 @@ final class MutationSafetyTest {
                 "--importBid", "--importTid", "--postScript", post.toString(), next.toString()};
         // Measure cancellation polls up to the second post-script statement, after all payload writes.
         var polls = new AtomicInteger();
-        assertTrue(run(() -> { polls.incrementAndGet(); return false; }, 1, reset).contains("SQL code"));
+        assertTrue(run(() -> { polls.incrementAndGet(); return false; }, 3, reset).contains("SQL code"));
         assertEquals(original, snapshot());
         var remaining = new AtomicInteger(polls.get());
-        run(() -> remaining.decrementAndGet() == 0, 130, reset);
+        run(() -> remaining.decrementAndGet() == 0, 4, reset);
         assertEquals(original, snapshot());
 
         Files.writeString(post, "");
@@ -207,7 +207,7 @@ final class MutationSafetyTest {
             var args = new ArrayList<>(db.referenceOptions());
             args.addAll(List.of("--import", "--doSchemaImport", "--deleteData", "--modeldir", work.toString(), input.toString()));
             var diagnostic = new StringWriter();
-            assertEquals(1, Ili2dbCli.run(DatabaseCommand.Profile.ILI2PG, args.toArray(String[]::new),
+            assertEquals(1, FixtureArguments.run("postgis", args.toArray(String[]::new),
                     new PrintWriter(diagnostic), CancellationToken.none()), diagnostic::toString);
             assertTrue(diagnostic.toString().contains("Nonempty schema without ili2db SETTINGS"), diagnostic::toString);
             assertEquals("control", scalar(sql, "SELECT label FROM " + db.table("entry")));

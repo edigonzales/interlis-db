@@ -32,7 +32,7 @@ final class IlisMeta16SchemaStorageTest {
         var options = new ArrayList<String>();
         if (!profile.equals("newclass")) options.addAll(List.of("--inheritance", profile));
         assertCliFailure(db, "schemaimport", "IlisMeta16", null, source,
-                "IlisMeta16.ModelData requires --create-basket-col", options.toArray(String[]::new));
+                "IlisMeta16.ModelData requires a basket column", options.toArray(String[]::new));
         assertMissingTarget(db);
         options.addAll(List.of("--create-basket-col", "--create-tid-col"));
         assertCliFailure(db, "schemaimport", "IlisMeta16", null, source,

@@ -14,8 +14,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Set;
-import static guru.interlis.db.TransferRule.*;
 
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
@@ -24,21 +22,15 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 final class DatabaseApplication {
     private final JobResult result;
     private final Request request;
-    private final Set<TransferRule> rules;
     private final java.io.PrintWriter diagnostics;
     private final String password;
     private final CancellationToken cancellation;
 
-    DatabaseApplication(Set<TransferRule> rules, Request request, String password, CancellationToken cancellation, java.io.PrintWriter diagnostics) {
-        this(rules, request, password, cancellation, diagnostics, new JobResult());
-    }
-
-    DatabaseApplication(Set<TransferRule> rules, Request request, String password, CancellationToken cancellation,
+    DatabaseApplication(Request request, String password, CancellationToken cancellation,
                         java.io.PrintWriter diagnostics, JobResult result) {
         this.result = result;
         this.diagnostics = diagnostics;
         this.request = request;
-        this.rules = Set.copyOf(rules);
         this.password = password;
         this.cancellation = cancellation;
     }
@@ -146,19 +138,7 @@ final class DatabaseApplication {
         var schema = create.schema();
         db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
         var settings = StoredLayout.readSettings(db, request.models());
-        if (request.command() instanceof ExtendSchema legacy && !rules.contains(STORED_MAPPING)) {
-            boolean smart = settings.inheritance() != DbInheritance.Profile.NEW_CLASS;
-            if ((smart && !settings.sqlEnableNull()) || settings.defaultEpsg() == 0
-                    || (legacy.explicitEpsg() && schema.defaultEpsg() != settings.defaultEpsg())
-                    || (legacy.explicitLayout() && schema.splitGeometries() != settings.splitGeometries())
-                    || (schema.multiSrs() && !settings.multiSrs())
-                    || (schema.createGeometryIndexes() && !settings.createGeometryIndexes())
-                    || !settings.schemaOptions().containsAll(schema.schemaOptions())) {
-                throw new DbException("Schema options conflict with the existing ili2db SETTINGS");
-            }
-        } else {
-            Ili2dbSchemaOptions.checkStored(create, settings);
-        }
+        Ili2dbSchemaOptions.checkStored(create, settings);
         if (schema.file() == null) return; // A combined import may use only %ILI_FROM_DB.
         var sources = SchemaSources.read(settings.srsModels().map(DbCrsPair.Models::names).orElse(request.models()),
                 schema.file(), schema.modelFiles(), create.metadata(),
@@ -192,20 +172,20 @@ final class DatabaseApplication {
         var target = request.target();
         for (var model : create.crs().models().keySet()) {
             if (sources.compiled().plan().models().stream().noneMatch(m -> m.name().declared().last().equals(model))) {
-                throw new DbException("Unknown model in --modelSrsCode: " + model);
+                throw new DbException("Unknown model in model CRS assignments: " + model);
             }
         }
         var plan = SchemaPlan.plan(sources, target.profile(), options.splitGeometries(), create.crs(),
                 options.multiSrs(), create.srsModels(), new SqlNames(create.names()), create.inheritance(), create.transformations(),
                 create.strokeArcs(), create.enumOptions(), options.schemaOptions(), create.sqlNotNull(), cancellation)
                 .withSequence(options.sequence());
-        // Native strict SQL mode promises one required column per geometry. The compatible
-        // starters also allow a nullable group of alternative columns for a deferred generic.
+        // Strict nullability requires a single non-null geometry column. A deferred generic
+        // uses a group of alternative nullable columns under model-driven nullability.
         if (create.nullability() == DatabaseCommand.Nullability.STRICT) {
             for (var table : plan.addedTables()) {
                 for (var column : table.columns()) {
                     if (column.domainBinding().isPresent()) {
-                        throw DbMapping.unsupported("--sql-not-null at " + column.slot().name().declared());
+                        throw DbMapping.unsupported("strict nullability at " + column.slot().name().declared());
                     }
                 }
             }
@@ -240,12 +220,6 @@ final class DatabaseApplication {
 
     private void applyAddition(Database db, LayoutSettingsCodec.Settings settings, SchemaSources sources,
                                List<String> newRoots) throws SQLException {
-        if (!rules.contains(STORED_MAPPING) && !Ili2dbLayout.T_ID.equalsIgnoreCase(settings.rowIdColumn())) {
-            throw new DbException("--add-models requires the standard T_Id primary key");
-        }
-        if (!rules.contains(STORED_MAPPING) && !settings.sqlEnableNull() && settings.schemaOptions().contains(Ili2dbLayout.SchemaOption.MANDATORY_CHECKS)) {
-            throw DbMapping.unsupported("extending strict schemas with active mandatory checks");
-        }
         var delta = SchemaDelta.plan(db, newRoots, sources, settings, cancellation);
         delta.apply(db, cancellation);
     }
@@ -259,21 +233,21 @@ final class DatabaseApplication {
         if (mode == WriteMode.RESET) {
             db.lock(() -> Ili2dbLayout.METADATA_TABLES.stream().map(db::technicalTable).toList());
         }
-        var roots = rules.contains(BOUND_MODELS) && request.modelOrigin() == Origin.HEADER
+        var roots = request.modelOrigin() == Origin.HEADER
                 ? StoredLayout.headerRoots(db, request.models(), cancellation) : request.models();
         var mapping = DbSchemaReader.read(db, roots, cancellation);
         requireDataset(mapping, dataset != null);
-        if (rules.contains(REQUIRE_TID_COLUMN) && delivery.importTid() && !mapping.storesTransferTids()) {
+        if (delivery.importTid() && !mapping.storesTransferTids()) {
             throw new DbException("TID import requires a T_Ili_Tid column");
         }
-        DbTransfer.importData(db, mapping, dataset, delivery, mode, rules,
+        DbTransfer.importData(db, mapping, dataset, delivery, mode,
                 request.modelOrigin() == Origin.COMMAND_LINE, diagnostics,
                 request.execution().validation(), cancellation);
     }
 
     private static void requireDataset(DbMapping mapping, boolean requested) {
         if (!mapping.hasBasketColumn() && requested) {
-            throw new DbException("Dataset operations require a schema created with --create-basket-col");
+            throw new DbException("Dataset operations require a schema with a basket column");
         }
     }
 
@@ -311,7 +285,7 @@ final class DatabaseApplication {
         }
         requireDataset(mapping, !query.datasets().isEmpty());
         if ((!query.baskets().isEmpty() || !query.topics().isEmpty()) && !mapping.hasBasketColumn()) {
-            throw new DbException("Basket or topic export requires a schema created with --create-basket-col");
+            throw new DbException("Basket or topic export requires a schema with a basket column");
         }
         if (requested.hasCombinedFilters()) ExportBaskets.checkScope(db, requested, cancellation);
         if (temporary == null) {
@@ -321,8 +295,7 @@ final class DatabaseApplication {
         try (var output = new BufferedOutputStream(Files.newOutputStream(temporary));
              TransferWriter writer = switch (mapping.version()) {
                  case ILI23 -> Xtf23Writer.forIli2db(mapping.plan(), output);
-                 case ILI24 -> !rules.contains(TRANSFER_DOMAINS) ? new Xtf24Writer(mapping.plan(), output)
-                         : Xtf24Writer.forIli2db(mapping.plan(), output);
+                 case ILI24 -> Xtf24Writer.forIli2db(mapping.plan(), output);
              }) {
             emit(db, mapping, models, query, DbTransfer.output(writer, cancellation));
         }
@@ -332,9 +305,9 @@ final class DatabaseApplication {
             throws SQLException {
         try (var validation = new DbValidation(db, mapping, query.validate(), query.validate(),
                 !query.baskets().isEmpty() || !query.topics().isEmpty(), cancellation,
-                rules, request.command() instanceof ValidateData, diagnostics,
+                request.command() instanceof ValidateData, diagnostics,
                 request.execution().validation())) {
-            validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, rules, query.ids())
+            validation.query(sink, receiver -> new DbEventSource(db, mapping, receiver, cancellation, query.ids())
                     .emit(models, query.datasets(), query.baskets(), query.topics(), query.exportModels(),
                             query.domains(), query.crsModel()));
         }

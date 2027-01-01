@@ -45,7 +45,7 @@ final class ImportSession implements AutoCloseable {
     }
 
     record Options(String dataset, String fallbackName, WriteMode mode, boolean rawScalarText,
-                   boolean multipleFiles, InputSelection selection, boolean importTid, boolean importBid, boolean ili2db, boolean legacyTimestamp) { }
+                   boolean multipleFiles, InputSelection selection, boolean importTid, boolean importBid) { }
 
     private record AuditStamp(Timestamp time, String user) { }
 
@@ -87,7 +87,7 @@ final class ImportSession implements AutoCloseable {
                 table.object().kind() != guru.interlis.model.SymbolKind.CLASS || table.subtype()
                         || !table.secondaryGeometries().isEmpty() || !table.directCollections().isEmpty()
                         || table.columns().stream().anyMatch(column -> !column.simpleScalar() && !column.kind().geometry()))) {
-            throw new DbException("--importBatchSize requires flat classes without dependent writes");
+            throw new DbException("Batched import requires flat classes without dependent writes");
         }
         statements = new ImportStatements(db, mapping);
         importStatistics = mapping.schemaOptions().contains(Ili2dbLayout.SchemaOption.IMPORT_TABS);

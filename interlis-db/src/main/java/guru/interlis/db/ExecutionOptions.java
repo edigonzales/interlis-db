@@ -8,24 +8,10 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /** Resolved local scripts and JDBC hints. Script contents never appear in request diagnostics. */
 record ExecutionOptions(List<String> before, List<String> after, int fetchSize, int batchSize, ValidationPolicy validation, JobOutputs outputs) {
     static final ExecutionOptions DEFAULT = new ExecutionOptions(List.of(), List.of(), 0, 1, ValidationPolicy.DEFAULT, new JobOutputs());
-
-    static ExecutionOptions resolve(Map<String, String> options, List<String> warnings) throws IOException {
-        return resolve(options, warnings, new JobOutputs(), CancellationToken.none());
-    }
-
-    static ExecutionOptions resolve(Map<String, String> options, List<String> warnings, JobOutputs outputs, CancellationToken token) throws IOException {
-        return new ExecutionOptions(script(options.get("--preScript")), script(options.get("--postScript")),
-                sizeHint(options, "--exportFetchSize", 0), sizeHint(options, "--importBatchSize", 1), ValidationPolicy.resolve(options, warnings, token), outputs);
-    }
-
-    private static int sizeHint(Map<String, String> options, String name, int fallback) {
-        return sizeHint(options.get(name), name, fallback);
-    }
 
     static int sizeHint(String text, String name, int fallback) {
         if (text == null) return fallback;

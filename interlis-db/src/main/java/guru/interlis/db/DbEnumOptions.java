@@ -44,16 +44,12 @@ record DbEnumOptions(boolean itfCodes, boolean textColumns, boolean beautify, Lo
     }
 
     enum Lookup {
-        NONE(null, null), SINGLE("singleTable", "--create-single-enum-tab"),
-        PER_DEFINITION("multiTable", "--create-enum-tabs"), WITH_ID("multiTableWithId", "--create-enum-tabs-with-id");
+        NONE(null), SINGLE("singleTable"), PER_DEFINITION("multiTable"), WITH_ID("multiTableWithId");
 
         final String setting;
 
-        final String option;
-
-        Lookup(String setting, String option) {
+        Lookup(String setting) {
             this.setting = setting;
-            this.option = option;
         }
     }
 }

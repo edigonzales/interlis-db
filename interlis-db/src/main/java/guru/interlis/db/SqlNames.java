@@ -24,9 +24,9 @@ final class SqlNames {
 
         Naming {
             languages = List.copyOf(languages);
-            if (length < 16 || length > 60) throw new DbException("--maxNameLength must be between 16 and 60");
+            if (length < 16 || length > 60) throw new DbException("maximum identifier length must be between 16 and 60");
             if (languages.stream().anyMatch(lang -> !lang.matches("[a-zA-Z][a-zA-Z0-9_-]{0,19}"))) {
-                throw new DbException("Invalid --nameLang");
+                throw new DbException("Invalid name language");
             }
         }
     }
@@ -66,7 +66,7 @@ final class SqlNames {
                     // OBJECTID is reserved for automatic mapping, but 5.5.2 accepts it as an explicit key.
                     || (!rowId.equalsIgnoreCase("objectid") && KEYWORDS.contains(rowId.toUpperCase(Locale.ROOT)))
                     || RESERVED.contains(Ili2dbLayout.foldedName(rowId))) {
-                throw new DbException("Invalid --t_id_Name " + rowId);
+                throw new DbException("Invalid row ID name " + rowId);
             }
         }
     }
@@ -213,7 +213,7 @@ final class SqlNames {
             candidate = base + suffix;
         }
         if (candidate.equalsIgnoreCase(options.rowId())) {
-            throw new DbException("Column " + table + "." + candidate + " conflicts with --t_id_Name " + options.rowId());
+            throw new DbException("Column " + table + "." + candidate + " conflicts with row ID name " + options.rowId());
         }
         return candidate;
     }

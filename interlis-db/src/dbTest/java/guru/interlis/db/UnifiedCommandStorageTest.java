@@ -32,7 +32,7 @@ final class UnifiedCommandStorageTest {
         args.addAll(List.of(options));
         var token = CancellationToken.none();
         try (var job = CommandResolver.resolve(CommandLineParser.parse(args.toArray(String[]::new)), db.password, token)) {
-            job.execute(new PrintWriter(new StringWriter()), token);
+            job.execute(new PrintWriter(new StringWriter()), token, new JobResult());
         }
     }
 

@@ -89,7 +89,7 @@ final class IdentityColumnStorageTest {
             assertEquals("0", scalar(sql, "select count(*) from " + db.table("t_ili2db_dataset")));
             assertEquals("0", scalar(sql, "select count(*) from " + db.table("t_ili2db_basket")));
         }
-        assertCliFailure(db, "import", fixture.model, "named", bad, "require a schema created with --create-basket-col");
+        assertCliFailure(db, "import", fixture.model, "named", bad, "require a schema with a basket column");
     }
 
     private void checkAbstractOid(Target db) throws Exception {

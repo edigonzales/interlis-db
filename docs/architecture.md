@@ -2,9 +2,14 @@
 
 > **Neuer Entwurf für die CLI.** [Variante C](architecture/cli.md) sieht einen einzigen Programmeinstieg vor. Der [Refactoring-Plan AN–AT](development/cli-refactoring-plan.md) beschreibt den Wechsel. Die folgenden Abschnitte dokumentieren das bisherige Ziel mit austauschbaren Startern.
 
-**Entwurf vom 29. Dezember 2026.** Der [heutige Funktionsumfang](usage/database.md) bleibt die verbindliche Beschreibung der CLI. Die folgenden Entscheidungen und Typnamen beschreiben den vorgeschlagenen Umbau. Die [Kompatibilitätsprofile](usage/compatibility.md) sind seit Etappe E für den ersten Referenzjob verfügbar.
-
-Zwei Änderungen sollen unabhängig voneinander möglich sein. Ein bestehender ili2pg-Aufruf soll nach Austausch der Distribution weiterlaufen. Ein Entwickler soll ein weiteres Datenbanksystem anbinden können, ohne die INTERLIS-Vererbung, die Referenzauflösung oder die XTF-Verarbeitung neu zu implementieren.
+Die [CLI 2](architecture/cli.md) löst die bisherigen Starter ab. `Main` ruft
+`CommandLineParser` und `CommandResolver` auf. Eine typisierte `DatabaseCommand.Request`
+enthält Ziel, Modellauswahl, Operation und Ausführungsoptionen. Kennwörter und
+die ursprüngliche Argumentliste gehören nicht in den Auftrag. `DatabaseApplication`
+steuert Transaktion und Veröffentlichung, `DbTransfer` und `DbValidation`
+verarbeiten die Transferereignisse. Die Datenbankadapter werden über
+`BackendRegistry` gebunden. Der Datenbank- und XTF-Austausch mit ili2db bleibt
+das Kompatibilitätsziel. Skripte verwenden die [neue Syntax](usage/database.md).
 
 | Wer eine Änderung plant | Einstieg |
 |---|---|

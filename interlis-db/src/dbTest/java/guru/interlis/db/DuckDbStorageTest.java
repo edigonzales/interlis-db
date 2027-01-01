@@ -25,7 +25,7 @@ final class DuckDbStorageTest {
                 "--modeldir", work.toString(), "--models", "Places"));
         cli.addAll(List.of(arguments));
         var diagnostic = new StringWriter();
-        assertEquals(expected, Ili2dbCli.run(DatabaseCommand.Profile.ILI2DUCKDB, cli.toArray(String[]::new),
+        assertEquals(expected, FixtureArguments.run("duckdb", cli.toArray(String[]::new),
                 new PrintWriter(diagnostic), CancellationToken.none()), diagnostic::toString);
         return diagnostic.toString();
     }
@@ -112,7 +112,7 @@ final class DuckDbStorageTest {
                 END Sensors.
                 """);
         var diagnostic = new StringWriter();
-        assertEquals(0, Ili2dbCli.run(DatabaseCommand.Profile.ILI2DUCKDB, new String[]{
+        assertEquals(0, FixtureArguments.run("duckdb", new String[]{
                 "--dbfile", work.resolve("places.duckdb").toString(), "--dbschema", "survey",
                 "--modeldir", work.toString(), "--models", "Sensors", "--schemaimport", "--strokeArcs",
                 sensors.toString()}, new PrintWriter(diagnostic), CancellationToken.none()), diagnostic::toString);
@@ -200,7 +200,7 @@ final class DuckDbStorageTest {
         run(0, "--schemaimport", "--strokeArcs", "--defaultSrsCode", "2056", "--createTidCol", "--createBasketCol",
                 "--createImportTabs", "--idSeqMin", "101", "--idSeqMax", "104", model.toString());
         var before = snapshot();
-        run(1, "--import", "--dataset", "selected", "--importTid", "--importBid", input.toString());
+        run(3, "--import", "--dataset", "selected", "--importTid", "--importBid", input.toString());
         assertEquals(before, snapshot());
         run(1, "--schemaimport", "--strokeArcs", "--idSeqMax", "999", model.toString());
         assertEquals(before, snapshot());
@@ -208,7 +208,7 @@ final class DuckDbStorageTest {
 
     @Test void rejectsBadGeometryAndPreservesDestination() throws Exception {
         Path model = copy("Places.ili");
-        run(1, "--schemaimport", "--createGeomIdx", "--defaultSrsCode", "2056", model.toString());
+        run(2, "--schemaimport", "--createGeomIdx", "--defaultSrsCode", "2056", model.toString());
         assertFalse(Files.exists(work.resolve("places.duckdb")));
         run(0, "--schemaimport", "--strokeArcs", "--createGeomIdx", "--defaultSrsCode", "2056", model.toString());
         run(0, "--import", copy("Places.xtf").toString());

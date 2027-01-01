@@ -89,8 +89,8 @@ final class MappingParityInteropTest {
         options.addAll(List.of("--modeldir", work.toString()));
         options.addAll(List.of(args));
         var error = new StringWriter();
-        var profile = db.postgis ? DatabaseCommand.Profile.ILI2PG : DatabaseCommand.Profile.ILI2GPKG;
-        assertEquals(0, Ili2dbCli.run(profile, options.toArray(String[]::new), new PrintWriter(error),
+        var profile = db.postgis ? "postgis" : "gpkg";
+        assertEquals(0, FixtureArguments.run(profile, options.toArray(String[]::new), new PrintWriter(error),
                 CancellationToken.none()), () -> args[0] + " " + args[2] + " " + error);
     }
 }

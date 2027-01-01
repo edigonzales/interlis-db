@@ -79,7 +79,7 @@ final class SizeAndArchiveExchangeTest extends DistributionJob {
             run(original, 0, "--export", "--exportTid", "--models", "Simple23", "out.xtf");
             checkFile();
             assertTrue(run(false, 1, "--schemaimport", "--defaultSrsAuth", "EPSG", "Simple23.ili")
-                    .contains("--defaultSrsAuth conflicts"));
+                    .contains("conflict with the existing ili2db SETTINGS (DEFAULT_SRS_AUTH)"));
             String config = "auth" + sequence + ".ini";
             run(false, 0, "--exportMetaConfig", "--models", "Simple23", "--metaConfig", config);
             assertTrue(Files.readString(work.resolve(config)).contains("defaultSrsAuth=epsg"));

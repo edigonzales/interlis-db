@@ -293,7 +293,8 @@ final class SchemaExchangeDistributionInteropTest extends DistributionJob {
                 assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("si23testa_classa1")));
             }
             var prior = catalog();
-            assertTrue(run(false, 1, "--schemaimport", "--maxNameLength", "40", "Simple23.ili").contains("conflicts"));
+            var conflict = run(false, 1, "--schemaimport", "--maxNameLength", "40", "Simple23.ili");
+            assertTrue(conflict.contains("conflict with the existing ili2db SETTINGS (MAX_NAME_LENGTH)"), conflict);
             assertEquals(prior, catalog());
         }
     }

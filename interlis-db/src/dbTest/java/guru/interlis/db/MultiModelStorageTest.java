@@ -71,7 +71,7 @@ final class MultiModelStorageTest {
         assertCliFailure(db, "export", models.warehouse, "mixed", output, "same INTERLIS language version", "--model", other);
         assertArrayEquals(published, Files.readAllBytes(output));
         models.run(db, "export", "warehouse-only", output);
-        assertSingleDelivery(output, version, models.warehouse);
+        assertSingleDelivery(output, version, models.warehouse, models.workshop);
         assertCliSuccess(db, "export", other, "other-version", output);
         assertSingleDelivery(output, otherVersion, other);
     }

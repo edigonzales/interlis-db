@@ -64,7 +64,7 @@ final class PostgisBackend implements BackendProvider {
                 }
                 String namespace = rows.getString(1);
                 String schema = options.schema() != null ? options.schema() : rows.getString(2);
-                if (schema == null) throw new DbException("No current PostgreSQL schema. Specify --dbschema");
+                if (schema == null) throw new DbException("No current PostgreSQL schema. Specify a schema");
                 return new Database(this, connection, schema, access, new SqlDialect.ServerSql(namespace),
                         new JdbcValues.TypedValues(), new PostgisCatalog(),
                         new PostgisGeometry(connection, schema, namespace));

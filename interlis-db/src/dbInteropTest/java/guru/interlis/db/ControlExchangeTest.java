@@ -34,7 +34,9 @@ final class ControlExchangeTest extends DistributionJob {
             run(!original, 0, "--import", "--importTid", "--importBid", "--dataset", "main", "Simple23a.xtf");
             Files.deleteIfExists(work.resolve("out.xtf"));
             run(original, 1, "--export", "--exportTid", "--models", "Simple23", "--models", "%XTF", "out.xtf");
-            run(original, 1, "--export", "--exportTid", "out.xtf");
+            // CLI 2 rejects an unqualified export while resolving the request.
+            var missingSelection = run(original, original ? 1 : 2, "--export", "--exportTid", "out.xtf");
+            if (!original) assertTrue(missingSelection.contains("Expected a model or selection"), missingSelection);
             assertFalse(Files.exists(work.resolve("out.xtf")));
             run(original, 0, "--export", "--exportTid", "--models", "Simple23", "out.xtf");
             verify("Simple23");

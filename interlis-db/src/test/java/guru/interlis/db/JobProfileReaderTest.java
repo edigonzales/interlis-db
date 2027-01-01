@@ -19,7 +19,7 @@ class JobProfileReaderTest {
         global.remove(AttributeTransformation.EXPANDED_ARRAY);
         assertEquals(9, global.size());
         var file = work.resolve("schema.ini");
-        try (var resources = new JobResources(List.of(), null, Map.of(), CancellationToken.none())) {
+        try (var resources = new JobResources(List.of(), null, null, null, false, CancellationToken.none())) {
             for (var inheritance : DbInheritance.Profile.values()) {
                 for (int mask = 0; mask < (1 << global.size()); mask++) {
                     var selected = EnumSet.noneOf(AttributeTransformation.class);
@@ -43,12 +43,12 @@ class JobProfileReaderTest {
     @Test void onlyThePhysicalNullabilitySurvivesInSettings() throws Exception {
         var file = Files.writeString(work.resolve("Survey.ili"),
                 "INTERLIS 2.3; MODEL Survey (en) AT \"https://example.org\" VERSION \"1\" = END Survey.");
-        var nativeArgs = new ArrayList<>(List.of("schemaimport", "--model", "Survey", "--gpkg", "empty.gpkg", file.toString()));
-        var loose = (DatabaseCommand.CreateSchema) Main.resolve(nativeArgs.toArray(String[]::new)).command();
-        nativeArgs.add(1, "--sql-not-null");
-        var strict = (DatabaseCommand.CreateSchema) Main.resolve(nativeArgs.toArray(String[]::new)).command();
-        var request = Ili2dbCli.parse(DatabaseCommand.Profile.ILI2GPKG,
-                "--schemaimport", "--dbfile", "empty.gpkg", file.toString()).resolve(CancellationToken.none());
+        var nativeArgs = new ArrayList<>(List.of("schemaimport", "--model", "Survey", "--backend", "gpkg", "--db-file", "empty.gpkg", "--schema-mode", "create", "--sql-nullability", "nullable", file.toString()));
+        var loose = (DatabaseCommand.CreateSchema) FixtureArguments.request(nativeArgs.toArray(String[]::new)).command();
+        nativeArgs.set(nativeArgs.indexOf("nullable"), "strict");
+        var strict = (DatabaseCommand.CreateSchema) FixtureArguments.request(nativeArgs.toArray(String[]::new)).command();
+        var request = FixtureArguments.resolve("gpkg",
+                "--schemaimport", "--dbfile", "empty.gpkg", file.toString());
         var model = ((DatabaseCommand.EnsureSchema) request.command()).create();
         assertEquals(DatabaseCommand.Nullability.NULLABLE, loose.nullability());
         assertEquals(DatabaseCommand.Nullability.MODEL, model.nullability());
@@ -71,14 +71,14 @@ class JobProfileReaderTest {
         var file = Files.writeString(work.resolve("Survey.ili"),
                 "INTERLIS 2.3; MODEL Survey (en) AT \"https://example.org\" VERSION \"1\" = END Survey.");
         var token = CancellationToken.none();
-        try (var resources = new JobResources(List.of(), null, Map.of(), token)) {
+        try (var resources = new JobResources(List.of(), null, null, null, false, token)) {
             var profile = JobProfileReader.read(job.toString(), resources, new ArrayList<>());
             assertTrue(profile.values().get(JobOption.VALID_CONFIG).reset());
             assertFalse(profile.active().containsKey(JobOption.VALID_CONFIG));
             assertTrue(Ili2dbSchemaOptions.mapping(profile.active()).transformations().isEmpty());
         }
-        var request = Ili2dbCli.parse(DatabaseCommand.Profile.ILI2GPKG, "--schemaimport", "--dbfile",
-                "empty.gpkg", "--metaConfig", job.toString(), "--coalesceJson", file.toString()).resolve(token);
+        var request = FixtureArguments.resolve("gpkg", "--schemaimport", "--dbfile",
+                "empty.gpkg", "--metaConfig", job.toString(), "--coalesceJson", file.toString());
         var create = ((DatabaseCommand.EnsureSchema) request.command()).create();
         assertEquals(DbInheritance.Profile.NEW_CLASS, create.inheritance());
         assertEquals(Set.of(AttributeTransformation.JSON_STRUCTURE), create.transformations());
@@ -88,7 +88,7 @@ class JobProfileReaderTest {
         Path base = Files.writeString(work.resolve("base.ini"), "[ch.ehi.ili2db]\nmodels=M\ncreateFk=true\nimportBid=true");
         Path file = Files.writeString(work.resolve("job.ini"),
                 "\ufeff[CONFIGURATION]\nbaseConfig=file:base.ini\n[ch.ehi.ili2db]\nmodels=NULL\ncreateFk=false");
-        try (var resources = new JobResources(List.of(), null, Map.of(), CancellationToken.none())) {
+        try (var resources = new JobResources(List.of(), null, null, null, false, CancellationToken.none())) {
             var profile = JobProfileReader.read(file.toString(), resources, new ArrayList<>());
             assertEquals(new JobProfileReader.Value(file.toRealPath(), "NULL"), profile.values().get(JobOption.MODELS));
             assertEquals(base.toRealPath(), profile.values().get(JobOption.IMPORT_BID).source());

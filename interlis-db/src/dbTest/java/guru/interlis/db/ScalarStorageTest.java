@@ -373,7 +373,9 @@ final class ScalarStorageTest {
                 "--enable-native-access=org.xerial.sqlitejdbc", "--module-path", modules,
                 "--module", "guru.interlis.db/guru.interlis.db.Main",
                 operation, "--model", model, "--dataset", dataset));
-        command.addAll(db.nativeOptions());
+        command.addAll(db.productOptions());
+        DbTestSupport.addFixtureOptions(command, operation, List.of());
+        if (operation.equals("export")) command.add("--output");
         command.add(path.toString());
         Path log = Files.createTempFile(path.getParent(), "native-zone-", ".log");
         var builder = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile());

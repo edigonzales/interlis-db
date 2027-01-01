@@ -23,15 +23,11 @@ final class JobResources implements AutoCloseable {
     private HostRepositories.Access access;
     private final Map<URI, DatasetIndex> datasets = new HashMap<>();
 
-    JobResources(List<String> dirs, Path input, Map<String, String> options, CancellationToken token) {
-        this(dirs, input, options.get("--proxy"), options.get("--proxyPort"), false, token);
-    }
-
     JobResources(List<String> dirs, Path input, String host, String port, boolean offline, CancellationToken token) {
         this.offline = offline;
         this.token = token;
         if (port != null && host == null) {
-            throw new DbException("--proxyPort requires --proxy");
+            throw new DbException("A proxy port requires a proxy host");
         }
         proxy = host != null ? new RepositoryProxyConfiguration.HttpProxy(
                 host, Integer.parseInt(port == null ? "80" : port))

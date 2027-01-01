@@ -106,6 +106,8 @@ tasks.named('test') {
     jvmArgs '--enable-native-access=duckdb.jdbc,org.xerial.sqlitejdbc'
 }
 
+sourceSets.test.java.srcDir('src/cliTest/java')
+
 testing.suites {
     dbTest(JvmTestSuite)
 
@@ -131,6 +133,7 @@ testing.suites {
     matching { it.name in ['dbTest', 'dbInteropTest'] }.configureEach {
         useJUnitJupiter(libs.versions.junit.get())
         sources.java.srcDir('src/dbTestSupport/java')
+        sources.java.srcDir('src/cliTest/java')
         sources.resources.srcDir('src/dbTestSupport/resources')
         dependencies {
             implementation project()
@@ -178,8 +181,6 @@ publishing.publications.mavenJava {
     artifact(tasks.named('distZip')) { classifier = 'bin' }
 }
 
-// Preserve the archive layout expected by existing java -jar jobs.
-def starters = ['ili2gpkg', 'ili2pg', 'ili2duckdb']
 if (providers.gradleProperty('filegdb4jDir').isPresent()) {
     configurations.create('fileGdbDriver')
     dependencies.add('fileGdbDriver', 'ch.so.agi:filegdb4j-jdbc:0.1.0-SNAPSHOT')
@@ -191,66 +192,10 @@ if (providers.gradleProperty('filegdb4jDir').isPresent()) {
     distributions.main.contents.into('lib') { from configurations.fileGdbDriver }
     tasks.named('startScripts') { classpath += configurations.fileGdbDriver }
     tasks.named('run') { classpath += configurations.fileGdbDriver }
-    starters.add('ili2filegdb')
-}
-starters.each { tool ->
-    def name = "${tool}-${ili2dbReferenceVersion}"
-    def dependencies = configurations.runtimeClasspath.filter { tool == 'ili2duckdb' || !it.name.startsWith('duckdb_jdbc-') }
-    if (tool == 'ili2filegdb') dependencies = dependencies + configurations.fileGdbDriver
-    def launcher = tasks.register("${tool}Launcher", Jar) {
-        dependsOn tasks.jar, configurations.runtimeClasspath
-        archiveFileName = "${name}.jar"
-        destinationDirectory = layout.buildDirectory.dir('launchers')
-        def libraries = dependencies + files(tasks.jar)
-        inputs.files(libraries).withPathSensitivity(PathSensitivity.NAME_ONLY)
-        doFirst {
-            manifest.attributes('Main-Class': "guru.interlis.db.${tool.capitalize()}",
-                    'Implementation-Title': 'interlis-db', 'Implementation-Version': project.version,
-                    'Enable-Native-Access': 'ALL-UNNAMED',
-                    'Class-Path': libraries.files.collect { "libs/${it.name}" }.sort().join(' '))
-        }
-    }
-    def distribution = tasks.register("${tool}Zip", Zip) {
-        archiveFileName = "${name}.zip"
-        from launcher
-        into('libs') {
-            from tasks.jar
-            from dependencies
-        }
-        from rootProject.file('LICENSE')
-        into('licenses') {
-            from rootProject.file('packaging/licenses')
-            from rootProject.file('testdata/reference/unicode/17.0.0/UNICODE-LICENSE.txt')
-        }
-    }
-    tasks.assemble.dependsOn(distribution)
 }
 
-// Integration tests unpack the application archive once. Only test data is writable by each job.
-def candidateScripts = tasks.register('candidateScripts', CreateStartScripts) {
-    def current = tasks.named('startScripts').get()
-    applicationName = current.applicationName
-    mainModule = application.mainModule
-    mainClass = 'guru.interlis.db.CommandHost'
-    defaultJvmOpts = application.applicationDefaultJvmArgs
-    classpath = current.classpath
-    outputDir = layout.buildDirectory.dir('candidateScripts').get().asFile
-}
-def productZip = tasks.register('candidateZip', Zip) {
-    archiveClassifier = 'candidate'
-    destinationDirectory = layout.buildDirectory.dir('verification')
-    into("interlis-db-${project.version}") {
-        into('bin') {
-            from candidateScripts
-            filePermissions { unix('rwxr-xr-x') }
-        }
-        into('lib') {
-            from tasks.jar
-            from configurations.runtimeClasspath
-            if (providers.gradleProperty('filegdb4jDir').isPresent()) from configurations.fileGdbDriver
-        }
-    }
-}
+// Exercise the exact archive delivered to users.
+def productZip = tasks.named('distZip')
 def testInstallDir = layout.buildDirectory.dir('test-install')
 def testInstall = tasks.register('testInstall', Sync) {
     dependsOn productZip

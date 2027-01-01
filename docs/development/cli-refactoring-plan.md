@@ -1,35 +1,31 @@
 # Refactoring-Plan AN–AT · Eine CLI für interlis-db
 
-**Vorschlag für die nächste inkompatible CLI-Version** · [Architektur und Zielsyntax](../architecture/cli.md) · [Vollständige Migrationstabelle](cli-migration.csv)
+**CLI 2 und JSON 1** · [Architektur und Zielsyntax](../architecture/cli.md) · [Vollständige Migrationstabelle](cli-migration.csv)
 
 Ausgangslage ist [main, 13b037e](https://github.com/edigonzales/interlis-db/tree/13b037e0495410a7f133d9ef3e17a510cf5511a4).
 Die Etappennamen setzen die [bisherige Paritätsarbeit](feature-parity-plan.md) fort.
 Der Wechsel betrifft die öffentliche Prozessschnittstelle. Bestehende Datenbanken,
 SDK-Verträge und die INI-Dateiformate brauchen keine neue Version.
 
-## Stand nach AS
+## Stand nach AT
 
-AN bis AS sind intern umgesetzt. [Tests und Gegenproben](testing.md#cli-umbau-ab-an)
-beschreiben den geprüften Stand. Die bisherigen Starter und die native CLI bleiben
-öffentlich unverändert. Die neue Grammatik ist ausschliesslich aus dem Modul heraus
-erreichbar. `CommandLineParser` und `CommandResolver` erzeugen bereits alle Auftragsarten
-ohne Datenbankzugriff. Die Ausführung verwendet dieselbe Anwendungsschicht.
-`extend` erfordert einen verwalteten Bestand, `ensure` kann ihn anlegen.
-`UnifiedCommandStorageTest` prüft beide Anbieter, Profilwiederholung, bestehende IDs,
-Basketbezüge, abgelehnte Nachskripte und die atomare Veröffentlichung.
+`interlis-db` ist die einzige ausführbare Produktoberfläche. CLI-Vertrag 2 und
+JSON-Format 1 sind über `interlis-db version --json` abfragbar. Die Namen früherer
+Starter und alter Optionen sind kein Teil der Produktsyntax. Die Umstellung von
+Skripten ist in der [Migrationstabelle](cli-migration.csv) dokumentiert.
 
-`CommandHostTest` und `CommandOutcomeTest` prüfen den Prozessvertrag einschliesslich
-Exitcodes 0–5, Offline-Erklärung, Protokollzielen und Rollback. Für die
-[Prüfinstallation](testing.md#cli-2-mit-dem-installierten-archiv-vergleichen) startet
-die Austauschmatrix das entpackte `bin/interlis-db`. Die bisherige öffentliche
-Distribution bleibt für den Rückwechsel erhalten.
+`CommandLineParser` und `CommandResolver` binden Befehle vor dem Datenbankzugriff.
+Der Auftrag enthält weder eine Starterkennung noch rohe Argumente.
+`MainTest` und `CommandOutcomeTest` prüfen Rückgabewerte, Offline-Erklärung,
+Protokollziele und Rollback. `CommandBoundaryTest` überwacht die Trennung von
+Syntax und Datenbanklogik. Die [Austauschmatrix](testing.md#cli-2-mit-dem-installierten-archiv-vergleichen)
+verwendet `distZip` und die unveränderten Referenzarchive. Der Rückwechsel auf die
+vorherige Installation erfordert eine separat aufbewahrte Distribution.
 
-Die Kennung des bisherigen Starters bleibt bis zur Vereinheitlichung der Ausführung
-ein eigener Parameter der bisherigen Aufrufwege. Der neue Auftrag trägt keine
-Starterkennung und keine rohen Argumente. Repositorys aus einem Auftragsprofil
+Repositorys aus einem Auftragsprofil
 dürfen weiterhin keinen Netzzugriff freischalten. Online erfordern entfernte Quellen
 eine direkte Angabe per `--repository`. Offline sind geprüfte SDK-Cacheinträge zulässig.
-Für PostgreSQL akzeptiert der Entwurf einfache JDBC-Ziele ohne eingebettete Parameter.
+Für PostgreSQL akzeptiert die CLI einfache JDBC-Ziele ohne eingebettete Parameter.
 Zulässige Treibereinstellungen gehören in `--db-params`.
 
 ## Reihenfolge und Lieferumfang

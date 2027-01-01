@@ -9,15 +9,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/** Resolved operations shared by both syntaxes. Passwords are passed separately at execution. */
+/** Resolved database operations. Passwords are passed separately at execution. */
 sealed interface DatabaseCommand {
-    enum Profile { NATIVE, ILI2GPKG, ILI2PG, ILI2DUCKDB, ILI2FILEGDB }
     enum Origin { COMMAND_LINE, ILI, HEADER, STORED }
 
-    record Request(List<String> arguments, BackendRegistry.Target target,
+    record Request(BackendRegistry.Target target,
                    List<String> models, Origin modelOrigin, DatabaseCommand command, ExecutionOptions execution) {
         public Request {
-            arguments = List.copyOf(arguments);
             models = List.copyOf(models);
             if (models.isEmpty() && modelOrigin != Origin.STORED) throw new DbException("no models given");
         }
@@ -51,7 +49,7 @@ sealed interface DatabaseCommand {
 
     record EnsureSchema(CreateSchema create) implements DatabaseCommand { }
 
-    record ExtendSchema(CreateSchema create, boolean explicitEpsg, boolean explicitLayout) implements DatabaseCommand {
+    record ExtendSchema(CreateSchema create) implements DatabaseCommand {
         Schema schema() { return create.schema(); }
     }
 
@@ -100,7 +98,7 @@ sealed interface DatabaseCommand {
     record ExportData(Query query, Path file) implements DatabaseCommand { }
     record ValidateData(Query query) implements DatabaseCommand {
         public ValidateData {
-            if (!query.validate()) throw new DbException("Validation cannot be disabled for --validate");
+            if (!query.validate()) throw new DbException("Validation cannot be disabled for a validation job");
         }
     }
 }

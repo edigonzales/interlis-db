@@ -119,7 +119,7 @@ final class DbMapping {
             for (var table : mapping.tables()) {
                 if (!table.secondaryGeometries().isEmpty() || table.columnBindings().anyMatch(c -> c.kind().geometry())
                         || table.directCollections().stream().flatMap(c -> c.columns().stream()).anyMatch(c -> c.kind().geometry())) {
-                    throw new DbException("Geometry columns require --defaultSrsAuth EPSG");
+                    throw new DbException("Geometry columns require the default CRS authority EPSG");
                 }
             }
         }
@@ -956,7 +956,7 @@ final class DbMapping {
                 .collect(Collectors.toSet());
         if (!multiSrs && plan.topics().stream()
                 .anyMatch(topic -> plan.rootModels().contains(topic.model()) && DbDomains.deferred(topic))) {
-            throw unsupported("deferred generic domains require --multi-srs");
+            throw unsupported("deferred generic domains require multiple CRS support");
         }
         var rules = MappingRules.describe(plan, objects, profile, object -> {
             String topic = object.topic().flatMap(plan::topic).map(value -> allocator.local(value.name().declared())).orElse(null);
@@ -1269,13 +1269,13 @@ final class DbMapping {
                                   Set<Ili2dbLayout.SchemaOption> options) {
         if (options.contains(Ili2dbLayout.SchemaOption.BASKET_COLUMN)) return;
         if (options.contains(Ili2dbLayout.SchemaOption.DATASET_COLUMN)) {
-            throw new DbException("--create-dataset-col requires --create-basket-col");
+            throw new DbException("A dataset column requires a basket column");
         }
         var topics = objects.stream().flatMap(object -> object.topic().stream()).collect(Collectors.toSet());
         for (var topic : plan.topics()) {
             if (!topics.contains(topic.symbol()) && !plan.rootModels().contains(topic.model())) continue;
             if (topic.baseTopic().isPresent() || DbDomains.deferred(topic) || topic.oidRules().stream().anyMatch(OidRule::basket)) {
-                throw new DbException(topic.name().declared() + " requires --create-basket-col");
+                throw new DbException(topic.name().declared() + " requires a basket column");
             }
         }
     }

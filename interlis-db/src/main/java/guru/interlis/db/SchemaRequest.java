@@ -23,7 +23,7 @@ record SchemaRequest(Map<JobOption, String> settings, BackendProfile backend, Li
             var names = pair.orElseThrow().names();
             if (!enabled(MULTI_SRS) || !names.containsAll(selection.names())
                     || selection.origin() == Origin.COMMAND_LINE && !selection.names().equals(List.of(names.getFirst()))) {
-                throw new DbException("--altSrsModel requires --multiSrs and selection of the original model alone");
+                throw new DbException("Alternate CRS model requires multiple CRS support and selection of the original model alone");
             }
             selection = new ModelSelection(names, selection.origin(), selection.languages());
         }
@@ -32,10 +32,10 @@ record SchemaRequest(Map<JobOption, String> settings, BackendProfile backend, Li
         Ili2dbSchemaOptions.FLAGS.forEach((name, flag) -> { if (enabled(name)) flags.add(flag); });
         String authority = settings.getOrDefault(DEFAULT_SRS_AUTH, "EPSG");
         if (!Set.of("EPSG", "epsg").contains(authority)) {
-            throw new DbException("Only EPSG is supported for --defaultSrsAuth");
+            throw new DbException("Only EPSG is supported for the default CRS authority");
         }
         int epsg = settings.containsKey(DEFAULT_SRS_CODE)
-                ? Ili2dbLayout.parseEpsgCode(settings.get(DEFAULT_SRS_CODE), "--defaultSrsCode") : 0;
+                ? Ili2dbLayout.parseEpsgCode(settings.get(DEFAULT_SRS_CODE), "the default EPSG code") : 0;
         Long min = settings.containsKey(ID_SEQ_MIN) ? Long.valueOf(settings.get(ID_SEQ_MIN)) : null;
         Long max = settings.containsKey(ID_SEQ_MAX) ? Long.valueOf(settings.get(ID_SEQ_MAX)) : null;
         if (backend == GeoPackageBackend.PROFILE && (min != null || max != null)) {
@@ -47,7 +47,7 @@ record SchemaRequest(Map<JobOption, String> settings, BackendProfile backend, Li
                 epsg, enabled(MULTI_SRS), flags, backend == GeoPackageBackend.PROFILE
                         ? SchemaPlan.SequenceBounds.DEFAULT : new SchemaPlan.SequenceBounds(min, max));
         if (backend == DuckDbBackend.PROFILE && !enabled(STROKE_ARCS)) {
-            throw new DbException("DuckDB schema creation requires --strokeArcs");
+            throw new DbException("DuckDB schema creation requires arc stroking");
         }
         var lookup = DbEnumOptions.Lookup.NONE;
         for (var key : settings.keySet()) {
@@ -71,7 +71,7 @@ record SchemaRequest(Map<JobOption, String> settings, BackendProfile backend, Li
         }
         int length;
         try { length = Integer.parseInt(settings.getOrDefault(MAX_NAME_LENGTH, "60")); }
-        catch (NumberFormatException e) { throw new DbException("Invalid --maxNameLength"); }
+        catch (NumberFormatException e) { throw new DbException("Invalid maximum identifier length"); }
         var naming = new SqlNames.Naming(length, qualified, JobConfig.list(settings.get(NAME_LANG)), enabled(CREATE_NLS_TAB));
         var specified = EnumSet.noneOf(JobOption.class);
         specified.addAll(explicit);

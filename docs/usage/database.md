@@ -1,8 +1,24 @@
 # Datenaustausch mit ili2db-Schemata
 
-Für das optionale FileGDB-Backend mit `--filegdb` und den Starter `ili2filegdb` gibt es eine [eigene Anleitung zum Entwicklungsstand](../development/filegdb.md).
+Die [CLI 2](../architecture/cli.md) hat einen Einstieg für GeoPackage, PostGIS,
+DuckDB und optional [FileGDB](../development/filegdb.md). Den Anbieter bei jedem
+Aufruf mit `--backend` angeben. `help BEFEHL` zeigt die akzeptierten Optionen.
+Die [Migrationstabelle](../development/cli-migration.csv) enthält auch die alten
+Aufrufnamen. Namen wie `--createBasketCol` in den Abbildungsvergleichen
+bezeichnen die Optionen der ili2db-Referenz. CLI 2 verwendet `--create-basket-col`.
+Bei einer Neuanlage gelten die ili2db-Vorgaben für Vererbung und
+Umformungen. Das frühere native Anlageprofil wählt man explizit mit
+`--schema-mode create --mapping none --sql-nullability nullable --default-epsg 2056`.
+Diese vier Einstellungen bei einem vorhandenen Schema weglassen, sofern das
+gespeicherte Profil übernommen werden soll.
 
-Diese Seite beschreibt die native CLI. Die [kompatiblen Starter](compatibility.md) verwenden eigene Defaults für Schemaanlage, IDs, Rundung und Validierung.
+`schemaimport` verwendet standardmässig `--schema-mode ensure`. Mit `create`
+muss ein neues Ziel angelegt werden können. `extend` setzt einen verwalteten
+Bestand voraus. Der Start der Anwendung führt keine Migration durch.
+`--import-bid --import-tid` bewahrt gewöhnliche Transferkennungen in einem dafür
+angelegten Schema. `--export-id transfer` fordert die gespeicherten Kennungen an,
+`--export-id auto` erlaubt den Rückgriff auf Zeilen-IDs. Standard ist `row`.
+Fachliche OIDs bleiben verbindlich.
 
 Das JVM-Kommando `interlis-db` erstellt ili2db-kompatible Schemata in
 GeoPackage oder PostgreSQL/PostGIS. Es importiert und exportiert XTF-FULL-Transfers
@@ -95,9 +111,9 @@ gesamte Transfer zurückgerollt.
 ```sh
 ./gradlew :interlis-db:installDist
 interlis-db/build/install/interlis-db/bin/interlis-db schemaimport \
-  --gpkg data.gpkg --model Example Example.ili
+  --backend gpkg --db-file data.gpkg --model Example Example.ili
 interlis-db/build/install/interlis-db/bin/interlis-db schemaimport \
-  --pg-url jdbc:postgresql://localhost:5432/geodata --schema example --user editor \
+  --backend postgis --db-url jdbc:postgresql://localhost:5432/geodata --db-schema example --db-user editor \
   --model Example Example.ili
 ```
 
@@ -111,10 +127,9 @@ ID-Vergabe. Namenskollisionen werden anhand des deklarierenden Modells
 aufgelöst.
 Vor dem ersten Schreibzugriff prüft es das Modell und bestimmt die
 Tabellen, Spalten und Metadaten gemäss der Standard-Namensvergabe von 5.5.2.
-Die native CLI benötigt für PostgreSQL eine vorhandene PostGIS-Erweiterung
-und einen
-kleingeschriebenen Schemanamen, den ili2pg unquotiert verwenden kann.
-Der kompatible Starter `ili2pg` kann die [Erweiterungen einrichten](compatibility.md#postgresql-erweiterungen).
+PostGIS wird auf der Zieldatenbank benötigt. Mit `--setup-pg-extensions`
+fordert der Auftrag die Einrichtung von PostGIS und uuid-ossp an. Bereits
+bestätigte Erweiterungen bleiben auch bei einem späteren Rollback erhalten.
 
 Ab `interlis-db 0.3.0-SNAPSHOT` entstehen neue Schemata standardmässig
 ohne `T_basket` und ohne Spalte für gewöhnliche Transferkennungen.
@@ -128,7 +143,7 @@ Speicherung erst über die konkreten Unterklassen fest.
 `TOPIC … EXTENDS …`, `BASKET OID AS` und aufgeschobene generische
 Domänen erfordern `--create-basket-col`. Die Optionen
 `--create-dataset-col` und `--create-unique` für `UNIQUE (BASKET)`
-benötigen ebenfalls die Basket-Spalte. `--add-models` übernimmt
+benötigen ebenfalls die Basket-Spalte. `--schema-mode extend` übernimmt
 beide Einstellungen aus dem bestehenden Schema.
 
 Skripte, die ein Schema für den bisherigen datensatzbezogenen Transfer
@@ -144,7 +159,7 @@ Mit `schemaimport --stroke-arcs` legt `interlis-db` ein neues
 `newClass`- oder Smart2-Schema mit der linearen XY-Speicherung von ili2db
 `--strokeArcs` an. Die Option gilt für Linien und Flächen, einschliesslich
 ihrer Sammlungen. Punkte und Punktsammlungen behalten ihre SQL-Typen.
-`schemaimport --add-models` übernimmt die Einstellung des bestehenden
+`schemaimport --schema-mode extend` übernimmt die Einstellung des bestehenden
 `newClass`-Schemas. Ausgelagerte Geometriespalten können mit einem RTree-
 oder GiST-Index verwendet werden.
 
@@ -170,11 +185,11 @@ Bei eingebetteten Assoziationen mit eigenen Attributen liegen der
 Der Export schreibt eine direkte Referenz für eine Zeile ohne Attributwerte
 und eine eingebettete Referenz, wenn Attributwerte vorliegen.
 Ein mitgeliefertes Ziel-`BID` aus XTF 2.3 wird gemäss Referenzprofil
-beim Export weggelassen. `--add-models` übernimmt die Einstellung.
+beim Export weggelassen. `--schema-mode extend` übernimmt die Einstellung.
 
 `schemaimport --create-fk-idx` entspricht ili2db `--createFkIdx`.
 Es erzeugt Indizes für Basket-, Dataset-, Rollen- und Strukturverweise.
-`--add-models` übernimmt die Einstellung des bestehenden Schemas.
+`--schema-mode extend` übernimmt die Einstellung des bestehenden Schemas.
 `schemaimport --create-fk` entspricht ili2db `--createFk` und legt
 aufgeschobene SQL-Fremdschlüssel an. Die Referenzprüfung der Datenbank
 erfolgt beim Commit der Transaktion.
@@ -262,7 +277,7 @@ existieren. [Werkzeugwechsel und Grenzen](../development/parity-j/README.md).
 `T_ILI2DB_META_ATTRS`. Dazu gehören deklarierte Meta-Attribute,
 Kardinalitäten, Rollenarten und die SQL-Namen der Klassen eines Topics.
 Metadaten von Rollen ohne eigene SQL-Spalte werden ebenfalls gespeichert.
-`--add-models` ergänzt fehlende Einträge und erhält gespeicherte Werte.
+`--schema-mode extend` ergänzt fehlende Einträge und erhält gespeicherte Werte.
 
 Mit `schemaimport --coalesce-catalogue-ref` erzeugt das Kommando die
 kompakte SQL-Abbildung für CHBase-V1-Katalogreferenzen, entsprechend
@@ -276,7 +291,7 @@ Mit `--coalesce-multi-point`, `--coalesce-multi-line` und
 `--coalesce-multi-surface` lassen sich die drei kompakten
 Geometrieabbildungen für XY- und XYZ-Strukturen einzeln aktivieren.
 Die Geometriespalte übernimmt den CRS, die Dimension und die Grenzen
-der Koordinatendomäne der inneren Struktur. `--add-models` übernimmt die
+der Koordinatendomäne der inneren Struktur. `--schema-mode extend` übernimmt die
 gespeicherten Einstellungen auch für neue MultiPoint-Attribute. Bei einem
 Widerspruch zwischen Geometrieregistrierung und Spaltenmetadaten rollt
 die Erweiterung zurück.
@@ -285,18 +300,18 @@ Mit `schemaimport --expand-struct` legt das Kommando ein `newClass`- oder
 Smart2-Schema mit den Fachspalten für `ili2db.mapping=EXPAND` an. In
 Smart2 erhält jede konkrete Eigentümertabelle die zugehörigen Spalten
 für das geerbte Attribut. `update` leert die frei gewordenen Spalten
-einer gekürzten Liste. `--add-models` übernimmt die Einstellung des
+einer gekürzten Liste. `--schema-mode extend` übernimmt die Einstellung des
 bestehenden `newClass`-Schemas.
 
 Mit `schemaimport --coalesce-json` legt das Kommando in einem neuen
 `newClass`-Schema die JSON-Spalten für `ili2db.mapping=JSON` an. Die
-Option lässt sich mit `--expand-struct` kombinieren. `--add-models`
+Option lässt sich mit `--expand-struct` kombinieren. `--schema-mode extend`
 übernimmt beide gespeicherten Einstellungen.
 
 Mit `schemaimport --coalesce-array` erzeugt das Kommando in `newClass` und Smart2
 die Spalten für `ili2db.mapping=ARRAY`. GeoPackage speichert die Arrays
 als JSON-Text, PostGIS als typisierte SQL-Arrays. Die Option ist mit
-`--expand-struct` und `--coalesce-json` kombinierbar. `--add-models`
+`--expand-struct` und `--coalesce-json` kombinierbar. `--schema-mode extend`
 übernimmt im bestehenden `newClass`-Schema die Array-Einstellung.
 In Smart2 liegen geerbte Arrays in den konkreten Eigentümertabellen.
 
@@ -327,20 +342,20 @@ Bei `--createEnumTabsWithId` bestimmt bei einer solchen benannten Domäne
 der konkrete Typ die Lookup-Zeilen in der gemeinsamen Tabelle. Die Zuordnung
 verwendet `thisClass` und `iliCode`. Bestehende IDs bleiben unverändert.
 
-Mit `--create-single-enum-tab` werden die Aufzählungswerte und
+Mit `--enum-tables single` werden die Aufzählungswerte und
 ihre Metadaten in `T_ILI2DB_ENUM` abgelegt, entsprechend ili2db
 `--createSingleEnumTab`. Die Tabelle führt jede Definition mit ihrer
 eigenen Zuordnung von XTF- und ITF-Codes. Bei Inline-Aufzählungen mit
 `EXTENDED` erscheinen die Definitionen, für die das Schema eine
 Fachspalte anlegt. Eine gemeinsam genutzte Basisspalte kann daher XTF-Codes
 enthalten, die in `T_ILI2DB_ENUM` fehlen.
-Mit `--create-enum-tabs` erhält jede Definition eine eigene
+Mit `--enum-tables per-definition` erhält jede Definition eine eigene
 Lookup-Tabelle, entsprechend ili2db `--createEnumTabs`. `CLASSNAME`
 enthält ihren SQL-Namen. Fachspalten verwenden weiterhin die separat
 gewählte Kodierung. Bei Inline-Aufzählungen mit `EXTENDED` führen
 Basis und Erweiterung je eine Lookup-Tabelle mit ihren effektiven Werten,
 auch wenn sie eine Fachspalte teilen.
-`--create-enum-tabs-with-id` erzeugt numerische Fachspalten und
+`--enum-tables with-id` erzeugt numerische Fachspalten und
 Lookup-Tabellen mit `T_Id`, entsprechend ili2db
 `--createEnumTabsWithId`. PostgreSQL verwendet die Schema-Sequenz.
 Ein GeoPackage vergibt die Lookup-IDs innerhalb der jeweiligen Tabelle.
@@ -356,7 +371,7 @@ Lookup-IDs abgewiesen. In diesem Layout speichert ili2db 5.5.2 nur
 Lookup-Zeilen der Basis und scheitert beim Import neuer Codes der
 Erweiterung. Die ITF-Kodierung ist für diese Inline-Erweiterungen
 ebenfalls ausgeschlossen.
-`--add-models` übernimmt die gespeicherten Aufzählungsoptionen.
+`--schema-mode extend` übernimmt die gespeicherten Aufzählungsoptionen.
 Lookup-Zeilen für neue Definitionen werden in derselben Transaktion
 ergänzt. Vorhandene IDs, Anzeigenamen und Inaktiv-Markierungen bleiben
 erhalten.
@@ -364,11 +379,11 @@ erhalten.
 ## Bestehendes Schema ergänzen
 
 ```sh
-interlis-db schemaimport --add-models --gpkg data.gpkg \
+interlis-db schemaimport --schema-mode extend --backend gpkg --db-file data.gpkg \
   --model Survey --model-file Shared.ili Survey.ili
 ```
 
-`--add-models` ergänzt ein vorhandenes ili2db-Schema in einer
+`--schema-mode extend` ergänzt ein vorhandenes ili2db-Schema in einer
 Transaktion. Ab `interlis-db 0.4.0-SNAPSHOT` beschränkt sich die
 Erweiterung auf neue Tabellen und ergänzende Metadaten. Der Befehl
 übernimmt die gespeicherten Einstellungen, SQL-Zuordnungen und die
@@ -378,8 +393,7 @@ Tabellen erhalten.
 Identische Modellquellen und bereits abgebildete Abhängigkeiten werden
 wiederverwendet. Zusätzliche lokale Quellen werden mit `--model-file`
 angegeben. Eine Übersetzung zu einem vorhandenen Original kann dessen
-Fachtabellen verwenden. Ein bereits abgebildetes ausgewähltes Modell,
-eine abweichende gespeicherte Quelle oder widersprüchliche Einstellungen
+Fachtabellen verwenden. Eine abweichende gespeicherte Quelle oder widersprüchliche Einstellungen
 führen zum Abbruch.
 
 Im nullable Smart1- und Smart2-Profil lassen sich unabhängige Modelle
@@ -403,8 +417,8 @@ früheren Erweiterungen bleiben für den Transfer verwendbar.
 ## Aufruf
 
 ```sh
-interlis-db import --gpkg data.gpkg --model Example addition.xtf
-interlis-db export --gpkg data.gpkg --model Example result.xtf
+interlis-db import --backend gpkg --db-file data.gpkg --model Example addition.xtf
+interlis-db export --backend gpkg --db-file data.gpkg --model Example --output result.xtf
 ```
 
 Bei einem Schema ohne `T_basket` liest der Import die Kennungen für die
@@ -427,8 +441,7 @@ Baskets und optionale `T_datasetname`-Spalten erhalten diese Zuordnung.
 `update`, `replace` und `delete` verwenden den expliziten `--dataset`-Namen.
 Bei gemeinsamen Tabellen für Klassen und Strukturen unterscheidet `update`
 die Objektzeilen über `T_Type`. Die Objekt-IDs bleiben beim erneuten
-Aufbau der Strukturzeilen erhalten. Die [kompatiblen Starter](compatibility.md#bestehende-daten-in-geopackage-und-postgis-ändern)
-bieten zusätzlich das schemaweite Leeren beim Import an.
+Aufbau der Strukturzeilen erhalten. `import --clear-data` leert bei vollständiger Auswahl den gesamten abgedeckten Bestand innerhalb der Importtransaktion.
 
 Beim Export wählt `--model` ohne weiteren Filter die Baskets der angegebenen
 Modelle anhand des gespeicherten qualifizierten Topic-Namens aus. Die Auswahl
@@ -455,9 +468,9 @@ müssen eindeutig sein. Kollisionen führen zum Abbruch.
 ```sh
 ./gradlew :interlis-db:installDist
 interlis-db/build/install/interlis-db/bin/interlis-db export \
-  --gpkg data.gpkg --model Example --dataset original original.xtf
+  --backend gpkg --db-file data.gpkg --model Example --dataset original --output original.xtf
 interlis-db/build/install/interlis-db/bin/interlis-db import \
-  --pg-url jdbc:postgresql://localhost:5432/geodata --schema example --user editor \
+  --backend postgis --db-url jdbc:postgresql://localhost:5432/geodata --db-schema example --db-user editor \
   --model Example --dataset addition addition.xtf
 ```
 
@@ -569,14 +582,16 @@ PostgreSQL-Sequenznummern können nach einem Rollback Lücken aufweisen.
 
 ## Gemeinsame Validator-Konfiguration
 
-`import`, `update`, `replace` und `export` aktivieren mit `--config DATEI` die
-fachliche Prüfung vor dem Commit bzw. der Veröffentlichung des Exports.
-Ohne diese Option bleiben die bisherigen Speicherprüfungen der nativen CLI
-unverändert. `--raw-scalar-text` lässt sich damit nicht kombinieren.
+`import`, `update`, `replace` und `export` prüfen standardmässig fachlich.
+`--config DATEI` konfiguriert den Validator. `--job-profile DATEI` liest
+ein DB-Auftragsprofil. `--disable-validation=false` aktiviert die Prüfung auch
+bei einem Profil mit `disableValidation=true`. `validate` prüft immer.
+`--raw-scalar-text` verlangt die ausdrückliche Option `--disable-validation`.
+Rundung beim Schreiben lässt sich unabhängig mit `--disable-rounding` abschalten.
 
 ```sh
-interlis-db import --gpkg data.gpkg --config checks.ini addition.xtf
-interlis-db export --gpkg data.gpkg --config checks.ini result.xtf
+interlis-db import --backend gpkg --db-file data.gpkg --config checks.ini addition.xtf
+interlis-db export --backend gpkg --db-file data.gpkg --config checks.ini --output result.xtf
 ```
 
 Eine lokale `checks.ini` für den Validator und interlis-db kann so aussehen.
@@ -627,7 +642,7 @@ gespeicherte Ziele.
 ## Mehrere XTF-Dateien importieren
 
 ```sh
-interlis-db import --gpkg data.gpkg --model Example --dataset delivery first.xtf second.xtf
+interlis-db import --backend gpkg --db-file data.gpkg --model Example --dataset delivery first.xtf second.xtf
 ```
 
 `import` liest die Dateien in Argumentreihenfolge und speichert sie in einer
@@ -709,7 +724,7 @@ bleibt der vorhandene Bestand erhalten. Ein fehlender Datensatz wird angelegt.
 Bei aktivierter Importstatistik erhält der Lauf dann keine Basketstatistik.
 
 Das Update-Profil unterstützt Klassen mit `UUIDOID`, `STANDARDOID`
-oder gespeicherten Transfer-IDs aus `--importTid --importBid`.
+oder gespeicherten Transfer-IDs aus `--import-tid --import-bid`.
 Die gespeicherte BID und die Objekt-OID beziehungsweise Transfer-TID
 müssen für den Abgleich im Bestand vorliegen.
 Bei fehlender oder mehrdeutiger Zuordnung bricht das Update ab.
@@ -732,7 +747,7 @@ zu löschende Objekte und mehrdeutige Ziele führen zum Rollback.
 
 ## Datensätze löschen
 
-`interlis-db delete --gpkg data.gpkg --model Example --dataset original`
+`interlis-db delete --backend gpkg --db-file data.gpkg --model Example --dataset original`
 entfernt die Fachzeilen, Baskets und Dataset-Zeile in derselben Transaktion.
 Für PostGIS gelten die üblichen Verbindungsoptionen. Der Datensatz muss
 vorhanden sein und seine Baskets müssen zu den ausgewählten Modellen gehören.
@@ -756,11 +771,11 @@ Bei PostGIS pflegt PostgreSQL die vorhandenen GiST-Indizes.
 
 Die produktiven Ziele bleiben GeoPackage und PostgreSQL/PostGIS.
 Das [DuckDB-Profil](../architecture/database-backends.md#duckdb-als-eingeschränktes-drittes-profil)
-ist über den [Starter ili2duckdb](compatibility.md#duckdb) für die geprüften Skalar- und XY-Fälle verfügbar.
-Die [Freigabe](../development/parity-n/README.md) umfasst einfache und mehrteilige XY-Geometrien mit `--strokeArcs`.
+ist mit `--backend duckdb` für die geprüften Skalar- und XY-Fälle verfügbar.
+Die [Freigabe](../development/parity-n/README.md) umfasst einfache und mehrteilige XY-Geometrien mit `--stroke-arcs`.
 
 Für das Profil mit gespeicherten Basket- und Transferkennungen verwende
-bei `interlis-db` die Optionen `--create-basket-col --create-tid-col`.
+bei `interlis-db` die Optionen `--mapping none --sql-nullability nullable --default-epsg 2056 --create-basket-col --create-tid-col`.
 Für die Erzeugung mit dem Originalwerkzeug verwende
 `--noSmartMapping --createBasketCol --createTidCol --sqlEnableNull
 --defaultSrsAuth EPSG --defaultSrsCode 2056` an. Verwende beim Referenzimport
@@ -772,14 +787,12 @@ Ein Datensatz kann leer sein. Baskets ohne Objekte sind zulässig.
 Referenzschemata mit einem technischen Primärschlüssel aus `--t_id_Name`.
 Der Spaltenname stammt aus `T_ILI2DB_SETTINGS`. Die Spalte muss der einzige
 numerische Primärschlüssel der betroffenen Tabellen sein. GeoPackage
-verwendet weiterhin den Zähler `T_Id` in `T_KEY_OBJECT`. Die native Neuanlage
-und `schemaimport --add-models` verwenden den Standardnamen `T_Id`.
-Die [kompatiblen Starter](compatibility.md#optionen-und-transaktionen)
-erlauben für GeoPackage und PostGIS auch die Wahl bei der Neuanlage.
+verwendet weiterhin den Zähler `T_Id` in `T_KEY_OBJECT`. `--id-column` bestimmt den Namen bei der Neuanlage. `--schema-mode extend`
+übernimmt die gespeicherte Wahl.
 
 Der Transfer liest auch Referenzschemata ohne `--sqlEnableNull`. Bei direkt
 gespeicherten Pflichtwerten setzt die Datenbank die vorhandenen `NOT NULL`-
-Bedingungen durch. `schemaimport --add-models` übernimmt das
+Bedingungen durch. `schemaimport --schema-mode extend` übernimmt das
 Nullbarkeitsprofil des bestehenden `newClass`-Schemas. Für neue Tabellen
 gelten dieselben Pflichtspaltenregeln wie bei der Neuanlage. Die
 Besitzerspalten in Strukturtabellen bleiben auch für einen als `MANDATORY`
@@ -787,7 +800,7 @@ deklarierten Einzelwert nullable. Der DB-Transfer kann eine Elternzeile
 ohne Strukturwert importieren und exportieren.
 Die Vollständigkeit prüft der separat aufgerufene [Validator](https://github.com/edigonzales/interlis-validator/blob/main/docs/usage/validator.md).
 
-`schemaimport --sql-not-null` erzeugt ein striktes `newClass`-Schema für
+`schemaimport --sql-nullability strict` erzeugt ein striktes `newClass`-Schema für
 Klassen und ihre Strukturen. Direkt gespeicherte skalare Pflichtattribute
 erhalten in einer Klassenhierarchie `NOT NULL` auf der Tabelle ihrer
 Deklaration. Die Fragmente eines Objekts verwenden dieselbe `T_Id`.
@@ -807,23 +820,23 @@ Bei der Aufteilung der Geometriespalten einer flachen Klasse gilt die
 Nullbarkeit auch auf der jeweiligen Hilfstabelle. Lokale Referenzattribute
 mit einer konkreten, vererbungsfreien Zielklasse bleiben auch bei `MANDATORY REFERENCE TO`
 nullable. XTF 2.3 überträgt diese Referenzattribute innerhalb einer Struktur.
-XTF 2.4 unterstützt zusätzlich direkte Klassenattribute. Ohne
-`--sql-not-null` gilt `SqlNull=enable`. Mit `--create-mandatory-checks`
+XTF 2.4 unterstützt zusätzlich direkte Klassenattribute. Mit
+`--sql-nullability nullable` gilt `SqlNull=enable`. Mit `--create-mandatory-checks`
 können unter PostGIS zusätzliche SQL-Pflichtprüfungen gelten.
-`--sql-not-null --multi-srs` setzt bei einem Pflichtattribut mit festem CRS
+`--sql-nullability strict --multi-srs` setzt bei einem Pflichtattribut mit festem CRS
 `NOT NULL` auf die zugehörige EPSG-Spalte. Das gilt auch für Spalten in
 Geometriehilfstabellen. Optionale Geometrien bleiben nullable. Eine
 CRS-Wahl pro Basket verwendet das Profil mit `SqlNull=enable`. ili2db 5.5.2
 verlangt im strikten Schema auch für inaktive Varianten einen Pflichtwert,
 wodurch der Referenzimport mit einer Pflichtgeometrie scheitert.
 
-Mit `--inheritance smart1 --sql-not-null` kann ein neues Schema mit direkt
+Mit `--inheritance smart1 --sql-nullability strict` kann ein neues Schema mit direkt
 gespeicherten skalaren Pflichtfeldern und lokalen, ungeordneten eingebetteten
 Rollen mit einer Zielspalte erzeugt werden. Auf einer gemeinsamen Tabelle
 erhalten die skalaren Pflichtfelder ihrer Tabellenklasse `NOT NULL`.
 Pflichtfelder und Pflichtrollen der dort gespeicherten Untertypen bleiben
 nullable, damit Geschwistertypen die Tabelle ohne diese Werte nutzen können.
-Mit `--inheritance smart2 --sql-not-null` erhalten die konkreten Tabellen
+Mit `--inheritance smart2 --sql-nullability strict` erhalten die konkreten Tabellen
 auch für kopierte skalare Pflichtfelder `NOT NULL`. Lokale, ungeordnete
 eingebettete Pflichtrollen, deren deklarierter Eigentümer die Tabellenklasse
 ist, erhalten `NOT NULL` bei genau einer Zielspalte. Der Import bindet
@@ -837,7 +850,7 @@ BLACKBOX verwendet Base64 beziehungsweise XML-Text. Bei reinem
 BLACKBOX-XML-Text speichert die Referenz-Textspalte keine Namespace-Bindungen
 des umgebenden XTF-Elements. Das Profil unterstützt Enum-Codes ohne
 zusätzliche Enum-Schemaoptionen und ohne `--expandStruct`.
-`schemaimport --sql-cols-as-text` erzeugt dieses Profil. `--add-models`
+`schemaimport --sql-cols-as-text` erzeugt dieses Profil. `--schema-mode extend`
 übernimmt die Textabbildung aus dem bestehenden Schema.
 Bei direkten XTF-2.4-Sammlungen belegen skalare Elemente unbeschränkte
 Textspalten in der Hilfstabelle oder in der Fachtabelle bei Obergrenze eins.
@@ -960,10 +973,9 @@ unabhängig von der JVM-Zeitzone.
 `INTERLIS.XMLDateTime` beziehungsweise `DATETIME` überträgt ein
 lokales Datum mit Uhrzeit. GeoPackage verwendet `DATETIME` in der
 ili2gpkg-Schreibweise mit `Z`. PostGIS verwendet einen
-`timestamp without time zone`. Die native CLI übernimmt die lokalen
-Felder einschliesslich Millisekunden. Der kompatible GeoPackage-Starter
-interpretiert beim Import zonenlose Werte wie ili2gpkg in der
-JVM-Zeitzone und schreibt sie in UTC.
+`timestamp without time zone`. Die CLI übernimmt die lokalen Felder einschliesslich Millisekunden.
+Für den Wechsel mit ili2gpkg dessen JVM mit `-Duser.timezone=UTC` starten,
+da ili2gpkg eingehende lokale Werte aus der JVM-Zeitzone nach UTC umrechnet.
 `FORMAT`, `NAME` und `URI` verwenden die ili2db-Textspalten und
 Typmetadaten. Dazu gehören eingeschränkte temporale Formatdomänen.
 `CLASS`, `STRUCTURE` und `ATTRIBUTE` speichern qualifizierte Modellnamen in
@@ -978,7 +990,7 @@ gültiges Modellelement bezeichnet, liegt beim Validator.
 Direkt deklarierte Alignments unterstützen auch ITF-Codes sowie zentrale
 und separate Lookup-Tabellen. Die horizontalen Codes zählen ab null in der
 Reihenfolge `Left`, `Center`, `Right`. Für die vertikalen Codes gilt
-`Top`, `Cap`, `Half`, `Base`, `Bottom`. Mit `--create-enum-tabs-with-id`
+`Top`, `Cap`, `Half`, `Base`, `Bottom`. Mit `--enum-tables with-id`
 verweisen die Felder auf die gespeicherten Lookup-IDs. ili2db 5.5.2 meldet
 für benannte Alignment-Domänen mit Lookup-Tabellen einen Typfehler bei der
 Schemaerzeugung. Mit ITF-Codes, Anzeigetexten und einer zentralen Lookup-Tabelle
@@ -1047,7 +1059,7 @@ Topic. `replace` kann Baskets mit einer neuen CRS-Auswahl liefern.
 in derselben Transaktion.
 
 Für neue Schemata setzt `schemaimport --default-epsg CODE` den
-Standard. Ohne Option gilt EPSG:2056. GeoPackage verwendet die vorhandenen
+Standard. Für LV95 die Vorgabe mit `--default-epsg 2056` setzen. GeoPackage verwendet die vorhandenen
 EPSG-Definitionen aus dem Referenzprofil, darunter LV03 (21781) und
 WGS84 (4326). PostGIS prüft den Code in `spatial_ref_sys`.
 Für Koordinatenattribute gilt zuerst `REFSYS` (INTERLIS 2.4), dann
@@ -1231,9 +1243,9 @@ entfällt im XTF. `interlis-db` erhält Leertext als eigenen Wert.
 ili2db 5.5.2 lässt leere Textelemente in diesem Layout beim Import
 und Export aus.
 `--create-enum-col-as-itf-code` speichert direkte Enum- und
-Alignment-Elemente als ITF-Codes. `--create-single-enum-tab` und
-`--create-enum-tabs` ergänzen die Lookup-Zeilen für Sammlungselemente.
-`--create-enum-tabs-with-id` bindet Fach- und Hilfsspalten an die
+Alignment-Elemente als ITF-Codes. `--enum-tables single` und
+`--enum-tables per-definition` ergänzen die Lookup-Zeilen für Sammlungselemente.
+`--enum-tables with-id` bindet Fach- und Hilfsspalten an die
 gespeicherten Lookup-IDs. `--create-enum-txt-col` ergänzt das Label
 in derselben Zeile. Bei `ALL OF` scheitert ili2db 5.5.2 mit ITF-Codes
 oder Anzeigetexten.

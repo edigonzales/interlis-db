@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import javax.xml.stream.*;
 
-/** Terminal, text and IliVErrors 2016-06-10 output for the compatibility starters. */
+/** Terminal, text and IliVErrors 2016-06-10 output for the command host. */
 final class JobLog implements AutoCloseable {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss.SSSX", Locale.ROOT)
             .withZone(ZoneOffset.UTC);
@@ -25,26 +25,6 @@ final class JobLog implements AutoCloseable {
 
     JobLog(PrintWriter err, CommandLineParser.Parsed args) throws IOException {
         this(err, args.enabled("log-time"), args.get("log"), args.get("xtflog"));
-    }
-
-    JobLog(PrintWriter err, Map<String, String> options, Set<Path> inputs) throws IOException {
-        this(err, Boolean.parseBoolean(options.get("--logtime")), options.get("--log"), options.get("--xtflog"));
-    }
-
-    static void protect(Map<String, String> options, Set<Path> inputs) throws IOException {
-        var protectedFiles = new HashSet<>(inputs);
-        for (String key : List.of("--log", "--xtflog")) {
-            if (!options.containsKey(key)) continue;
-            var output = Path.of(options.get(key)).toAbsolutePath().normalize();
-            for (var other : protectedFiles) {
-                if (output.equals(other) || Files.exists(output) && Files.exists(other) && Files.isSameFile(output, other)
-                        || !Files.exists(output) && !Files.exists(other) && output.getFileName().equals(other.getFileName())
-                        && Files.isSameFile(output.getParent(), other.getParent())) {
-                    throw new DbException("Log must be separate from database, data, configuration and other logs");
-                }
-            }
-            protectedFiles.add(output);
-        }
     }
 
     private JobLog(PrintWriter err, boolean timed, String plainPath, String xmlPath) throws IOException {

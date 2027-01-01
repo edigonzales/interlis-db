@@ -31,8 +31,8 @@ final class FileGdbStorageTest {
         var output = new StringWriter();
         assertEquals(
                 expected,
-                Ili2dbCli.run(
-                        DatabaseCommand.Profile.ILI2FILEGDB,
+                FixtureArguments.run(
+                        "filegdb",
                         cli.toArray(String[]::new),
                         new PrintWriter(output),
                         CancellationToken.none()),
@@ -56,7 +56,7 @@ final class FileGdbStorageTest {
         var dir = Files.createDirectory(work.resolve("database.gdb"));
         var sentinel = Files.writeString(dir.resolve("a00000001.gdbtable"), "preserve");
         for (String flag : List.of("--log", "--xtflog", "--createscript", "--dropscript")) {
-            String error = run(1, "Simple23", "--schemaimport", flag, sentinel.toString());
+            String error = run(2, "Simple23", "--schemaimport", flag, sentinel.toString());
             assertTrue(error.contains("outside the FileGDB directory"), error);
             assertEquals("preserve", Files.readString(sentinel));
         }
@@ -67,7 +67,7 @@ final class FileGdbStorageTest {
             return; // Some file systems do not allow symbolic links.
         }
         String error =
-                run(1, "Simple23", "--schemaimport", "--log", link.resolve("new.log").toString());
+                run(2, "Simple23", "--schemaimport", "--log", link.resolve("new.log").toString());
         assertTrue(error.contains("outside the FileGDB directory"), error);
         assertFalse(Files.exists(dir.resolve("new.log")));
     }
@@ -356,7 +356,7 @@ final class FileGdbStorageTest {
                         "--schemaimport",
                         "--disableGeometryFields=false",
                         work.resolve(fixture.model + ".ili").toString());
-        assertTrue(conflict.contains("disableGeometryFields"), conflict);
+        assertTrue(conflict.contains("Disabling geometry fields conflicts with the existing FileGDB layout"), conflict);
         var output = work.resolve("export.xtf");
         run(0, fixture.model, "--export", "--dataset", "xyz", "--exportTid", output.toString());
         var result = Files.readString(output);
@@ -815,11 +815,14 @@ final class FileGdbStorageTest {
                 new ArrayList<>(
                         List.of(
                                 operation,
-                                "--filegdb",
+                                "--backend", "filegdb", "--db-file",
                                 work.resolve("database.gdb").toString(),
                                 "--model",
                                 model));
-        cli.addAll(List.of(args));
+        if (operation.equals("export")) {
+            DbTestSupport.addFixtureOptions(cli, operation, List.of(args).subList(0, args.length - 1));
+            cli.addAll(List.of("--output", args[args.length - 1]));
+        } else DbTestSupport.addFixtureOptions(cli, operation, List.of(args));
         var out = new StringWriter();
         var writer = new PrintWriter(out, true);
         assertEquals(

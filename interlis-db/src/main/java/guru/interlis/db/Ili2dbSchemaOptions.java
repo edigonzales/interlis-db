@@ -9,7 +9,7 @@ import java.util.EnumSet;
 
 import static java.util.Map.entry;
 
-/** Exact 5.5.2 spellings. No implicit aliases for native CLI flags. */
+/** Bind typed schema settings and check them against the stored layout. */
 final class Ili2dbSchemaOptions {
     private Ili2dbSchemaOptions() { }
 
@@ -73,7 +73,7 @@ final class Ili2dbSchemaOptions {
                     yield true;
                 }
             };
-            if (!matches) throw new DbException("--" + key.key + " conflicts with the existing ili2db SETTINGS");
+            if (!matches) throw new DbException("Schema options conflict with the existing ili2db SETTINGS (" + key + ")");
         }
     }
 

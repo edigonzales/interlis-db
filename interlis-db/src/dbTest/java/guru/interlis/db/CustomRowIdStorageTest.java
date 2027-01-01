@@ -82,7 +82,7 @@ final class CustomRowIdStorageTest {
         fixtures.assertDelivery(output, "second", "2601200.125", "retained");
         var extension = new ProfileFixtures(work, version).source("RowIdExtension", "CLASS Spare = END Spare;");
         assertCliFailure(db, "schemaimport", "RowIdExtension", null, extension,
-                "--add-models requires the standard T_Id primary key", "--add-models");
+                "conflict with the existing ili2db SETTINGS", "--add-models", "--id-column", "T_Id");
         try (var sql = db.connect()) {
             assertEquals("0", scalar(sql, "SELECT count(*) FROM " + db.table("t_ili2db_classname") + " WHERE sqlname='spare'"));
         }

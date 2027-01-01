@@ -121,16 +121,12 @@ final class ExportSelectionStorageTest {
         assertEquals(List.of("Data:first:a:original", "District:derived:b:derived", "Data:second:c:second"),
                 fixture.exportedAssets(output));
         var published = Files.readAllBytes(output);
-        var mixedFilters = cli(db, "export", fixture.model, null, output, CancellationToken.none(),
-                "--topic", data, "--basket", "first");
-        assertEquals(2, mixedFilters.code(), mixedFilters::diagnostics);
-        assertTrue(mixedFilters.diagnostics().contains("Choose one of --dataset, --basket or --topic"), mixedFilters::diagnostics);
-        var mixedDataset = cli(db, "export", fixture.model, "one", output, CancellationToken.none(), "--topic", data);
-        assertEquals(2, mixedDataset.code(), mixedDataset::diagnostics);
-        assertTrue(mixedDataset.diagnostics().contains("Choose one of --dataset, --basket or --topic"), mixedDataset::diagnostics);
-        var replaceFilter = cli(db, "replace", fixture.model, "one", first, CancellationToken.none(), "--topic", data);
-        assertEquals(2, replaceFilter.code(), replaceFilter::diagnostics);
-        assertTrue(replaceFilter.diagnostics().contains("--topic is only valid with export"), replaceFilter::diagnostics);
+        assertCliSuccess(db, "export", fixture.model, null, output, "--topic", data, "--basket", "first");
+        assertEquals(List.of("Data:first:a:original"), fixture.exportedAssets(output));
+        var narrowed = Files.readAllBytes(output);
+        assertRejected(db, fixture.model, output, "Conflicting filters", "--dataset", "one", "--topic", data);
+        assertArrayEquals(narrowed, Files.readAllBytes(output));
+        assertCliSuccess(db, "export", fixture.model, null, output, "--topic", district, "--topic", data);
         assertArrayEquals(published, Files.readAllBytes(output));
         assertRejected(db, fixture.model, output, "Unknown topic", "--topic", "Data");
         assertRejected(db, fixture.model, output, "Unknown topic", "--topic", fixture.model + ".Absent");
@@ -265,12 +261,12 @@ final class ExportSelectionStorageTest {
         byte[] published = Files.readAllBytes(output);
         var filters = cli(db, "export", fixture.model, "a", output, CancellationToken.none(),
                 "--dataset", "b", "--basket", "b-b");
-        assertEquals(2, filters.code(), filters::diagnostics);
-        assertTrue(filters.diagnostics().contains("Choose one of --dataset, --basket or --topic"), filters::diagnostics);
+        assertEquals(1, filters.code(), filters::diagnostics);
+        assertTrue(filters.diagnostics().contains("Conflicting filters"), filters::diagnostics);
         assertArrayEquals(published, Files.readAllBytes(output));
         var write = cli(db, "import", fixture.model, "a", first, CancellationToken.none(), "--dataset", "b");
         assertEquals(2, write.code(), write::diagnostics);
-        assertTrue(write.diagnostics().contains("Repeated option --dataset"), write::diagnostics);
+        assertTrue(write.diagnostics().contains("Repeated --dataset"), write::diagnostics);
 
         try (var sql = db.connect()) {
             execute(sql, "UPDATE " + db.table("asset") + " SET t_ili_tid='shared' WHERE t_ili_tid='different'");

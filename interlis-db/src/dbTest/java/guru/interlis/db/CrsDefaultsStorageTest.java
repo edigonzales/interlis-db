@@ -99,13 +99,17 @@ final class CrsDefaultsStorageTest {
         Path output = roundTrip(db, fixture, model, "static", fixture.station(model, "static", 21781));
         fixture.assertStation(output, "static", 21781);
         String selection = model + ".Grid=" + model + ".LocalGrid";
-        assertEquals(selection, id(fixture.basket(output, "static"), 24, "domains"));
+        // The bound writer omits fixed assignments. Still exercise explicit and invalid inputs.
+        assertEquals("", id(fixture.basket(output, "static"), 24, "domains"));
+        var explicit = Files.writeString(work.resolve("explicit.xtf"), Files.readString(output)
+                .replaceFirst("(\\w+):bid=", "$1:domains=\"" + selection + "\" $1:bid="));
+        assertEquals(selection, id(fixture.basket(explicit, "static"), 24, "domains"));
         try (var sql = db.connect()) {
             assertStoredEpsg(db, sql, "station", "location", "static", 21781);
         }
-        assertCliSuccess(db, "import", model, "explicit", output);
+        assertCliSuccess(db, "import", model, "explicit", explicit);
         var invalid = Files.writeString(work.resolve("invalid.xtf"),
-                Files.readString(output).replace(selection, model + ".Grid=" + model + ".Grid"));
+                Files.readString(explicit).replace(selection, model + ".Grid=" + model + ".Grid"));
         assertCliFailure(db, "import", model, "invalid", invalid, "permitted assignments");
         try (var sql = db.connect()) {
             assertEquals("2", scalar(sql, "SELECT count(*) FROM " + db.table("station")));

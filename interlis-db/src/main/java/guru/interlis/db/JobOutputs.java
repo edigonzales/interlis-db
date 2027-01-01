@@ -16,10 +16,6 @@ final class JobOutputs implements AutoCloseable {
     private Path drop;
     private AttachmentArchive archive;
 
-    void scripts(Set<Path> protectedPaths, Map<String, String> options) throws IOException {
-        scripts(protectedPaths, options.get("--createscript"), options.get("--dropscript"));
-    }
-
     void scripts(Set<Path> protectedPaths, String createFile, String dropFile) throws IOException {
         create = destination(protectedPaths, createFile);
         drop = destination(protectedPaths, dropFile);

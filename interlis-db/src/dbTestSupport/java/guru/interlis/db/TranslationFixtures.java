@@ -60,8 +60,12 @@ final class TranslationFixtures {
     }
 
     void assertScalarDelivery(Path output, boolean inFrench, String prefix, String memo) throws Exception {
+        assertScalarDelivery(output, inFrench, prefix, memo, List.of(inFrench ? translated : original));
+    }
+
+    void assertScalarDelivery(Path output, boolean inFrench, String prefix, String memo, List<String> models) throws Exception {
         var data = readDataSection(output, version);
-        assertEquals(List.of(inFrench ? translated : original), headerModels(data, version));
+        assertEquals(models, headerModels(data, version));
         assertEquals(1, children(data).size());
         assertScalar(data, inFrench, prefix, memo);
     }

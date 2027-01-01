@@ -88,7 +88,7 @@ final class BasketCrsStorageTest {
         var absent = target(backend, "missing-option");
         var failure = schemaWithIdentityColumns(absent, model, ili, CancellationToken.none());
         assertEquals(1, failure.code(), failure::diagnostics);
-        assertTrue(failure.diagnostics().contains("require --multi-srs"), failure::diagnostics);
+        assertTrue(failure.diagnostics().contains("require multiple CRS support"), failure::diagnostics);
         assertMissingTarget(absent);
 
         Path ambiguous = Files.writeString(work.resolve("ambiguous.ili"),

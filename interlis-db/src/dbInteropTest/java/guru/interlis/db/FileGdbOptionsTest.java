@@ -417,9 +417,7 @@ final class FileGdbOptionsTest {
                                 .prepareStatement("INSERT INTO classa1(t_id,attr1) VALUES(?,?)");
                 var read = db.connection().prepareStatement("SELECT attr1 FROM classa1")) {
             db.configure(
-                    ExecutionOptions.resolve(
-                            Map.of("--importBatchSize", "8", "--exportFetchSize", "11"),
-                            new ArrayList<>()));
+                    new ExecutionOptions(List.of(), List.of(), 11, 8, ValidationPolicy.DEFAULT, new JobOutputs()));
             for (int i = 1; i <= 19; i++) {
                 insert.setLong(1, i);
                 insert.setString(2, "value" + i);

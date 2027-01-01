@@ -36,7 +36,7 @@ final class ArrayTextExchangeTest extends DistributionJob {
             schema(original, "--sqlColsAsText");
             for (String operation : List.of("--import", "--update", "--replace")) {
                 String error = write(false, 1, operation, "Array24a.xtf");
-                assertTrue(error.contains("Array24.TestA.Auto.Farben") && error.contains("--sqlColsAsText"), error);
+                assertTrue(error.contains("Array24.TestA.Auto.Farben") && error.toLowerCase(java.util.Locale.ROOT).contains("scalar text"), error);
                 if (operation.equals("--import")) {
                     try (var sql = db.connect()) {
                         for (var table : List.of("auto", "t_ili2db_basket", "t_ili2db_dataset")) {

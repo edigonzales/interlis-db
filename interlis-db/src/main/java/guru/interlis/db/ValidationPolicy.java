@@ -19,14 +19,6 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
                         List<JobConfig.Entry> rules, Optional<EffectiveValidationConfiguration> config) {
     static final ValidationPolicy DEFAULT = new ValidationPolicy(false, false, false, List.of(), Optional.empty());
 
-    static ValidationPolicy resolve(Map<String, String> options, List<String> warnings, CancellationToken token) throws IOException {
-        boolean area = Boolean.parseBoolean(options.get("--disableAreaValidation"));
-        boolean geometry = Boolean.parseBoolean(options.get("--skipGeometryErrors"));
-        boolean force = Boolean.parseBoolean(options.get("--forceTypeValidation"));
-        return resolve(area, geometry, force, options.containsKey("--validConfig") ? Path.of(options.get("--validConfig")) : null,
-                JobConfig.list(options.get("--models")), warnings, token);
-    }
-
     static ValidationPolicy resolve(boolean area, boolean geometry, boolean force, Path source,
                                     List<String> models, List<String> warnings, CancellationToken token) throws IOException {
         var rules = new ArrayList<JobConfig.Entry>();
@@ -43,7 +35,7 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
                     } else if (Set.of("areaOverlapValidation", "defaultGeometryTypeValidation", "allowOnlyMultiplicityReduction")
                             .contains(entry.key()) && Set.of("on", "off").contains(entry.value())) {
                         // 5.5.2 writes these three parameters after loading the INI, even when absent on the CLI.
-                        warnings.add("CLI validation defaults override PARAMETER." + entry.key() + " in --validConfig");
+                        warnings.add("CLI validation defaults override PARAMETER." + entry.key() + " in validator configuration");
                     } else throw new DbException("Unsupported validation parameter " + entry.key());
                 } else {
                     if (!Set.of("on", "off", "warning").contains(entry.value())) {
@@ -54,7 +46,7 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
             }
         }
         if (force && (geometry || rules.stream().anyMatch(r -> r.key().equals("type") && !r.value().equals("on")))) {
-            warnings.add("--forceTypeValidation keeps type and geometry checks active");
+            warnings.add("Forced type validation keeps type and geometry checks active");
         }
         return new ValidationPolicy(area, geometry, force, List.copyOf(rules), Optional.empty());
     }
@@ -99,7 +91,7 @@ record ValidationPolicy(boolean disableArea, boolean skipGeometry, boolean force
 
         @Override public void accept(ValidationDiagnostic finding) {
             var symbol = finding.rule().declaration();
-            // --sqlExtRefCols explicitly permits a target outside this database.
+            // An external reference column explicitly permits a target outside this database.
             // Preserve full dataset checks for every other field and every other finding.
             if (finding.code() == ValidationCode.REFERENCE_TARGET_MISSING && externalText.containsKey(symbol)) {
                 openCounts.add(symbol);

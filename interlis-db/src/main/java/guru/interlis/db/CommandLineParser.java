@@ -6,7 +6,7 @@ import java.util.*;
 import static guru.interlis.db.JobOption.*;
 import static guru.interlis.db.CommandLineParser.Action.*;
 
-/** Internal grammar for the next CLI contract. Never consult the environment or open a resource. */
+/** CLI contract version 2. Never consult the environment or open a resource. */
 final class CommandLineParser {
     private CommandLineParser() { }
 
@@ -157,6 +157,12 @@ final class CommandLineParser {
     }
 
     static Option option(String name) { return OPTIONS.get(name); }
+
+    static String settingName(JobOption setting) {
+        return OPTIONS.entrySet().stream().filter(entry -> entry.getValue().setting() == setting)
+                .map(Map.Entry::getKey).findFirst()
+                .orElseGet(() -> setting.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+    }
 
     static String help(Action action) {
         if (action == HELP) return "interlis-db " + Arrays.stream(Action.values()).map(Action::command).toList();

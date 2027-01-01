@@ -109,7 +109,7 @@ final class BasketSession {
         String domains = DbDomains.format(mapping.plan(), start.domainBindings(), start.id().value());
         if (delivery.updating) {
             if (!delivery.options.importBid() && !hasStableBasketOid(topic)) {
-                throw new DbException("Update requires --importBid or a stable basket OID at " + topic.name().declared());
+                throw new DbException("Update requires BID import or a stable basket OID at " + topic.name().declared());
             }
             if (!mapping.storesTransferTids()) requireStableUpdateOids(topic, start.id().value());
             var stored = DbDatasetWrite.findBasket(db, mapping, datasetId, topic, start.id().value(), domainsForBasket);
@@ -138,7 +138,7 @@ final class BasketSession {
     }
 
     private void requireStableUpdateOids(TopicDescriptor topic, String bid) {
-        String context = "Cannot update basket " + bid + " without --create-tid-col because ";
+        String context = "Cannot update basket " + bid + " without a TID column because ";
         if (!hasStableBasketOid(topic)) {
             throw new DbException(context + topic.name().declared() + " has no basket OID");
         }
@@ -591,7 +591,7 @@ final class BasketSession {
             case DATE -> db.values().bindDate(statement, index, (Text) value, column.slot().name().declared().toString());
             case TIME -> db.values().bindTime(statement, index, (Text) value, column.slot().name().declared().toString());
             case DATETIME -> db.values().bindTimestamp(statement, index, (Text) value,
-                    column.slot().name().declared().toString(), delivery.options.legacyTimestamp());
+                    column.slot().name().declared().toString());
             case REFERENCE_TEXT -> statement.setString(index, writeExternalTextReference(mapping,
                     column.target().orElseThrow(), (Reference) value, column.slot().name().declared().toString()));
             case POINT, POLYLINE, SURFACE, MULTIPOINT, MULTICURVE, MULTISURFACE, REFERENCE ->
@@ -810,7 +810,7 @@ final class BasketSession {
 
     private TransferGeometry storedGeometry(Column column, TransferValue value, String context) {
         if (column.wrappedGeometry().isPresent()) {
-            return column.wrappedGeometry().orElseThrow().unwrap(value, delivery.options.ili2db(), column.slot().name().declared() + " of object " + context);
+            return column.wrappedGeometry().orElseThrow().unwrap(value, column.slot().name().declared() + " of object " + context);
         }
         return (TransferGeometry) value;
     }
