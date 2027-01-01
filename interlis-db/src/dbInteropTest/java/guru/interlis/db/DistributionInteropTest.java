@@ -381,7 +381,7 @@ final class DistributionInteropTest {
         for (String flag : List.of("--skipReferenceErrors", "--ver4-translation", "--disableBoundaryRecoding")) {
             var target = work.resolve("retired.gpkg");
             var result = InstalledTool.run(new TestDatabase(work, null, "retired"),
-                    List.of("schemaimport", "--backend", "gpkg", "--db-file", target.toString(), flag, "model.ili"));
+                    List.of("schemaimport", "--db-file", target.toString(), flag, "model.ili"));
             assertEquals(2, result.code(), result::diagnostics);
             assertTrue(result.diagnostics().contains("Unsupported option"), result::diagnostics);
             assertFalse(Files.exists(target));
@@ -416,7 +416,7 @@ final class DistributionInteropTest {
                         strict::getMessage);
                 if (dist.equals("replacement")) {
                     var invalid = Files.writeString(work.resolve("invalid.xtf"), Files.readString(source) + "<trailing/>");
-                    var rejected = InstalledTool.run(db, List.of("import", "--backend", "gpkg",
+                    var rejected = InstalledTool.run(db, List.of("import",
                             "--db-file", db.file.toString(), "--model", model, invalid.toString()));
                     assertEquals(1, rejected.code(), rejected::diagnostics);
                     try (var sql = db.connect()) {
@@ -591,7 +591,7 @@ final class DistributionInteropTest {
     static void unpack(Path work, String name, String dist) throws IOException {
         Path directory = Files.createDirectory(work.resolve(dist));
         if (dist.equals("replacement")) {
-            assertTrue(Files.isExecutable(InstalledTool.script()));
+            assertTrue(Files.isExecutable(InstalledTool.script(name.startsWith("ili2pg-") ? "postgis" : name.startsWith("ili2duckdb-") ? "duckdb" : "gpkg")));
             return;
         }
         var archive = Path.of(System.getProperty("ili2db.reference.dir"), name + ".zip");

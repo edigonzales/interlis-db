@@ -33,7 +33,7 @@ final class FileGdbOptionsTest {
         }
         for (String flag : List.of("--gpkg-multi-geom-per-table", "--setup-pg-extensions", "--db-schema",
                 "--db-host", "--db-port", "--db-name", "--db-user", "--db-url")) {
-            var args = new ArrayList<>(List.of("schemaimport", "--backend", "filegdb", "--db-file", "empty.gdb", flag));
+            var args = new ArrayList<>(List.of("schemaimport", "--db-file", "empty.gdb", flag));
             if (flag.startsWith("--db-")) args.add("target");
             args.add("model.ili");
             var process = InstalledTool.product(work, "filegdb", new FixtureArguments.Invocation(args, null))
@@ -55,7 +55,7 @@ final class FileGdbOptionsTest {
                         "--translation",
                         "--export3")) {
             var data = work.resolve("empty.gdb");
-            var invocation = new FixtureArguments.Invocation(List.of("schemaimport", "--backend", "filegdb",
+            var invocation = new FixtureArguments.Invocation(List.of("schemaimport",
                     "--db-file", data.toString(), flag, "model.ili"), null);
             var process = InstalledTool.product(work, "filegdb", invocation).redirectErrorStream(true).start();
             var error = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);

@@ -14,7 +14,7 @@ Bisheriger Starter,Bisher nativ,Nachweis,Ziel im Entwurf,Hinweis
 --gui[=B],,,ausgeschlossen,Bisheriger Ausschluss gilt weiter.
 --help,--help,GPDF,help,Auch --help und Hilfe pro Befehl.
 --version,,GPDF,version,Auch --version. Projektversion und Buildrevision statt Referenzversion.
---dbfile DATEI,--gpkg / --filegdb,GDF,--db-file PFAD,"Zusätzlich --backend gpkg, duckdb oder filegdb. FileGDB erwartet ein Verzeichnis."
+--dbfile DATEI,--gpkg / --filegdb,GDF,--db-file PFAD,"Starter interlis-db-gpkg, interlis-db-duckdb oder interlis-db-filegdb. FileGDB erwartet ein Verzeichnis."
 --gpkgMultiGeomPerTable[=B],--gpkg-multi-geom-per-table,G,--gpkg-multi-geom-per-table,
 --dbhost HOST,,P,--db-host HOST,
 --dbport PORT,,P,--db-port PORT,
@@ -120,7 +120,7 @@ Bisheriger Starter,Bisher nativ,Nachweis,Ziel im Entwurf,Hinweis
 --exportFetchSize INT,,GPDF,--export-fetch-size ZAHL,
 --importBatchSize INT,,GPDF,--import-batch-size ZAHL,
 --disableGeometryFields,,F,--disable-geometry-fields,Zusatz des eigenen FileGDB-Starters für Messfelder.
-,--pg-url,,--db-url JDBC_URL,Zusammen mit --backend postgis. Keine Zugangsdaten in der URL.
+,--pg-url,,--db-url JDBC_URL,Mit interlis-db-postgis. Keine Zugangsdaten in der URL.
 ,--model-file,,--model-file DATEI,Explizite weitere lokale Modellquelle. Wiederholbar.
 ,--add-models,,--schema-mode extend,Nur bestehenden Bestand ergänzen.
 ,--sql-not-null,,--sql-nullability strict,Strengere Anforderung für Pflichtfelder. Unvereinbare Geometriegruppen ablehnen.

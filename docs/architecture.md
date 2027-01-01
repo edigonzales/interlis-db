@@ -1,8 +1,6 @@
 # Architektur von interlis-db
 
-> **Neuer Entwurf für die CLI.** [Variante C](architecture/cli.md) sieht einen einzigen Programmeinstieg vor. Der [Refactoring-Plan AN–AT](development/cli-refactoring-plan.md) beschreibt den Wechsel. Die folgenden Abschnitte dokumentieren das bisherige Ziel mit austauschbaren Startern.
-
-Die [CLI 2](architecture/cli.md) löst die bisherigen Starter ab. `Main` ruft
+Die [CLI 3](architecture/cli.md) bietet vier getrennte Distributionen mit einer gemeinsamen Implementierung. `Main` ruft
 `CommandLineParser` und `CommandResolver` auf. Eine typisierte `DatabaseCommand.Request`
 enthält Ziel, Modellauswahl, Operation und Ausführungsoptionen. Kennwörter und
 die ursprüngliche Argumentliste gehören nicht in den Auftrag. `DatabaseApplication`

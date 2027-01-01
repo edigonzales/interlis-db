@@ -1,10 +1,10 @@
 # File Geodatabase mit interlis-db
 
-`interlis-db` unterstützt mit `--backend filegdb` das FileGDB-Layout 1 für
+`interlis-db` unterstützt mit `interlis-db-filegdb` das FileGDB-Layout 1 für
 INTERLIS 2.3 und 2.4. Eine Arbeitskopie oder ein neues Verzeichnis verwenden.
 Die Abbildung wird mit GeoPackage und PostGIS verglichen. Es gibt keine Freigabe
 durch Esri. Der [historische Optionsvergleich](filegdb-options.md) verwendet
-die alten Aufrufe. Die [Migrationstabelle](cli-migration.csv) zeigt CLI 2.
+die alten Aufrufe. Die [Migrationstabelle](cli-migration.csv) zeigt CLI 3.
 
 ## Bauen und ausprobieren
 
@@ -19,18 +19,18 @@ Mit JDK 25 lässt sich das Standard-ZIP direkt ausprobieren.
 ```sh
 ./gradlew :interlis-db:distZip
 work=$(mktemp -d)
-unzip -q interlis-db/build/distributions/interlis-db-*.zip -d "$work/app"
+unzip -q interlis-db/build/distributions/interlis-db-filegdb-*-bin.zip -d "$work/app"
 cp interlis-db/src/dbTestSupport/resources/BaseMapping24.ili "$work/"
 cp interlis-db/src/dbTestSupport/resources/BaseMapping24.xtf "$work/"
 cd "$work"
-cli=$(find "$work/app" -type f -path "*/bin/interlis-db")
-"$cli" schemaimport --backend filegdb --db-file base.gdb \
+cli=$(find "$work/app" -type f -path "*/bin/interlis-db-filegdb")
+"$cli" schemaimport --db-file base.gdb \
   --model BaseMapping24 --mapping none --sql-nullability nullable \
   --create-basket-col --create-tid-col --create-fk-idx --create-geom-index \
   --default-epsg 2056 BaseMapping24.ili
-"$cli" import --backend filegdb --db-file base.gdb \
+"$cli" import --db-file base.gdb \
   --model BaseMapping24 --dataset test --import-tid --import-bid BaseMapping24.xtf
-"$cli" export --backend filegdb --db-file base.gdb \
+"$cli" export --db-file base.gdb \
   --model BaseMapping24 --dataset test --export-id transfer --output output.xtf
 ```
 
@@ -247,10 +247,10 @@ in ein frisch entpacktes CLI-Verzeichnis kopieren und dort ausführen.
 ```sh
 javac FileGdbTransferCheck.java
 java FileGdbTransferCheck generate
-JAVA_OPTS=-Xmx128m "$cli" import --backend filegdb --with-schema \
+JAVA_OPTS=-Xmx128m "$cli" import --with-schema \
   --create-tid-col --create-basket-col --create-fk-idx --dataset parcel --import-tid \
   --import-bid --model DbMutation24 --repository . --db-file batch.gdb input.xtf
-JAVA_OPTS=-Xmx128m "$cli" export --backend filegdb --export-id transfer --dataset parcel \
+JAVA_OPTS=-Xmx128m "$cli" export --export-id transfer --dataset parcel \
   --model DbMutation24 --db-file batch.gdb --output output.xtf
 java FileGdbTransferCheck verify
 ```

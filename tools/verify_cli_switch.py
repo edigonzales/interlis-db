@@ -29,9 +29,9 @@ def verify(script, previous, work):
                         "--models", "Simple23", "--modeldir", "%ILI_FROM_DB", *args],
                        cwd=work, timeout=90, check=True, capture_output=True)
 
-    if product(0, "version")["cliVersion"] != 2:
-        raise RuntimeError("Expected CLI 2")
-    target = ["--backend", "gpkg", "--db-file", "new.gpkg", "--offline"]
+    if product(0, "version")["cliVersion"] != 3:
+        raise RuntimeError("Expected CLI 3")
+    target = ["--db-file", "new.gpkg", "--offline"]
     product(0, "schemaimport", *target, "--create-basket-col", "--create-tid-col", "Simple23.ili")
     info = product(0, "import", *target, "--import-tid", "--import-bid", "--dataset", "demo", "Simple23a.xtf")
     if info["commit"] != "committed":

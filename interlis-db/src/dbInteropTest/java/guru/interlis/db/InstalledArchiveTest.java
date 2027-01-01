@@ -16,10 +16,14 @@ import static org.junit.jupiter.api.Assertions.*;
 final class InstalledArchiveTest {
     @TempDir Path work;
 
-    @Test void oneEntryPointInTheExtractedZip() throws Exception {
-        Path bin = InstalledTool.script().getParent();
+    @Test void archives() throws Exception {
+        for (var id : List.of("gpkg", "postgis", "duckdb", "filegdb")) oneEntryPointInTheExtractedZip(id);
+    }
+
+    private void oneEntryPointInTheExtractedZip(String id) throws Exception {
+        Path bin = InstalledTool.script(id).getParent();
         try (var files = Files.list(bin)) {
-            assertEquals(List.of("interlis-db", "interlis-db.bat"),
+            assertEquals(List.of("interlis-db-" + id, "interlis-db-" + id + ".bat"),
                     files.map(p -> p.getFileName().toString()).sorted().toList());
         }
         Path root = bin.getParent();
@@ -29,8 +33,11 @@ final class InstalledArchiveTest {
         Path lib = root.resolve("lib");
         try (var files = Files.list(lib)) {
             var jars = files.map(p -> p.getFileName().toString()).toList();
+            var drivers = java.util.Map.of("gpkg", "sqlite-jdbc-", "postgis", "postgresql-", "duckdb", "duckdb_jdbc-");
+            drivers.forEach((vendor, prefix) -> assertEquals(id.equals(vendor) ? 1 : 0,
+                    jars.stream().filter(name -> name.startsWith(prefix)).count(), prefix));
             for (var module : List.of("filegdb4j-jdbc", "filegdb4j-core", "filegdb4j-geometry", "h2")) {
-                assertEquals(1, jars.stream().filter(name -> name.startsWith(module + "-")).count(), module);
+                assertEquals(id.equals("filegdb") ? 1 : 0, jars.stream().filter(name -> name.startsWith(module + "-")).count(), module);
             }
         }
         String name = "interlis-db-" + System.getProperty("interlis.db.version") + ".jar";
@@ -70,7 +77,11 @@ final class InstalledArchiveTest {
             String query = "SELECT t_id FROM " + db.table("classa1") + " WHERE t_ili_tid='o1' AND attr1='gugus'";
             String id = scalar(sql, query);
             assertNotNull(id);
-            for (var args : List.of(previous, reference)) {
+            var cli2 = new ArrayList<>(List.of("delete", "--backend", db.postgis ? "postgis" : "gpkg",
+                    "--model", "Simple23", "--dataset", "existing"));
+            if (db.postgis) cli2.addAll(List.of("--db-url", db.url, "--db-schema", db.schema, "--db-user", db.user));
+            else cli2.addAll(List.of("--db-file", db.file.toString()));
+            for (var args : List.of(previous, reference, cli2)) {
                 var before = db.postgis ? null : Files.readAllBytes(db.file);
                 var rejected = InstalledTool.run(db, args);
                 assertEquals(2, rejected.code(), rejected::diagnostics);

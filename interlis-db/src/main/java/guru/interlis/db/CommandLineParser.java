@@ -6,7 +6,7 @@ import java.util.*;
 import static guru.interlis.db.JobOption.*;
 import static guru.interlis.db.CommandLineParser.Action.*;
 
-/** CLI contract version 2. Never consult the environment or open a resource. */
+/** CLI contract version 3. Never consult the environment or open a resource. */
 final class CommandLineParser {
     private CommandLineParser() { }
 
@@ -114,7 +114,7 @@ final class CommandLineParser {
         setting(map, "export-fetch-size", EXPORT_FETCH_SIZE, READ);
         setting(map, "import-batch-size", IMPORT_BATCH_SIZE, WRITE);
         setting(map, "disable-geometry-fields", DISABLE_GEOMETRY_FIELDS, CREATE);
-        for (var key : List.of("backend", "db-file", "db-name", "db-host", "db-port", "db-url", "db-user",
+        for (var key : List.of("db-file", "db-name", "db-host", "db-port", "db-url", "db-user",
                 "db-schema", "db-params", "log", "xtflog", "proxy", "proxy-port")) {
             map.put(key, new Option(null, "VALUE", ALL));
         }
@@ -140,7 +140,7 @@ final class CommandLineParser {
         return Collections.unmodifiableMap(map);
     }
 
-    record Parsed(Action action, Map<String, List<String>> options, List<String> inputs) {
+    record Parsed(String backend, Action action, Map<String, List<String>> options, List<String> inputs) {
         Parsed {
             var copy = new LinkedHashMap<String, List<String>>();
             options.forEach((key, values) -> copy.put(key, List.copyOf(values)));
@@ -164,10 +164,11 @@ final class CommandLineParser {
                 .orElseGet(() -> setting.name().toLowerCase(Locale.ROOT).replace('_', '-'));
     }
 
-    static String help(Action action) {
-        if (action == HELP) return "interlis-db " + Arrays.stream(Action.values()).map(Action::command).toList();
-        if (action == VERSION) return "interlis-db version [--json]";
-        var text = new StringBuilder("interlis-db ").append(action.command()).append(" --help\n");
+    static String help(String backend, Action action) {
+        var program = "interlis-db-" + backend;
+        if (action == HELP) return program + " " + Arrays.stream(Action.values()).map(Action::command).toList();
+        if (action == VERSION) return program + " version [--json]";
+        var text = new StringBuilder(program).append(" ").append(action.command()).append(" --help\n");
         OPTIONS.forEach((key, spec) -> {
             if (!spec.actions.contains(action)) return;
             text.append("--").append(key).append(spec.toggle() ? "[=true|false]" : " " + spec.value);
@@ -181,7 +182,7 @@ final class CommandLineParser {
         return MANY.contains(key) || key.equals("dataset") && action == EXPORT;
     }
 
-    static Parsed parse(String... args) {
+    static Parsed parse(String backend, String... args) {
         if (args.length == 0) throw new DbException("Expected command");
         var action = switch (args[0]) {
             case "--help" -> HELP;
@@ -191,11 +192,11 @@ final class CommandLineParser {
         if (action == HELP || args.length == 2 && args[1].equals("--help")) {
             if (args.length > 2) throw new DbException("Expected help [COMMAND]");
             var topic = action == HELP && args.length == 2 ? Action.named(args[1]) : action;
-            return new Parsed(HELP, Map.of(), List.of(topic.command()));
+            return new Parsed(backend, HELP, Map.of(), List.of(topic.command()));
         }
         if (action == VERSION) {
-            if (args.length == 1) return new Parsed(VERSION, Map.of(), List.of());
-            if (args.length == 2 && args[1].equals("--json")) return new Parsed(VERSION, Map.of("json", List.of("true")), List.of());
+            if (args.length == 1) return new Parsed(backend, VERSION, Map.of(), List.of());
+            if (args.length == 2 && args[1].equals("--json")) return new Parsed(backend, VERSION, Map.of("json", List.of("true")), List.of());
             throw new DbException("Expected version [--json]");
         }
         var options = new LinkedHashMap<String, List<String>>();
@@ -229,8 +230,7 @@ final class CommandLineParser {
             if (!values.isEmpty() && (!many(key, action) || values.contains(value))) throw new DbException("Repeated --" + key);
             values.add(value);
         }
-        var parsed = new Parsed(action, options, inputs);
-        if (!parsed.has("backend")) throw new DbException("Expected --backend");
+        var parsed = new Parsed(backend, action, options, inputs);
         if ((action == EXPORT || action == EXPORT_JOB_PROFILE) != parsed.has("output")) throw new DbException("Expected --output");
         if (action == SCHEMAIMPORT ? inputs.size() > 1 : !WRITE.contains(action) && !inputs.isEmpty())
             throw new DbException("Unexpected input");

@@ -10,5 +10,5 @@ module guru.interlis.db {
     requires guru.interlis.validation;
     requires guru.interlis.validation.host;
     requires guru.interlis.validation.jts;
-    requires org.xerial.sqlitejdbc;
+    requires static org.xerial.sqlitejdbc;
 }

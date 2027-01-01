@@ -43,10 +43,10 @@ class JobProfileReaderTest {
     @Test void onlyThePhysicalNullabilitySurvivesInSettings() throws Exception {
         var file = Files.writeString(work.resolve("Survey.ili"),
                 "INTERLIS 2.3; MODEL Survey (en) AT \"https://example.org\" VERSION \"1\" = END Survey.");
-        var nativeArgs = new ArrayList<>(List.of("schemaimport", "--model", "Survey", "--backend", "gpkg", "--db-file", "empty.gpkg", "--schema-mode", "create", "--sql-nullability", "nullable", file.toString()));
-        var loose = (DatabaseCommand.CreateSchema) FixtureArguments.request(nativeArgs.toArray(String[]::new)).command();
+        var nativeArgs = new ArrayList<>(List.of("schemaimport", "--model", "Survey", "--db-file", "empty.gpkg", "--schema-mode", "create", "--sql-nullability", "nullable", file.toString()));
+        var loose = (DatabaseCommand.CreateSchema) FixtureArguments.request("gpkg", nativeArgs.toArray(String[]::new)).command();
         nativeArgs.set(nativeArgs.indexOf("nullable"), "strict");
-        var strict = (DatabaseCommand.CreateSchema) FixtureArguments.request(nativeArgs.toArray(String[]::new)).command();
+        var strict = (DatabaseCommand.CreateSchema) FixtureArguments.request("gpkg", nativeArgs.toArray(String[]::new)).command();
         var request = FixtureArguments.resolve("gpkg",
                 "--schemaimport", "--dbfile", "empty.gpkg", file.toString());
         var model = ((DatabaseCommand.EnsureSchema) request.command()).create();

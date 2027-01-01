@@ -25,13 +25,13 @@ final class UnifiedCommandStorageTest {
 
     private void run(Target db, String action, String... options) throws Exception {
         var args = new ArrayList<>(List.of(action, "--offline", "--repository", work.toString()));
-        args.addAll(db.postgis ? List.of("--backend", "postgis", "--db-host", db.postgres.getHost(),
+        args.addAll(db.postgis ? List.of("--db-host", db.postgres.getHost(),
                 "--db-port", db.postgres.getFirstMappedPort().toString(), "--db-name", db.postgres.getDatabaseName(),
                 "--db-schema", db.schema, "--db-user", db.user)
-                : List.of("--backend", "gpkg", "--db-file", db.file.toString()));
+                : List.of("--db-file", db.file.toString()));
         args.addAll(List.of(options));
         var token = CancellationToken.none();
-        try (var job = CommandResolver.resolve(CommandLineParser.parse(args.toArray(String[]::new)), db.password, token)) {
+        try (var job = CommandResolver.resolve(CommandLineParser.parse(db.postgis ? "postgis" : "gpkg", args.toArray(String[]::new)), db.password, token)) {
             job.execute(new PrintWriter(new StringWriter()), token, new JobResult());
         }
     }

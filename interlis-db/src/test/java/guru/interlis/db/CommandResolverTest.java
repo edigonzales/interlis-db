@@ -27,14 +27,14 @@ class CommandResolverTest {
         }
     }
 
-    private CommandResolver.Resolved resolve(String... args) throws IOException {
-        return CommandResolver.resolve(parse(args), null, CancellationToken.none());
+    private CommandResolver.Resolved resolve(String backend, String... args) throws IOException {
+        return CommandResolver.resolve(parse(backend, args), null, CancellationToken.none());
     }
 
     private Request job(String action, String... rest) throws IOException {
-        var args = new ArrayList<>(List.of(action, "--backend", "gpkg", "--db-file", work.resolve("test.gpkg").toString()));
+        var args = new ArrayList<>(List.of(action, "--db-file", work.resolve("test.gpkg").toString()));
         args.addAll(List.of(rest));
-        try (var resolved = resolve(args.toArray(String[]::new))) {
+        try (var resolved = resolve("gpkg", args.toArray(String[]::new))) {
             return resolved.request();
         }
     }
@@ -42,9 +42,9 @@ class CommandResolverTest {
     @Test void grammarMatchesEveryMigrationTargetWithoutHostIo() throws Exception {
         var names = new HashSet<String>();
         for (var action : Action.values()) {
-            String help = CommandLineParser.help(action);
+            String help = CommandLineParser.help("gpkg", action);
             help.lines().filter(l -> l.startsWith("--")).map(l -> l.split("[ \\[]")[0]).forEach(names::add);
-            assertEquals(Action.HELP, parse("help", action.command()).action());
+            assertEquals(Action.HELP, parse("gpkg", "help", action.command()).action());
         }
         try (var input = getClass().getResourceAsStream("/cli-migration.csv")) {
             for (var row : new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().skip(1).toList()) {
@@ -52,19 +52,19 @@ class CommandResolverTest {
                 if (target.startsWith("--")) assertTrue(names.contains(target), target);
             }
         }
-        assertEquals(Action.VERSION, parse("--version", "--json").action());
-        assertEquals(Action.HELP, parse("import", "--help").action());
-        assertEquals(List.of("-one;two.xtf"), parse("import", "--backend", "gpkg", "--", "-one;two.xtf").inputs());
-        assertEquals(Action.IMPORT, parse("import", "--backend", "unknown", "--db-params", "missing").action());
+        assertEquals(Action.VERSION, parse("gpkg", "--version", "--json").action());
+        assertEquals(Action.HELP, parse("gpkg", "import", "--help").action());
+        assertEquals(List.of("-one;two.xtf"), parse("gpkg", "import", "--", "-one;two.xtf").inputs());
+        assertEquals(Action.IMPORT, parse("gpkg", "import", "--db-params", "missing").action());
         for (var command : List.of("schemaimport --createBasketCol", "import --model M --model M", "export --model M",
                 "validate --clear-data", "delete --dataset a --topic M.T", "update --dataset a --dataset b",
                 "replace --with-schema", "export-job-profile --job-profile x --output y", "import --dbpwd secret",
                 "schemaimport --mapping none --mapping smart", "delete", "import --import-tid=1",
                 "schemaimport --disable-name-optimization --name-by-topic")) {
-            assertThrows(DbException.class, () -> parse((command + " --backend gpkg").split(" ")), command);
+            assertThrows(DbException.class, () -> parse("gpkg", command.split(" ")), command);
         }
-        assertThrows(DbException.class, () -> parse("import", "--gpkg", "old.gpkg", "test.xtf"));
-        assertThrows(DbException.class, () -> parse("--import", "--dbfile", "old.gpkg"));
+        assertThrows(DbException.class, () -> parse("gpkg", "import", "--gpkg", "old.gpkg", "test.xtf"));
+        assertThrows(DbException.class, () -> parse("gpkg", "--import", "--dbfile", "old.gpkg"));
     }
 
     @Test void allActionsAndDefaultsResolveBeforeDatabaseAccess() throws Exception {
@@ -132,15 +132,15 @@ class CommandResolverTest {
     @Test void providerBindingAndCredentialsStayOutsideTheRequest() throws Exception {
         for (String id : List.of("gpkg", "filegdb", "duckdb")) {
             var path = work.resolve("demo.gdb").toString();
-            try (var result = resolve("validate", "--backend", id, "--db-file", path, "--dataset", "d", "--explain-config")) {
+            try (var result = resolve(id, "validate", "--db-file", path, "--dataset", "d", "--explain-config")) {
                 assertEquals(id, result.request().target().profile().id());
                 assertEquals(id.equals("duckdb") ? "main" : null, result.request().target().options().schema());
             }
-            assertThrows(DbException.class, () -> resolve("validate", "--backend", id, "--db-file", path,
+            assertThrows(DbException.class, () -> resolve(id, "validate", "--db-file", path,
                     "--db-host", "example.org", "--dataset", "d"));
         }
         var properties = Files.writeString(work.resolve("jdbc.properties"), "user=old\npassword=secret\nssl=true");
-        var parsed = parse("validate", "--backend", "postgis", "--db-name", "gis", "--db-user", "editor",
+        var parsed = parse("postgis", "validate", "--db-name", "gis", "--db-user", "editor",
                 "--db-params", properties.toString(), "--dataset", "d");
         try (var result = CommandResolver.resolve(parsed, "environment", CancellationToken.none())) {
             assertEquals("environment", result.password());
@@ -150,11 +150,11 @@ class CommandResolverTest {
             assertEquals("jdbc:postgresql://localhost:5432/gis", options.url());
             assertFalse(result.toString().contains("environment"));
         }
-        var error = assertThrows(DbException.class, () -> resolve("validate", "--backend", "postgis",
+        var error = assertThrows(DbException.class, () -> resolve("postgis", "validate",
                 "--db-url", "jdbc:postgresql://db/gis?password=secret", "--db-user", "u", "--model", "M"));
         assertFalse(error.getMessage().contains("secret"));
-        assertThrows(DbException.class, () -> resolve("validate", "--backend", "none", "--model", "M"));
-        assertThrows(DbException.class, () -> resolve("export", "--backend", "filegdb", "--db-file",
+        assertThrows(DbException.class, () -> resolve("none", "validate", "--model", "M"));
+        assertThrows(DbException.class, () -> resolve("filegdb", "export", "--db-file",
                 work.resolve("demo.gdb").toString(), "--model", "M", "--output", work.resolve("demo.gdb/out").toString()));
     }
 
@@ -208,7 +208,7 @@ class CommandResolverTest {
             boolean pg = backend.equals("postgis");
             for (var command : List.of("schemaimport", "import", "update", "replace", "delete",
                     "export", "validate", "export-job-profile")) {
-                var args = new ArrayList<>(List.of(command, "--backend", backend, "--explain-config"));
+                var args = new ArrayList<>(List.of(command, "--explain-config"));
                 args.addAll(pg ? List.of("--db-name", "gis", "--db-user", "editor")
                         : List.of("--db-file", work.resolve("empty.gdb").toString()));
                 if (command.equals("schemaimport")) {
@@ -219,11 +219,11 @@ class CommandResolverTest {
                 }
                 if (Set.of("import", "update", "replace").contains(command)) args.add(transfer);
                 if (command.startsWith("export")) args.addAll(List.of("--output", "result"));
-                try (var result = resolve(args.toArray(String[]::new))) {
+                try (var result = resolve(backend, args.toArray(String[]::new))) {
                     assertEquals(backend, result.request().target().profile().id());
                 }
                 args.addAll(pg ? List.of("--db-file", "other") : List.of("--db-user", "editor"));
-                assertThrows(DbException.class, () -> resolve(args.toArray(String[]::new)), backend + " " + command);
+                assertThrows(DbException.class, () -> resolve(backend, args.toArray(String[]::new)), backend + " " + command);
             }
         }
         assertFalse(Files.exists(work.resolve("empty.gdb")));
@@ -241,7 +241,7 @@ class CommandResolverTest {
         assertInstanceOf(EnsureSchema.class, job("schemaimport", "--job-profile", profile, model.toString()).command());
         String first = Files.createDirectory(work.resolve("first;one")).toString();
         String second = Files.createDirectory(work.resolve("second")).toString();
-        var parsed = parse("export", "--backend", "gpkg", "--db-file", "test.gpkg", "--job-profile", profile,
+        var parsed = parse("gpkg", "export", "--db-file", "test.gpkg", "--job-profile", profile,
                 "--dataset", "a;b", "--dataset", "c", "--repository", first, "--repository", second,
                 "--output", "out.xtf");
         var settings = new CommandSettings(parsed, new JobProfileReader.Profile(Map.of(), List.of()));
@@ -259,7 +259,7 @@ class CommandResolverTest {
             Files.copy(copy("Assoc1a.xtf"), output);
         }
         Path extracted;
-        try (var result = resolve("import", "--backend", "gpkg", "--db-file", "tmp.gpkg", zip.toString())) {
+        try (var result = resolve("gpkg", "import", "--db-file", "tmp.gpkg", zip.toString())) {
             var command = (ImportData) result.request().command();
             extracted = command.delivery().files().getFirst().path();
             assertTrue(Files.exists(extracted));

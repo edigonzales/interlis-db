@@ -17,9 +17,9 @@ class DatabaseCommandTest {
     @TempDir Path work;
 
     @Test void defaultsAndExplicitPoliciesKeepSelectionsAndOrder() throws Exception {
-        var compatible = FixtureArguments.request("export", "--backend", "gpkg", "--db-file", "data.gpkg",
+        var compatible = FixtureArguments.request("gpkg", "export", "--db-file", "data.gpkg",
                 "--model", "B", "--model", "A", "--basket", "second", "--basket", "first", "--output", "output.xtf");
-        var nativeRequest = FixtureArguments.request("export", "--backend", "gpkg", "--db-file", "data.gpkg",
+        var nativeRequest = FixtureArguments.request("gpkg", "export", "--db-file", "data.gpkg",
                 "--model", "B", "--model", "A", "--basket", "second", "--basket", "first", "--output", "output.xtf",
                 "--export-id", "auto", "--disable-validation");
         assertEquals(nativeRequest.target(), compatible.target());
@@ -43,7 +43,7 @@ class DatabaseCommandTest {
 
     @Test void importDefaultsAreAnExplicitMigrationDecision() throws Exception {
         var file = Files.writeString(work.resolve("delivery.xtf"), "");
-        var direct = FixtureArguments.request("import", "--backend", "gpkg", "--import-bid", "--import-tid", "--disable-validation", "--disable-rounding", "--db-file", "data.gpkg", "--model", "M", "--basket", "b", file.toString());
+        var direct = FixtureArguments.request("gpkg", "import", "--import-bid", "--import-tid", "--disable-validation", "--disable-rounding", "--db-file", "data.gpkg", "--model", "M", "--basket", "b", file.toString());
         var b = assertInstanceOf(ImportData.class, direct.command()).delivery();
         assertEquals(Origin.COMMAND_LINE, direct.modelOrigin());
         assertEquals(List.of("M"), direct.models());
@@ -55,7 +55,7 @@ class DatabaseCommandTest {
             args.addAll(List.of("--import", "--models", "M", "--baskets", "b", file.toString()));
             var resolved = new java.util.ArrayList<>(FixtureArguments.product(profile, args).args());
             resolved.add("--explain-config");
-            var legacy = FixtureArguments.request(resolved.toArray(String[]::new));
+            var legacy = FixtureArguments.request(profile, resolved.toArray(String[]::new));
             var a = assertInstanceOf(ImportData.class, legacy.command()).delivery();
             assertEquals(direct.modelOrigin(), legacy.modelOrigin());
             assertEquals(direct.models(), legacy.models());
@@ -66,7 +66,7 @@ class DatabaseCommandTest {
 
     @Test void mutationsKeepTheirOwnRequirements() throws Exception {
         for (String operation : List.of("update", "replace", "import")) {
-            var command = FixtureArguments.request(operation, "--backend", "gpkg", "--import-bid", "--import-tid", "--disable-validation", "--disable-rounding", "--db-file", "file", "--model", "M", "--dataset", "d", "a", "b").command();
+            var command = FixtureArguments.request("gpkg", operation, "--import-bid", "--import-tid", "--disable-validation", "--disable-rounding", "--db-file", "file", "--model", "M", "--dataset", "d", "a", "b").command();
             var delivery = switch (operation) {
                 case "update" -> assertInstanceOf(UpdateBaskets.class, command).delivery();
                 case "replace" -> assertInstanceOf(ReplaceDataset.class, command).delivery();
@@ -76,9 +76,9 @@ class DatabaseCommandTest {
             assertTrue(delivery.importTid() && delivery.importBid());
             assertFalse(delivery.validate() || delivery.round());
         }
-        assertInstanceOf(DeleteDataset.class, FixtureArguments.request("delete", "--backend", "gpkg", "--db-file", "x", "--model", "M", "--dataset", "d").command());
+        assertInstanceOf(DeleteDataset.class, FixtureArguments.request("gpkg", "delete", "--db-file", "x", "--model", "M", "--dataset", "d").command());
         var error = new StringWriter();
-        assertEquals(2, Main.run(new String[]{"update", "--backend", "gpkg", "--db-file", "x", "--model", "M", "input.xtf"},
+        assertEquals(2, Main.run("gpkg", new String[]{"update", "--db-file", "x", "--model", "M", "input.xtf"},
                 new PrintWriter(new StringWriter()), new PrintWriter(error), null, CancellationToken.none()));
         assertTrue(error.toString().contains("Expected --dataset"));
     }
@@ -87,7 +87,7 @@ class DatabaseCommandTest {
         for (var args : List.of(new String[]{"--import", "--dbfile", "test.gpkg", "data.xtf"},
                 new String[]{"import", "--gpkg", "test.gpkg", "data.xtf"},
                 new String[]{"--schemaimport", "--dbfile", "test.gpkg", "data.ili"})) {
-            assertThrows(DbException.class, () -> CommandLineParser.parse(args));
+            assertThrows(DbException.class, () -> CommandLineParser.parse("gpkg", args));
         }
     }
 
@@ -168,9 +168,9 @@ class DatabaseCommandTest {
 
     @Test void repeatedOptionsCannotRedirectOrChangeSelection() {
         for (var key : List.of("--dataset", "--model", "--db-file", "--log", "--attachments-path")) {
-            assertThrows(DbException.class, () -> CommandLineParser.parse("import", "--backend", "gpkg", key, "one", key, "one", "in.xtf"));
+            assertThrows(DbException.class, () -> CommandLineParser.parse("gpkg", "import", key, "one", key, "one", "in.xtf"));
         }
-        assertThrows(DbException.class, () -> CommandLineParser.parse("delete", "--backend", "gpkg", "--dataset", "a", "--dataset", "b"));
+        assertThrows(DbException.class, () -> CommandLineParser.parse("gpkg", "delete", "--dataset", "a", "--dataset", "b"));
     }
 
     @Test void ambiguousSourcesAndUnsafeOperationsFailDuringResolution() throws Exception {

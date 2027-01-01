@@ -46,7 +46,7 @@ def deviations(steps):
     }.items():
         if flag in flags:
             notes.append(reason)
-    return " ".join(notes) or "CLI 2 verwendet Befehle und explizite Backend-Auswahl."
+    return " ".join(notes) or "CLI 3 verwendet den Anbieter des installierten Pakets."
 
 
 def generate(build):

@@ -237,7 +237,7 @@ class ValidationStorageTest {
                 language=fr
                 """);
         var err = new StringWriter();
-        int status = Main.run(new String[]{"import", "--backend", "gpkg", "--db-file", file.toString(), "--config", config.toString(), data.toString()},
+        int status = Main.run("gpkg", new String[]{"import", "--db-file", file.toString(), "--config", config.toString(), data.toString()},
                 new PrintWriter(err), new PrintWriter(err), null, CancellationToken.none());
         assertEquals(1, status, err.toString());
         assertTrue(err.toString().contains("Montant positif requis"), err.toString());
@@ -258,7 +258,7 @@ class ValidationStorageTest {
             assertTrue(inactive.contains("Output conflicts"), inactive);
         }
         var output = new StringWriter();
-        assertEquals(2, Main.run(new String[]{"export", "--backend", "gpkg", "--db-file", file.toString(), "--config", config.toString(), "--output", messages.toString()},
+        assertEquals(2, Main.run("gpkg", new String[]{"export", "--db-file", file.toString(), "--config", config.toString(), "--output", messages.toString()},
                 new PrintWriter(output), new PrintWriter(output), null, CancellationToken.none()));
         assertTrue(output.toString().contains("Output conflicts"), output.toString());
         assertEquals(original, Files.readString(messages));

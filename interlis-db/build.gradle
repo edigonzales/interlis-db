@@ -1,25 +1,6 @@
+import org.gradle.jvm.application.tasks.CreateStartScripts
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-
-plugins {
-    id 'application'
-}
-
-application {
-    mainModule = 'guru.interlis.db'
-    mainClass = 'guru.interlis.db.Main'
-    applicationDefaultJvmArgs = ['--enable-native-access=duckdb.jdbc,org.xerial.sqlitejdbc']
-}
-
-distributions.main {
-    contents {
-        from rootProject.file('LICENSE')
-        into('licenses') {
-            from rootProject.file('packaging/licenses')
-            from rootProject.file('testdata/reference/unicode/17.0.0/UNICODE-LICENSE.txt')
-        }
-    }
-}
 
 dependencies {
     implementation "guru.interlis:interlis-compiler:$interlisVersion"
@@ -32,11 +13,81 @@ dependencies {
     implementation "guru.interlis:interlis-validation-host:$validatorVersion"
     implementation "guru.interlis:interlis-validation-jts:$validatorVersion"
     implementation 'com.google.code.gson:gson:2.14.0'
-    implementation 'org.xerial:sqlite-jdbc:3.53.2.0'
-    runtimeOnly 'org.postgresql:postgresql:42.7.14'
-    runtimeOnly "ch.so.agi:filegdb4j-jdbc:$filegdb4jVersion"
-    runtimeOnly 'org.duckdb:duckdb_jdbc:1.5.2.1'
 }
+
+// Each runtime extends the same SDK dependencies, with exactly one database driver.
+def vendors = [
+    gpkg: ['org.xerial:sqlite-jdbc:3.53.2.0', ['--add-modules=org.xerial.sqlitejdbc', '--enable-native-access=org.xerial.sqlitejdbc']],
+    postgis: ['org.postgresql:postgresql:42.7.14', []],
+    duckdb: ['org.duckdb:duckdb_jdbc:1.5.2.1', ['--enable-native-access=duckdb.jdbc']],
+    filegdb: ["ch.so.agi:filegdb4j-jdbc:$filegdb4jVersion", []]
+]
+dependencies.add('compileOnly', vendors.gpkg[0])
+def testDrivers = configurations.create('testDrivers') { canBeConsumed = false; canBeResolved = false }
+vendors.values().each { dependencies.add('testDrivers', it[0]) }
+configurations.testRuntimeOnly.extendsFrom(testDrivers)
+def vendorArchives = [:]
+def testInstall = tasks.register('testInstall', Sync) {
+    into layout.buildDirectory.dir('test-install')
+}
+vendors.each { id, spec ->
+    def product = "interlis-db-$id"
+    def libraries = configurations.create("${id}Libraries") {
+        canBeConsumed = false
+        extendsFrom configurations.implementation, configurations.runtimeOnly
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+        }
+    }
+    dependencies.add(libraries.name, spec[0])
+    def marker = layout.buildDirectory.file("vendor/$id/interlis-db.vendor")
+    def writeVendor = tasks.register("${id}Marker") {
+        inputs.property('vendor', id)
+        outputs.file(marker)
+        doLast { marker.get().asFile.text = id }
+    }
+    def binary = tasks.register("${id}Jar", Jar) {
+        from sourceSets.main.output
+        from writeVendor
+        destinationDirectory = layout.buildDirectory.dir("vendor/$id/lib")
+    }
+    def scripts = tasks.register("${id}Scripts", CreateStartScripts) {
+        applicationName = product
+        mainClass = 'guru.interlis.db.Main'
+        mainModule = 'guru.interlis.db'
+        classpath = files(binary, libraries)
+        defaultJvmOpts = spec[1]
+        outputDir = layout.buildDirectory.dir("vendor/$id/bin").get().asFile
+    }
+    def archive = tasks.register("${id}DistZip", Zip) {
+        archiveBaseName = product
+        archiveClassifier = 'bin'
+        destinationDirectory = layout.buildDirectory.dir('distributions')
+        into("${product}-${project.version}") {
+            from rootProject.file('LICENSE')
+            into('licenses') {
+                from rootProject.file('packaging/licenses')
+                from rootProject.file('testdata/reference/unicode/17.0.0/UNICODE-LICENSE.txt')
+            }
+            into('bin') {
+                from scripts
+                filePermissions { unix('rwxr-xr-x') }
+            }
+            into('lib') { from binary, libraries }
+        }
+    }
+    vendorArchives[id] = archive
+    testInstall.configure {
+        dependsOn archive
+        from({ zipTree(archive.get().archiveFile.get().asFile) }) {
+            eachFile { path = id + '/' + path.substring(path.indexOf('/') + 1) }
+            includeEmptyDirs = false
+        }
+    }
+}
+tasks.register('distZip') { dependsOn vendorArchives.values() }
+tasks.named('assemble') { dependsOn vendorArchives.values() }
 
 def ili2dbReferenceVersion = '5.5.2'
 def ili2dbReferenceDirectory = layout.buildDirectory.dir('ili2db-reference')
@@ -166,6 +217,7 @@ tasks.named('processDbInteropTestResources') {
 }
 
 ['dbTest', 'dbInteropTest'].each { suiteName ->
+    configurations["${suiteName}RuntimeOnly"].extendsFrom(testDrivers)
     javaModuleTesting.whitebox(testing.suites.getByName(suiteName)) {
         requires.add('org.junit.jupiter.api')
         requires.add('java.xml')
@@ -178,22 +230,12 @@ tasks.named('processDbInteropTestResources') {
     }
 }
 
-publishing.publications.mavenJava {
-    artifact(tasks.named('distZip')) { classifier = 'bin' }
-}
+tasks.withType(Test).configureEach { jvmArgs '--add-modules=org.xerial.sqlitejdbc' }
 
-// Exercise the exact archive delivered to users.
-def productZip = tasks.named('distZip')
-def testInstallDir = layout.buildDirectory.dir('test-install')
-def testInstall = tasks.register('testInstall', Sync) {
-    dependsOn productZip
-    from { zipTree(productZip.get().archiveFile.get().asFile) }
-    into testInstallDir
-}
 tasks.named('dbInteropTest') {
     dependsOn testInstall
-    inputs.files(productZip).withPathSensitivity(PathSensitivity.NONE)
-    systemProperty 'interlis.db.install', testInstallDir.get().dir("interlis-db-${project.version}").asFile.absolutePath
+    inputs.files(vendorArchives.values()).withPathSensitivity(PathSensitivity.NONE)
+    systemProperty 'interlis.db.install', layout.buildDirectory.dir("test-install").get().asFile.absolutePath
     systemProperty 'interlis.db.version', project.version
     def inventory = rootProject.file('docs/development/cli-migration.csv')
     inputs.file(inventory).withPathSensitivity(PathSensitivity.RELATIVE)

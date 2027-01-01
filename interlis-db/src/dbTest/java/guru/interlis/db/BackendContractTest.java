@@ -41,7 +41,7 @@ final class BackendContractTest {
              var statement = sql.createStatement()) {
             statement.execute("CREATE TABLE marker (id INTEGER)");
         }
-        var parsed = CommandLineParser.parse("validate", "--backend", "duckdb", "--db-file", file.toString(),
+        var parsed = CommandLineParser.parse("duckdb", "validate", "--db-file", file.toString(),
                 "--model", "Contract");
         var target = CommandTarget.resolve(registry, parsed, java.util.Map.of(), null).target();
         assertEquals("main", target.options().schema());

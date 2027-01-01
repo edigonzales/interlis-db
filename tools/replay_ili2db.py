@@ -54,7 +54,7 @@ def run(folder, name, jar, operation, db, model, path, *flags):
                "--modeldir", str(path.parent) if operation == "schemaimport" else "%ILI_FROM_DB",
                "--models", model, *flags, str(path)]
     if jar == new:
-        command = [str(new), operation, "--backend", "gpkg", "--db-file", db,
+        command = [str(new), operation, "--db-file", db,
                    "--repository", str(path.parent) if operation == "schemaimport" else "%ILI_FROM_DB"]
         for part in model.split(";"):
             command.extend(["--model", part])

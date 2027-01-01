@@ -16,12 +16,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class MainTest {
     @TempDir Path work;
 
-    private JsonObject run(int code, String... args) {
+    private JsonObject run(int code, String backend, String... args) {
         var argv = new ArrayList<>(List.of(args));
         argv.add("--json");
         var stdout = new StringWriter();
         var stderr = new StringWriter();
-        int actual = Main.run(argv.toArray(String[]::new), new PrintWriter(stdout), new PrintWriter(stderr),
+        int actual = Main.run(backend, argv.toArray(String[]::new), new PrintWriter(stdout), new PrintWriter(stderr),
                 "secret-key", () -> code == 4);
         assertEquals(code, actual, stderr::toString);
         assertFalse((stdout.toString() + stderr).contains("secret-key"));
@@ -31,23 +31,24 @@ class MainTest {
     }
 
     @Test void versionUsageIoAndCancellation() {
-        var version = run(0, "version");
-        assertEquals(2, version.get("cliVersion").getAsInt());
+        var version = run(0, "gpkg", "version");
+        assertEquals(3, version.get("cliVersion").getAsInt());
         assertEquals(1, version.get("formatVersion").getAsInt());
-        run(2, "help");
-        run(2, "import", "--dbpwd", "secret-key");
-        run(2, "validate", "--backend", "postgis", "--db-url", "jdbc:postgresql://secret-key@host/db", "--db-user", "u");
-        run(2, "validate", "--backend", "gpkg", "--db-file", "missing.gpkg");
-        run(3, "validate", "--backend", "gpkg", "--db-file", "missing.gpkg", "--model", "Places",
+        run(2, "gpkg", "help");
+        run(2, "gpkg", "validate", "--backend", "gpkg", "--db-file", "missing.gpkg", "--model", "Places");
+        run(2, "gpkg", "import", "--dbpwd", "secret-key");
+        run(2, "postgis", "validate", "--db-url", "jdbc:postgresql://secret-key@host/db", "--db-user", "u");
+        run(2, "gpkg", "validate", "--db-file", "missing.gpkg");
+        run(3, "gpkg", "validate", "--db-file", "missing.gpkg", "--model", "Places",
                 "--job-profile", work.resolve("missing.ini").toString());
-        run(4, "validate", "--backend", "gpkg", "--db-file", "missing.gpkg", "--model", "Places");
+        run(4, "gpkg", "validate", "--db-file", "missing.gpkg", "--model", "Places");
         var help = new StringWriter();
-        assertEquals(0, Main.run(new String[]{"help", "export"}, new PrintWriter(help),
+        assertEquals(0, Main.run("gpkg", new String[]{"help", "export"}, new PrintWriter(help),
                 new PrintWriter(Writer.nullWriter()), null, CancellationToken.none()));
         assertTrue(help.toString().contains("--export-id"));
         var closed = new PrintWriter(new StringWriter());
         closed.close();
-        assertEquals(3, Main.run(new String[]{"version", "--json"}, closed,
+        assertEquals(3, Main.run("gpkg", new String[]{"version", "--json"}, closed,
                 new PrintWriter(Writer.nullWriter()), null, CancellationToken.none()));
     }
 
@@ -64,9 +65,9 @@ class MainTest {
     @Test void logsCannotTruncateInputsOrShareTargets() throws Exception {
         var file = Files.writeString(work.resolve("protected.gpkg"), "keep");
         var log = work.resolve("collision");
-        run(2, "validate", "--backend", "gpkg", "--db-file", file.toString(), "--model", "Places",
+        run(2, "gpkg", "validate", "--db-file", file.toString(), "--model", "Places",
                 "--log", file.toString());
-        run(2, "validate", "--backend", "gpkg", "--db-file", file.toString(), "--model", "Places",
+        run(2, "gpkg", "validate", "--db-file", file.toString(), "--model", "Places",
                 "--log", log.toString(), "--xtflog", log.toString());
         assertEquals("keep", Files.readString(file));
         assertFalse(Files.exists(log));
@@ -74,12 +75,12 @@ class MainTest {
 
     private void explain(Path profile, Path log, int port) {
         for (boolean override : List.of(true, false)) {
-            var args = new ArrayList<>(List.of("import", "--backend", "postgis", "--db-name", "missing",
+            var args = new ArrayList<>(List.of("import", "--db-name", "missing",
                     "--db-host", "localhost", "--db-port", "1", "--db-user", "tester", "--job-profile", profile.toString(),
                     "--repository", "http://localhost:" + port + "/", "--offline", "--explain-config", "--log", log.toString(),
                     "--post-script", "missing.sql", "ilidata:missing"));
             if (override) args.add("--disable-validation=false");
-            var config = run(0, args.toArray(String[]::new)).getAsJsonObject("configuration");
+            var config = run(0, "postgis", args.toArray(String[]::new)).getAsJsonObject("configuration");
             assertEquals(override ? "on" : "off", config.get("validation").getAsString());
             var setting = config.getAsJsonObject("settings").getAsJsonObject("disable-validation");
             assertEquals("schema.ini", setting.get("source").getAsString());

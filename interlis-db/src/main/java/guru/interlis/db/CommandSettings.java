@@ -112,7 +112,7 @@ final class CommandSettings {
     }
 
     private void checkBackend(JobOption key, String... supported) {
-        if ((explicit.contains(key) || enabled(key)) && !List.of(supported).contains(args.get("backend")))
+        if ((explicit.contains(key) || enabled(key)) && !List.of(supported).contains(args.backend()))
             throw new DbException("--" + CommandLineParser.settingName(key) + " is unsupported for this backend");
     }
 

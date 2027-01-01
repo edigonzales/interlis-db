@@ -26,7 +26,7 @@ abstract class DuckDbJob {
             DistributionInteropTest.unpack(work, name, dist);
             assertTrue(Files.isRegularFile(dist.equals("reference")
                     ? work.resolve(dist + "/libs/duckdb_jdbc-1.5.2.1.jar")
-                    : InstalledTool.script().getParent().getParent().resolve("lib/duckdb_jdbc-1.5.2.1.jar")));
+                    : InstalledTool.script("duckdb").getParent().getParent().resolve("lib/duckdb_jdbc-1.5.2.1.jar")));
         }
         fixtures();
     }

@@ -89,10 +89,10 @@ final class DbTestSupport {
         }
 
         List<String> productOptions() {
-            return postgis ? List.of("--backend", "postgis", "--db-host", postgres.getHost(),
+            return postgis ? List.of("--db-host", postgres.getHost(),
                     "--db-port", postgres.getFirstMappedPort().toString(), "--db-name", postgres.getDatabaseName(),
                     "--db-schema", schema, "--db-user", user)
-                    : List.of("--backend", "gpkg", "--db-file", file.toString());
+                    : List.of("--db-file", file.toString());
         }
 
         boolean postgis() { return postgis; }
@@ -231,7 +231,7 @@ final class DbTestSupport {
         if (System.getProperty("interlis.db.install") != null) {
             result = InstalledTool.run(db, args);
         } else {
-            int code = Main.run(args.toArray(String[]::new), print, print, db.password, token);
+            int code = Main.run(db.postgis ? "postgis" : "gpkg", args.toArray(String[]::new), print, print, db.password, token);
             result = new CliResult(code, diagnostics.toString());
         }
         if (result.code() == 0 && operation.equals("schemaimport") && !args.contains("extend"))

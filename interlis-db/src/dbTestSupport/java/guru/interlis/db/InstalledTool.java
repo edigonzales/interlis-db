@@ -10,9 +10,9 @@ final class InstalledTool {
 
     private InstalledTool() { }
 
-    static Path script() {
-        return Path.of(System.getProperty("interlis.db.install"), "bin",
-                System.getProperty("os.name").startsWith("Windows") ? "interlis-db.bat" : "interlis-db");
+    static Path script(String backend) {
+        return Path.of(System.getProperty("interlis.db.install"), backend, "bin",
+                "interlis-db-" + backend + (System.getProperty("os.name").startsWith("Windows") ? ".bat" : ""));
     }
 
     static ProcessBuilder process(boolean original, List<String> reference, Path work) throws IOException {
@@ -38,7 +38,7 @@ final class InstalledTool {
     }
 
     static ProcessBuilder product(Path work, String backend, FixtureArguments.Invocation job) throws IOException {
-        var command = new ArrayList<>(List.of(script().toString()));
+        var command = new ArrayList<>(List.of(script(backend).toString()));
         command.addAll(job.args());
         evidence(work, backend, false, job.args());
         var builder = new ProcessBuilder(command);
@@ -93,7 +93,7 @@ final class InstalledTool {
         }
         var row = String.join("\t", caller, backend, work.getFileName().toString(),
                 original ? System.getProperty("ili2db.reference.version") : System.getProperty("interlis.db.version"),
-                original ? "java -jar " + (backend.equals("postgis") ? "ili2pg" : "ili2" + backend) : "interlis-db " + args.getFirst(), String.join(" ", flags));
+                original ? "java -jar " + (backend.equals("postgis") ? "ili2pg" : "ili2" + backend) : "interlis-db-" + backend + " " + args.getFirst(), String.join(" ", flags));
         Files.writeString(Path.of(System.getProperty("interlis.db.calls")), row + "\n",
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }

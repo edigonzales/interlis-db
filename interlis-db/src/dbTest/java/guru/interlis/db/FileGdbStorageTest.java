@@ -41,7 +41,7 @@ final class FileGdbStorageTest {
     @org.junit.jupiter.api.Test
     void resolvesFileGdbWithoutCreatingTheDirectory() throws Exception {
         var file = work.resolve("database.gdb");
-        var parsed = CommandLineParser.parse("validate", "--backend", "filegdb", "--db-file",
+        var parsed = CommandLineParser.parse("filegdb", "validate", "--db-file",
                 file.toString(), "--model", "M");
         try (var result = CommandResolver.resolve(parsed, null, CancellationToken.none())) {
             assertEquals(file, result.request().target().options().file());
@@ -813,7 +813,7 @@ final class FileGdbStorageTest {
                 new ArrayList<>(
                         List.of(
                                 operation,
-                                "--backend", "filegdb", "--db-file",
+                                "--db-file",
                                 work.resolve("database.gdb").toString(),
                                 "--model",
                                 model));
@@ -825,7 +825,7 @@ final class FileGdbStorageTest {
         var writer = new PrintWriter(out, true);
         assertEquals(
                 expected,
-                Main.run(
+                Main.run("filegdb",
                         cli.toArray(String[]::new), writer, writer, null, CancellationToken.none()),
                 out::toString);
         return out.toString();

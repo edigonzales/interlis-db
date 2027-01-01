@@ -1,6 +1,6 @@
 # Eine CLI für interlis-db
 
-**CLI 2 · JSON 1** · [Refactoring-Plan](../development/cli-refactoring-plan.md) · [Migrationstabelle](../development/cli-migration.csv)
+**CLI 3 · JSON 1** · [Refactoring-Plan](../development/cli-refactoring-plan.md) · [Migrationstabelle](../development/cli-migration.csv)
 
 Dieser Vertrag löst beide früheren Aufrufarten ab. Die bisherigen
 Starter und ihre Defaults sind in der [historischen Dokumentation](../usage/compatibility.md)
@@ -8,16 +8,11 @@ beschrieben. Das bisherige Datenbank- und INI-Format bleibt erhalten.
 
 ## Entscheidung
 
-Es gibt künftig genau einen öffentlichen Programmeinstieg `interlis-db`, eine Grammatik
-und einheitliche fachliche Vorgaben. Das Backend wird explizit gewählt. Ein zusätzliches
-Backend braucht keinen eigenen Parser, kein neues Aufrufprofil und keinen neuen Programmnamen.
-
-Wir geben die Austauschbarkeit **auf Prozessebene** auf. Skripte mit `java -jar ili2pg-5.5.2.jar`,
-`--schemaimport` oder `--createBasketCol` müssen umgestellt werden. Auch bisherige native
-Aufrufe benötigen eine Migration. Die alte und die neue Argumentliste dürfen sich nicht
-unbemerkt mit unterschiedlichen Schreibwirkungen ausführen lassen. Dafür ist `--backend`
-bei jeder Datenbankoperation verpflichtend. Es gibt weder automatische Syntaxerkennung
-noch eine Option `--compatibility`.
+Die vier ZIPs verwenden dieselbe Grammatik und dieselben fachlichen Vorgaben.
+Die Ressource `interlis-db.vendor` bindet den Anbieter im jeweiligen JAR.
+Von CLI 2 auf CLI 3 wechseln bedeutet, den Programmnamen durch `interlis-db-gpkg`,
+`interlis-db-postgis`, `interlis-db-duckdb` oder `interlis-db-filegdb` zu ersetzen
+und `--backend` samt Wert zu entfernen. Die alte Option wird vor dem Datenbankzugriff abgewiesen.
 
 Der entscheidende Grund liegt in den bisherigen Defaults. Derselbe fachliche Import
 konnte je nach Starter andere IDs speichern und eine andere Prüfung ausführen.
@@ -63,22 +58,22 @@ Alle folgenden Befehle sind **Zielsyntax**. Die Beispiele verwenden [Assoc1.ili]
 und [Assoc1a.xtf](../../interlis-db/src/dbInteropTest/resources/ili2db-5.5.2/Assoc1a.xtf) im Arbeitsverzeichnis.
 
 ```sh
-interlis-db schemaimport --backend gpkg --db-file original.gpkg \
+interlis-db-gpkg schemaimport --db-file original.gpkg \
   --model Assoc1 --mapping none --coalesce-json --expand-struct \
   --create-basket-col --create-tid-col Assoc1.ili
 
-interlis-db export-job-profile --backend gpkg --db-file original.gpkg \
+interlis-db-gpkg export-job-profile --db-file original.gpkg \
   --model Assoc1 --output schema.ini
 
-interlis-db schemaimport --backend gpkg --db-file copy.gpkg \
+interlis-db-gpkg schemaimport --db-file copy.gpkg \
   --job-profile schema.ini Assoc1.ili
 
-interlis-db import --backend gpkg --db-file copy.gpkg \
+interlis-db-gpkg import --db-file copy.gpkg \
   --dataset demo --import-tid --import-bid Assoc1a.xtf
 
-interlis-db validate --backend gpkg --db-file copy.gpkg --dataset demo --json
+interlis-db-gpkg validate --db-file copy.gpkg --dataset demo --json
 
-interlis-db export --backend gpkg --db-file copy.gpkg \
+interlis-db-gpkg export --db-file copy.gpkg \
   --dataset demo --export-id transfer --output result.xtf
 ```
 
@@ -106,7 +101,7 @@ keine Dateinamen. Unbekannte, unpassende oder widersprüchliche Optionen scheite
 
 ### Datenbankziele
 
-| `--backend` | Verbindung | Grenzen |
+| Paketkennung | Verbindung | Grenzen |
 |---|---|---|
 | `gpkg` | `--db-file daten.gpkg` | Eine Datei, kein wählbares Schema. Mehrere Geometrien je Tabelle explizit wie bisher. |
 | `postgis` | `--db-name gis --db-user editor [--db-host localhost] [--db-port 5432] [--db-schema demo]` oder `--db-url JDBC_URL` statt Host, Port und DB-Name | Bestehende JDBC-Prüfung erhalten. Ohne Schema gilt das wirksame PostgreSQL-Schema. `--setup-pg-extensions` bleibt explizit und ausserhalb der Auftragstransaktion. |
@@ -195,7 +190,7 @@ In `checks.ini` kann beispielsweise unter `[interlis.validator]` die Zeile
 
 ```sh
 interlis-validator --config checks.ini --repository . Assoc1a.xtf
-interlis-db import --backend gpkg --db-file copy.gpkg --config checks.ini \
+interlis-db-gpkg import --db-file copy.gpkg --config checks.ini \
   --dataset demo --import-tid --import-bid Assoc1a.xtf
 ```
 

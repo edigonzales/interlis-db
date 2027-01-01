@@ -69,7 +69,7 @@ final class OptionContractTest {
     @Test void productHelpCoversAllMigrationDestinations() throws Exception {
         var names = new TreeSet<String>();
         for (var action : CommandLineParser.Action.values()) {
-            var matcher = java.util.regex.Pattern.compile("--[a-z0-9-]+").matcher(CommandLineParser.help(action));
+            var matcher = java.util.regex.Pattern.compile("--[a-z0-9-]+").matcher(CommandLineParser.help("gpkg", action));
             while (matcher.find()) names.add(matcher.group());
         }
         for (var row : lines("cli-migration.csv").subList(1, 127)) {
@@ -82,8 +82,7 @@ final class OptionContractTest {
         assertNull(JobOption.find("setupPgExt"));
         for (var backend : List.of("gpkg", "duckdb", "filegdb")) {
             for (String flag : List.of("--setup-pg-extensions", "--setup-pg-extensions=false")) {
-                assertThrows(DbException.class, () -> FixtureArguments.request("schemaimport",
-                        "--backend", backend, "--db-file", "demo.gdb", flag, "model.ili"));
+                assertThrows(DbException.class, () -> FixtureArguments.request(backend, "schemaimport", "--db-file", "demo.gdb", flag, "model.ili"));
             }
         }
     }
@@ -276,7 +275,7 @@ final class OptionContractTest {
         Files.writeString(file, "[ch.ehi.ili2db]\ndisableBoundaryRecoding=true\nskipReferenceErrors=false\n");
         assertDoesNotThrow(() -> FixtureArguments.resolve("gpkg", "--delete", "--dataset", "x",
                 "--dbfile", "data.gpkg", "--metaConfig", file.toString()));
-        assertThrows(DbException.class, () -> FixtureArguments.request("delete", "--backend", "gpkg", "--dataset", "x",
+        assertThrows(DbException.class, () -> FixtureArguments.request("gpkg", "delete", "--dataset", "x",
                 "--db-file", "data.gpkg", "--job-profile", file.toString(), "--disableBoundaryRecoding"));
     }
 
@@ -286,15 +285,15 @@ final class OptionContractTest {
                 "[interlis.validator]\nlanguage=de\nlanguage=fr", "[interlis.validator]\nrefdata=file:other.xtf",
                 "[CONFIGURATION]\nbaseConfig=https://example.invalid/base.ini", "[ch.ehi.ili2db]\ndeleteData=true")) {
             Files.writeString(config, content);
-            assertThrows(DbException.class, () -> FixtureArguments.request("import", "--backend", "gpkg", "--model", "Checks", "--db-file", "out.gpkg",
+            assertThrows(DbException.class, () -> FixtureArguments.request("gpkg", "import", "--model", "Checks", "--db-file", "out.gpkg",
                     "--config", config.toString(), "in.xtf"), content);
         }
         Files.writeString(config, "[ch.ehi.ilivalidator]\nmodels=Other\n[interlis.validator]\nscope=449\n");
-        var request = FixtureArguments.request("export", "--backend", "gpkg", "--model", "Checks", "--db-file", "out.gpkg",
+        var request = FixtureArguments.request("gpkg", "export", "--model", "Checks", "--db-file", "out.gpkg",
                 "--config", config.toString(), "--output", "out.xtf");
         assertEquals(List.of("Checks"), request.models());
         assertEquals("449", request.execution().validation().config().orElseThrow().scope().orElseThrow());
-        assertThrows(DbException.class, () -> FixtureArguments.request("export", "--backend", "gpkg", "--model", "Checks", "--db-file",
+        assertThrows(DbException.class, () -> FixtureArguments.request("gpkg", "export", "--model", "Checks", "--db-file",
                 "out.gpkg", "--metaConfig", config.toString(), "--output", "out.xtf"));
     }
 
@@ -309,7 +308,7 @@ final class OptionContractTest {
         assertTrue(((DatabaseCommand.EnsureSchema) request.command()).create().schema().schemaOptions().contains(Ili2dbLayout.SchemaOption.TID_COLUMN));
         assertDoesNotThrow(() -> FixtureArguments.resolve("gpkg", "--import", "--models", "Places", "--dbfile",
                 "out.gpkg", "--skipGeometryErrors", "in.xtf"));
-        assertThrows(DbException.class, () -> FixtureArguments.request("import", "--backend", "gpkg",
+        assertThrows(DbException.class, () -> FixtureArguments.request("gpkg", "import",
                 "--db-file", "out.gpkg", "--model", "Places", "--model", "Places", "in.xtf"));
         var invalid = Files.writeString(work.resolve("rules.ini"), "[PARAMETER]\nadditionalModels=invalid.name\n");
         for (var options : List.of(List.of("--validConfig", invalid.toString()), List.of("--proxyPort", "1234"),

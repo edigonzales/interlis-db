@@ -20,21 +20,31 @@ public final class Main {
     private Main() { }
 
     public static void main(String[] args) {
-        System.exit(run(args, new PrintWriter(System.out, true, StandardCharsets.UTF_8),
+        String backend;
+        try (var input = Main.class.getResourceAsStream("/interlis-db.vendor")) {
+            if (input == null) throw new IOException();
+            backend = new String(input.readAllBytes(), StandardCharsets.UTF_8).strip();
+            BackendRegistry.STANDARD.require(backend);
+        } catch (IOException | DbException error) {
+            System.err.println("Invalid or missing distribution vendor");
+            System.exit(3);
+            return;
+        }
+        System.exit(run(backend, args, new PrintWriter(System.out, true, StandardCharsets.UTF_8),
                 new PrintWriter(System.err, true, StandardCharsets.UTF_8),
                 System.getenv("INTERLIS_DB_PASSWORD"), Thread.currentThread()::isInterrupted));
     }
 
-    static int run(String[] argv, PrintWriter out, PrintWriter err, String password, CancellationToken token) {
+    static int run(String backend, String[] argv, PrintWriter out, PrintWriter err, String password, CancellationToken token) {
         var result = new JobResult();
         boolean json = Arrays.stream(argv).takeWhile(a -> !a.equals("--"))
                 .anyMatch(a -> a.equals("--json") || a.equals("--json=true"));
         try {
-            var args = CommandLineParser.parse(argv);
+            var args = CommandLineParser.parse(backend, argv);
             result.command = args.action().command();
             json = args.enabled("json");
             if (args.action() == HELP) {
-                out.println(CommandLineParser.help(CommandLineParser.Action.named(args.inputs().getFirst())));
+                out.println(CommandLineParser.help(backend, CommandLineParser.Action.named(args.inputs().getFirst())));
             } else if (args.action() == VERSION) {
                 var build = Main.class.getPackage().getImplementationVersion();
                 if (build == null) build = Main.class.getModule().getDescriptor().rawVersion().orElse("development");
@@ -42,10 +52,10 @@ public final class Main {
                 try (var stream = Main.class.getResourceAsStream("/interlis-db.revision")) {
                     if (stream != null) result.details.put("gitCommit", new String(stream.readAllBytes(), StandardCharsets.UTF_8).strip());
                 }
-                result.details.put("cliVersion", 2);
+                result.details.put("cliVersion", 3);
                 result.details.put("referenceVersion", "5.5.2");
-                result.details.put("backends", BackendRegistry.STANDARD.available());
-                if (!json) out.println("interlis-db " + build + " (CLI 2)");
+                result.details.put("backends", List.of(backend));
+                if (!json) out.println("interlis-db-" + backend + " " + build + " (CLI 3)");
             } else if (args.enabled("explain-config")) {
                 result.phase = "configuration";
                 result.details.put("configuration", CommandResolver.explain(args, token));
@@ -80,7 +90,7 @@ public final class Main {
         result.begin(job.request());
         try (var log = new JobLog(err, args)) {
             for (var warning : job.warnings()) line(result, log, "Warning: " + warning, job.password());
-            if (args.enabled("verbose")) line(result, log, "Info: interlis-db " + result.command + " models " + job.request().models(), job.password());
+            if (args.enabled("verbose")) line(result, log, "Info: interlis-db-" + args.backend() + " " + result.command + " models " + job.request().models(), job.password());
             if (args.enabled("trace")) line(result, log, "Trace: " + job.request() + " models " + job.request().modelOrigin(), job.password());
             var buffer = new StringWriter();
             String error = null;

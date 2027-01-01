@@ -8,16 +8,16 @@ final class FixtureArguments {
 
     static int run(String backend, String[] fixture, java.io.PrintWriter log, guru.interlis.execution.CancellationToken token) {
         var call = product(backend, List.of(fixture));
-        return Main.run(call.args().toArray(String[]::new), log, log, call.password(), token);
+        return Main.run(backend, call.args().toArray(String[]::new), log, log, call.password(), token);
     }
 
     static DatabaseCommand.Request resolve(String backend, String... fixture) throws java.io.IOException {
         var call = product(backend, List.of(fixture));
-        return request(call.args().toArray(String[]::new));
+        return request(backend, call.args().toArray(String[]::new));
     }
 
-    static DatabaseCommand.Request request(String... args) throws java.io.IOException {
-        try (var resolved = CommandResolver.resolve(CommandLineParser.parse(args), null,
+    static DatabaseCommand.Request request(String backend, String... args) throws java.io.IOException {
+        try (var resolved = CommandResolver.resolve(CommandLineParser.parse(backend, args), null,
                 guru.interlis.execution.CancellationToken.none())) {
             return resolved.request();
         }
@@ -34,7 +34,7 @@ final class FixtureArguments {
                 .findFirst().orElse("--unknown").substring(2);
         if (Set.of("help", "version", "unknown").contains(action)) return new Invocation(List.of(action), null);
         boolean profile = action.equals("exportMetaConfig");
-        var args = new ArrayList<>(List.of(profile ? "export-job-profile" : action, "--backend", backend));
+        var args = new ArrayList<>(List.of(profile ? "export-job-profile" : action));
         String password = null;
         var selections = new HashSet<List<String>>();
         for (int i = 0; i < fixture.size(); i++) {

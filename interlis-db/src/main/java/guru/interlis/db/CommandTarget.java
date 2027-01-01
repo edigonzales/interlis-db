@@ -12,7 +12,7 @@ record CommandTarget(BackendRegistry.Target target, String password) {
 
     static CommandTarget resolve(BackendRegistry registry, Parsed args, Map<JobOption, String> settings,
                                  String password) throws IOException {
-        var provider = registry.require(args.get("backend"));
+        var provider = registry.require(args.backend());
         var profile = provider.profile();
         var pg = profile == PostgisBackend.PROFILE;
         var schema = args.get("db-schema");

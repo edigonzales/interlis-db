@@ -9,9 +9,9 @@ public record FileGdbCorpus(String backend, List<String> connection, String pass
     private int run(Path dir, String model, Path source, String... args) throws Exception {
         var command = new ArrayList<String>();
         var windows = System.getProperty("os.name").startsWith("Windows");
-        command.add(Path.of(System.getProperty("interlis.db.install"), "bin",
-                windows ? "interlis-db.bat" : "interlis-db").toString());
-        command.addAll(List.of(args[0], "--backend", backend, "--model", model, "--repository",
+        command.add(Path.of(System.getProperty("interlis.db.install"), backend, "bin",
+                "interlis-db-" + backend + (windows ? ".bat" : "")).toString());
+        command.addAll(List.of(args[0], "--model", model, "--repository",
                 args[0].equals("schemaimport") ? source.getParent().toString() : "%ILI_FROM_DB"));
         if (backend.equals("postgis")) command.addAll(connection);
         else command.addAll(List.of("--db-file", dir.resolve(backend.equals("gpkg") ? "test.gpkg" : "test.gdb").toString()));

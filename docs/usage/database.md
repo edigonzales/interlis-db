@@ -1,11 +1,10 @@
 # Datenaustausch mit ili2db-Schemata
 
-Die [CLI 2](../architecture/cli.md) hat einen Einstieg für GeoPackage, PostGIS,
-DuckDB und [FileGDB](../development/filegdb.md). Den Anbieter bei jedem
-Aufruf mit `--backend` angeben. `help BEFEHL` zeigt die akzeptierten Optionen.
+Die [CLI 3](../architecture/cli.md) hat separate Programme für GeoPackage, PostGIS,
+DuckDB und [FileGDB](../development/filegdb.md). Das Programm legt den Anbieter fest. `help BEFEHL` zeigt die akzeptierten Optionen.
 Die [Migrationstabelle](../development/cli-migration.csv) enthält auch die alten
 Aufrufnamen. Namen wie `--createBasketCol` in den Abbildungsvergleichen
-bezeichnen die Optionen der ili2db-Referenz. CLI 2 verwendet `--create-basket-col`.
+bezeichnen die Optionen der ili2db-Referenz. CLI 3 verwendet `--create-basket-col`.
 Bei einer Neuanlage gelten die ili2db-Vorgaben für Vererbung und
 Umformungen. Das frühere native Anlageprofil wählt man explizit mit
 `--schema-mode create --mapping none --sql-nullability nullable --default-epsg 2056`.
@@ -109,11 +108,9 @@ gesamte Transfer zurückgerollt.
 ## Schemaerzeugung
 
 ```sh
-./gradlew :interlis-db:installDist
-interlis-db/build/install/interlis-db/bin/interlis-db schemaimport \
-  --backend gpkg --db-file data.gpkg --model Example Example.ili
-interlis-db/build/install/interlis-db/bin/interlis-db schemaimport \
-  --backend postgis --db-url jdbc:postgresql://localhost:5432/geodata --db-schema example --db-user editor \
+./gradlew :interlis-db:testInstall
+interlis-db/build/test-install/gpkg/bin/interlis-db-gpkg schemaimport --db-file data.gpkg --model Example Example.ili
+interlis-db/build/test-install/postgis/bin/interlis-db-postgis schemaimport --db-url jdbc:postgresql://localhost:5432/geodata --db-schema example --db-user editor \
   --model Example Example.ili
 ```
 
@@ -379,7 +376,7 @@ erhalten.
 ## Bestehendes Schema ergänzen
 
 ```sh
-interlis-db schemaimport --schema-mode extend --backend gpkg --db-file data.gpkg \
+interlis-db-gpkg schemaimport --schema-mode extend --db-file data.gpkg \
   --model Survey --model-file Shared.ili Survey.ili
 ```
 
@@ -417,8 +414,8 @@ früheren Erweiterungen bleiben für den Transfer verwendbar.
 ## Aufruf
 
 ```sh
-interlis-db import --backend gpkg --db-file data.gpkg --model Example addition.xtf
-interlis-db export --backend gpkg --db-file data.gpkg --model Example --output result.xtf
+interlis-db-gpkg import --db-file data.gpkg --model Example addition.xtf
+interlis-db-gpkg export --db-file data.gpkg --model Example --output result.xtf
 ```
 
 Bei einem Schema ohne `T_basket` liest der Import die Kennungen für die
@@ -466,11 +463,9 @@ Pro Export gilt eine Auswahlart. Die BIDs und TIDs im ausgegebenen Transfer
 müssen eindeutig sein. Kollisionen führen zum Abbruch.
 
 ```sh
-./gradlew :interlis-db:installDist
-interlis-db/build/install/interlis-db/bin/interlis-db export \
-  --backend gpkg --db-file data.gpkg --model Example --dataset original --output original.xtf
-interlis-db/build/install/interlis-db/bin/interlis-db import \
-  --backend postgis --db-url jdbc:postgresql://localhost:5432/geodata --db-schema example --db-user editor \
+./gradlew :interlis-db:testInstall
+interlis-db/build/test-install/gpkg/bin/interlis-db-gpkg export --db-file data.gpkg --model Example --dataset original --output original.xtf
+interlis-db/build/test-install/postgis/bin/interlis-db-postgis import --db-url jdbc:postgresql://localhost:5432/geodata --db-schema example --db-user editor \
   --model Example --dataset addition addition.xtf
 ```
 
@@ -590,8 +585,8 @@ bei einem Profil mit `disableValidation=true`. `validate` prüft immer.
 Rundung beim Schreiben lässt sich unabhängig mit `--disable-rounding` abschalten.
 
 ```sh
-interlis-db import --backend gpkg --db-file data.gpkg --config checks.ini addition.xtf
-interlis-db export --backend gpkg --db-file data.gpkg --config checks.ini --output result.xtf
+interlis-db-gpkg import --db-file data.gpkg --config checks.ini addition.xtf
+interlis-db-gpkg export --db-file data.gpkg --config checks.ini --output result.xtf
 ```
 
 Eine lokale `checks.ini` für den Validator und interlis-db kann so aussehen.
@@ -642,7 +637,7 @@ gespeicherte Ziele.
 ## Mehrere XTF-Dateien importieren
 
 ```sh
-interlis-db import --backend gpkg --db-file data.gpkg --model Example --dataset delivery first.xtf second.xtf
+interlis-db-gpkg import --db-file data.gpkg --model Example --dataset delivery first.xtf second.xtf
 ```
 
 `import` liest die Dateien in Argumentreihenfolge und speichert sie in einer
@@ -747,7 +742,7 @@ zu löschende Objekte und mehrdeutige Ziele führen zum Rollback.
 
 ## Datensätze löschen
 
-`interlis-db delete --backend gpkg --db-file data.gpkg --model Example --dataset original`
+`interlis-db-gpkg delete --db-file data.gpkg --model Example --dataset original`
 entfernt die Fachzeilen, Baskets und Dataset-Zeile in derselben Transaktion.
 Für PostGIS gelten die üblichen Verbindungsoptionen. Der Datensatz muss
 vorhanden sein und seine Baskets müssen zu den ausgewählten Modellen gehören.
@@ -771,7 +766,7 @@ Bei PostGIS pflegt PostgreSQL die vorhandenen GiST-Indizes.
 
 Die produktiven Ziele bleiben GeoPackage und PostgreSQL/PostGIS.
 Das [DuckDB-Profil](../architecture/database-backends.md#duckdb-als-eingeschränktes-drittes-profil)
-ist mit `--backend duckdb` für die geprüften Skalar- und XY-Fälle verfügbar.
+ist mit `interlis-db-duckdb` für die geprüften Skalar- und XY-Fälle verfügbar.
 Die [Freigabe](../development/parity-n/README.md) umfasst einfache und mehrteilige XY-Geometrien mit `--stroke-arcs`.
 
 Für das Profil mit gespeicherten Basket- und Transferkennungen verwende
