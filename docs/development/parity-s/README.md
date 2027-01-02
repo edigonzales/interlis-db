@@ -16,6 +16,53 @@ Die [neue Messreihe](transfer.csv) folgt dem [Versuchsaufbau von J](../parity-j/
 
 Ausserhalb der 306 Fälle scheitert ExpandStruct24a im angeglichenen Profil beim Original wegen `farben0_t_type`. Es bleibt von der Austauschzusage ausgeschlossen.
 
+Die [drei bewussten Kompatibilitätsausnahmen](../../usage/database.md#bewusste-kompatibilitätsausnahmen-zu-ili2db-552)
+gelten für die acht Sammlungsfälle, den Geometrieexport und die beiden
+ExpandStruct-Varianten. Der Befund `XML-Text` betrifft dieselben acht
+Sammlungsfälle und erhöht die Anzahl der Varianten nicht.
+
+## Gegenprobe zu Attr5
+
+Die [Referenzdaten von ili2db 5.5.2](https://github.com/claeis/ili2db/tree/4607cc3a1171ed8a885ed83076c197a12559b41f/test/data/ListOfBagOfPrimTypes24)
+enthalten in `Attr5` die Elemente `MIDEPS` und `WOROLF`. In beiden XTF-Dateien
+für diese Gegenprobe nur das zweite `Attr8` entfernen. So können beide
+Importer die Lieferung speichern. Bei `ListOfPrimTypes24` ist `Attr5` eine
+LIST, `Attr8` bleibt wie bei `BagOfPrimTypes24` ein BAG.
+
+Historische Gegenprobe vor der Reader-Korrektur mit ili2gpkg 5.5.2 und dem [publizierten GeoPackage-ZIP von interlis-db](https://github.com/edigonzales/interlis-db/actions/runs/53212559421)
+auf JDK 25. Pro Modell zwei frische Standardschemata mit ili2gpkg anlegen,
+je eines mit jedem Werkzeug befüllen und beide Bestände mit beiden Werkzeugen
+exportieren. In allen acht Exporten bestimmte der Exporteur die Darstellung.
+interlis-db schrieb Kindelemente, ili2gpkg maskierten Text.
+
+Für den Rückweg beide Exporte des mit ili2gpkg befüllten Bestands jeweils
+mit beiden Importern in neue GeoPackages einlesen und die beiden Werte in
+`classa1_attr5` prüfen. Alle acht Importe meldeten Erfolg.
+
+| XTF aus | Wiederimport mit ili2gpkg | Wiederimport mit interlis-db |
+|---|---|---|
+| interlis-db | Beide XML-Elemente | Beide XML-Elemente |
+| ili2gpkg | Beide XML-Elemente | Beide Werte als maskierter Text, auch beim erneuten Export |
+
+Der [Matrixvergleich](../../../tools/compare_xtf.py) parst den maskierten
+Inhalt für diese beiden Beispiele ein zweites Mal. Das belegt, dass die
+Fragmente rekonstruierbar sind. Es belegt weder dieselbe XML-Struktur im
+Transfer noch einen verlustfreien Wiederimport.
+
+### Wiederimport mit korrigiertem XTF-2.4-Reader
+
+Die Gegenprobe mit je einem Punkt in `Attr8` wurde für beide Modelle mit
+ili2gpkg und ili2pg 5.5.2 wiederholt. Nach dem Import des maskierten
+Referenzexports enthält `classa1_attr5` auf beiden Systemen zwei XML-Fragmente.
+Der Export mit interlis-db liefert `MIDEPS` und `WOROLF` als Elemente ohne
+Namensraum und bewahrt bei der LIST ihre Reihenfolge.
+
+[ScalarCollectionInteropTest](../../../interlis-db/src/dbInteropTest/java/guru/interlis/db/ScalarCollectionInteropTest.java)
+prüft zusätzlich LIST und BAG mit einem qualifizierten Element, Attribut
+und einem kaufmännischen Und im Text. Die Tests prüfen vor dem Wiederimport
+die maskierte Referenzausgabe und danach die tatsächlichen Kindelemente
+im interlis-db-Export. Die Ausnahme für zwei Punkte in `Attr8` bleibt bestehen.
+
 ## Nachweis
 
 Die [Wiederholung aus J](../parity-j/README.md#wiederholen) verwendet jetzt diese Tabelle als Sollwert. Die historische Tabelle bleibt erhalten. Der Vergleich fordert sämtliche 1 456 Versuche und prüft die Ergebnisse für beide Schemaerzeuger. `BoundaryDistributionInteropTest` ergänzt echte Kreuzungen und fehlende, doppelte sowie später gelieferte Ziele. `DirectGeometryCollectionStorageTest` prüft den Rollback von Import und Replace.

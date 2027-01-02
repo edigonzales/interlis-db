@@ -769,6 +769,45 @@ Das [DuckDB-Profil](../architecture/database-backends.md#duckdb-als-eingeschrän
 ist mit `interlis-db-duckdb` für die geprüften Skalar- und XY-Fälle verfügbar.
 Die [Freigabe](../development/parity-n/README.md) umfasst einfache und mehrteilige XY-Geometrien mit `--stroke-arcs`.
 
+### Bewusste Kompatibilitätsausnahmen zu ili2db 5.5.2
+
+Die [Transfermatrix](../development/parity-s/transfer.csv) enthält elf Varianten
+mit abweichendem Verhalten. Für diese drei Fälle gilt die folgende Entscheidung.
+Eine erfolgreiche Qualifikation bestätigt auch die bekannten Abweichungen.
+
+| Fall | Entscheidung für interlis-db | Folge beim Werkzeugwechsel |
+|---|---|---|
+| `BagOfPrimTypes24` und `ListOfPrimTypes24`, beide Profile auf GeoPackage und PostGIS (8 Varianten) | Die gemeinsame Abbildung kann nur einen Punkt von `Attr8` speichern. Bei zwei Punkten weist interlis-db das Schreiben ab und rollt die Transaktion zurück. | ili2db akzeptiert die Lieferung und speichert nur einen Punkt. Auch interlis-db kann den zweiten aus diesem Bestand nicht wiederherstellen. Die XML-Codierung von `Attr5` ist davon unabhängig. |
+| `MultipleGeomAttrsExtendedClass_a`, GeoPackage im angeglichenen Profil (1 Variante) | Beim Export von `ClassAp` bleiben die geerbten Geometrien `line` und `surface` erhalten. | ili2gpkg lässt beide beim Export desselben Bestands weg. Für einen vollständigen Rückexport interlis-db verwenden. |
+| `ExpandStruct24a`, angeglichenes Profil auf GeoPackage und PostGIS (2 Varianten) | interlis-db importiert und exportiert die Daten mit beiden Schemaerzeugern. | ili2db greift beim Import und beim Export des befüllten Bestands auf die fehlende Spalte `farben0_t_type` zu. Für den Austausch mit ili2db funktioniert hier das Standardprofil. |
+
+#### XML-Inhalt von Attr5 in XTF 2.4
+
+Für `BAG {2..*} OF BLACKBOX XML` und `LIST {2..*} OF BLACKBOX XML` schreibt
+interlis-db pro Wert ein Attribut mit eingebetteten XML-Elementen. Das entspricht
+dem INTERLIS-2-Referenzhandbuch eCH-0031, Version 2.1.0,
+[Abschnitt 4.3.11.9](https://www.interlis.ch/download/interlis2/STAN_d_DEF_2024-04-24_eCH-0031_V2.1.0_INTERLIS_2-Referenzhandbuch.pdf#page=109).
+Es definiert die XML-Variante als [XML-Any, S. 101](https://www.interlis.ch/download/interlis2/STAN_d_DEF_2024-04-24_eCH-0031_V2.1.0_INTERLIS_2-Referenzhandbuch.pdf#page=101).
+Für Listen und Bags darf das [Attributtag wiederholt werden, S. 107](https://www.interlis.ch/download/interlis2/STAN_d_DEF_2024-04-24_eCH-0031_V2.1.0_INTERLIS_2-Referenzhandbuch.pdf#page=107).
+
+Vereinfacht sieht der erste Wert im Modell `BagOfPrimTypes24` so aus.
+
+```xml
+<m:Attr5 xmlns:m="http://www.interlis.ch/xtf/2.4/BagOfPrimTypes24"><MIDEPS/></m:Attr5>
+```
+
+Bei `&lt;MIDEPS/&gt;` im Attribut entsteht beim XML-Lesen ein Textknoten.
+Damit fehlt das geforderte Kindelement. Für den Austausch möglichst den
+strukturierten Export von interlis-db verwenden. Beim Import aus ili2gpkg
+oder ili2pg 5.5.2 erkennt der XTF-2.4-Reader einmalig maskierte Elemente,
+sofern das Attribut ausschliesslich Text enthält und sich daraus ein
+eigenständiges XML-Fragment mit Elementen und ohne weiteren Freitext lesen
+lässt. Der nächste Export schreibt die Elemente strukturiert. Bereits vor
+dieser Änderung gespeicherte Textwerte werden nicht automatisch migriert.
+Siehe [Gegenprobe und Grenzen](../development/parity-s/README.md#gegenprobe-zu-attr5).
+
+### Gespeicherte Kennungen und bestehende Schemata
+
 Für das Profil mit gespeicherten Basket- und Transferkennungen verwende
 bei `interlis-db` die Optionen `--mapping none --sql-nullability nullable --default-epsg 2056 --create-basket-col --create-tid-col`.
 Für die Erzeugung mit dem Originalwerkzeug verwende

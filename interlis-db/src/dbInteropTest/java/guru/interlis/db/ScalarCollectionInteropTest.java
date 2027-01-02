@@ -38,6 +38,60 @@ final class ScalarCollectionInteropTest {
     @Test void geoPackage24() throws Exception { exchange(null); }
     @Test void postgis24() throws Exception { exchange(POSTGIS.container()); }
 
+    @Test void geoPackageEscapedXml24() throws Exception { escapedXml(null); }
+    @Test void postgisEscapedXml24() throws Exception { escapedXml(POSTGIS.container()); }
+
+    private void escapedXml(PostgreSQLContainer postgres) throws Exception {
+        var fixture = new ProfileFixtures(work, 24);
+        String model = "XmlCollections";
+        var ili = fixture.source(model, """
+                CLASS Asset =
+                  Attr5 : LIST {2..*} OF BLACKBOX XML;
+                  Samples : BAG {2..*} OF BLACKBOX XML;
+                END Asset;
+                """);
+        var source = new TestDatabase(work, postgres, "xml_original");
+        var target = source.peer("xml_reimport");
+        var reference = new ReferenceTool(work, source.postgis(), "UTC");
+        schema(reference, source, work, model, "newClass");
+        DbTestSupport.assertSchemaWithIdentityColumns(target, model, ili);
+        StringBuilder fields = new StringBuilder();
+        for (String name : List.of("Attr5", "Samples")) {
+            for (String text : List.of("first", "second")) {
+                fields.append("<%s><p:sample xmlns:p='urn:scalar' p:code='x'>%s &amp; more</p:sample></%s>"
+                        .formatted(name, text, name));
+            }
+        }
+        var input = fixture.data(model, "source", fixture.object(model, "Asset", "o1", fields.toString()));
+        importDataset(reference, source, "original", input);
+        var escaped = work.resolve("reference.xtf");
+        exportDataset(reference, source, "original", escaped);
+        assertPayloads(escaped, true);
+        assertCliSuccess(target, "import", model, "copy", escaped);
+        var output = work.resolve("recovered.xtf");
+        assertCliSuccess(target, "export", model, "copy", output);
+        assertPayloads(output, false);
+    }
+
+    private static void assertPayloads(Path path, boolean escaped) throws Exception {
+        var data = DbTestSupport.readDataSection(path, 24);
+        for (String name : List.of("Attr5", "Samples")) {
+            var values = data.getElementsByTagNameNS("*", name);
+            assertEquals(2, values.getLength());
+            var texts = new java.util.ArrayList<String>();
+            for (int i = 0; i < values.getLength(); i++) {
+                var field = (Element) values.item(i);
+                var children = DbTestSupport.children(field);
+                assertEquals(escaped ? 0 : 1, children.size());
+                var node = escaped ? ScalarFixtures.parseFragment(field.getTextContent()) : children.getFirst();
+                ScalarFixtures.assertFragment(node, node.getTextContent());
+                texts.add(node.getTextContent());
+            }
+            if (name.equals("Samples")) texts.sort(null);
+            assertEquals(List.of("first & more", "second & more"), texts);
+        }
+    }
+
     private void exchange(PostgreSQLContainer postgres) throws Exception {
         var fixture = new ScalarCollectionFixtures(work);
         var baseline = new TestDatabase(work, postgres, "scalar_collection_reference");
